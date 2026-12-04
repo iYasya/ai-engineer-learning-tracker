@@ -16,8 +16,6 @@ def test_import_loads_plan_and_reference(db: str) -> None:
     assert count("weeks") == 16
     assert count("competencies") == 10
     assert count("score_levels") == 5
-    assert count("categories") == 5
-    assert sql("SELECT sum(recommended_hours) FROM categories")[0][0] == 40
     assert sql("SELECT sum(plan_hours) FROM weeks")[0][0] == 640
     assert sql("SELECT checkpoint FROM weeks WHERE number = 16")[0][0]
     # 442 plan tasks + 14 Definition of Done + 6 "how to use" items
@@ -61,16 +59,21 @@ def test_reimport_picks_up_content_changes(db: str, tmp_path: Path) -> None:
     ]
 
 
-def test_reimport_refuses_to_drop_a_week_with_logged_time(db: str, tmp_path: Path) -> None:
-    sql(
-        "INSERT INTO time_entries (day, week_id, hours, description) "
-        "SELECT current_date, id, 1, 'x' FROM weeks WHERE number = 16"
-    )
+def test_reimport_refuses_to_drop_a_week_with_a_review(db: str, tmp_path: Path) -> None:
+    sql("INSERT INTO reviews (week_id, text) SELECT id, 'x' FROM weeks WHERE number = 16")
     text = DEFAULT_ROADMAP.read_text(encoding="utf-8")
     path = tmp_path / "roadmap.md"
     path.write_text(text[: text.index("## Тиждень 16")], encoding="utf-8")
-    with pytest.raises(ImportFailed):
+    with pytest.raises(ImportFailed, match="review"):
         run_in_db(lambda session: import_roadmap(session, path))
+
+
+def test_reimport_drops_an_unreviewed_week(db: str, tmp_path: Path) -> None:
+    text = DEFAULT_ROADMAP.read_text(encoding="utf-8")
+    path = tmp_path / "roadmap.md"
+    path.write_text(text[: text.index("## Тиждень 16")], encoding="utf-8")
+    run_in_db(lambda session: import_roadmap(session, path))
+    assert count("weeks") == 15
 
 
 def _write(tmp_path: Path, old: str, new: str) -> Path:
@@ -85,30 +88,6 @@ def _rename_row(tmp_path: Path, name: str, new: str, tail: str) -> Path:
     """Rename a row of a pandoc simple table, keeping the column alignment."""
     width = len(name) + len(tail) - len(tail.lstrip())
     return _write(tmp_path, f"\n  {name}{tail}", f"\n  {new.ljust(width)}{tail.lstrip()}")
-
-
-def _first_category() -> tuple[int, str]:
-    return sql("SELECT id, name FROM categories ORDER BY position LIMIT 1")[0]
-
-
-def test_reimport_refuses_to_drop_a_category_with_logged_time(db: str, tmp_path: Path) -> None:
-    category_id, name = _first_category()
-    sql(
-        "INSERT INTO time_entries (day, week_id, hours, category_id, description) "
-        "SELECT current_date, id, 1, :c, 'x' FROM weeks WHERE number = 1",
-        c=category_id,
-    )
-    path = _rename_row(tmp_path, name, "Renamed", "  ")
-    with pytest.raises(ImportFailed, match="category"):
-        run_in_db(lambda session: import_roadmap(session, path))
-    assert sql("SELECT category_id FROM time_entries") == [(category_id,)]
-
-
-def test_reimport_renames_an_unused_category(db: str, tmp_path: Path) -> None:
-    _, name = _first_category()
-    path = _rename_row(tmp_path, name, "Renamed", "  ")
-    run_in_db(lambda session: import_roadmap(session, path))
-    assert _first_category()[1] == "Renamed"
 
 
 def test_reimport_warns_about_a_removed_competency(db: str, tmp_path: Path) -> None:

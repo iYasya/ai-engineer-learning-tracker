@@ -47,7 +47,6 @@
     {% elif block.kind == 'tracker' %}
       {{ table([t('tracker.metric'), t('tracker.value')], [
         [t('tracker.planned'), ov.planned_hours | hours],
-        [t('tracker.actual'), ov.total_hours | hours],
         [t('stat.weeks'), ov.weeks_done ~ ' / ' ~ (ov.weeks | length)],
         [t('stat.projects'), ov.settings.get('tracker.projects', '')],
         [t('stat.stage'), ov.settings.get('tracker.stage', '')],

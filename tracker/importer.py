@@ -4,8 +4,8 @@ The import is idempotent. Plan content is replaced on every run, progress is
 kept: a task keeps its state when a task with the same text still exists in a
 section with the same title of the same week, and week status, competency
 scores and tracker values are only taken from the file when the database has
-none yet. The import refuses to drop a week or a category that time entries
-point to, and to silently lose plan content it does not know where to store.
+none yet. The import refuses to drop a week that has a review, and to silently
+lose plan content it does not know where to store.
 """
 
 from __future__ import annotations
@@ -16,7 +16,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from tracker import markdown as md
@@ -184,12 +184,8 @@ async def import_roadmap(session: AsyncSession, path: Path) -> ImportSummary:
         week.checkpoint = checkpoints.get(parsed.number)
     for number in set(weeks) - {w.number for w in roadmap.weeks}:
         week = weeks.pop(number)
-        used = await session.scalar(
-            select(func.count()).select_from(m.TimeEntry).where(m.TimeEntry.week_id == week.id)
-        )
-        reviewed = await session.get(m.Review, week.id)
-        if used or reviewed:
-            raise ImportFailed(f"week {number} was removed but has time entries or a review")
+        if await session.get(m.Review, week.id) is not None:
+            raise ImportFailed(f"week {number} was removed but has a review")
         await session.delete(week)
     await session.flush()
 
@@ -211,25 +207,6 @@ async def import_roadmap(session: AsyncSession, path: Path) -> ImportSummary:
 
     await session.execute(delete(m.ScoreLevel))
     session.add_all(m.ScoreLevel(level=k, meaning=v) for k, v in roadmap.score_scale.items())
-
-    categories = {c.name: c for c in (await session.scalars(select(m.Category))).all()}
-    for position, (name, hours) in enumerate(roadmap.categories.items()):
-        category = categories.get(name)
-        if category is None:
-            category = categories[name] = m.Category(name=name)
-            session.add(category)
-        category.recommended_hours = hours
-        category.position = position
-    for name in set(categories) - set(roadmap.categories):
-        category = categories.pop(name)
-        used = await session.scalar(
-            select(func.count())
-            .select_from(m.TimeEntry)
-            .where(m.TimeEntry.category_id == category.id)
-        )
-        if used:
-            raise ImportFailed(f"category {name!r} was removed or renamed but has time entries")
-        await session.delete(category)
 
     # Content: rebuilt from scratch, task state carried over by key.
     states = await _existing_task_states(session)

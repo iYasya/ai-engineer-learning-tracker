@@ -1,8 +1,8 @@
 "use strict";
 
-async function api(url, body, method = "POST") {
+async function api(url, body) {
   const response = await fetch(url, {
-    method,
+    method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
   });
@@ -86,22 +86,7 @@ document.addEventListener("change", async (event) => {
 
 document.addEventListener("submit", async (event) => {
   const form = event.target;
-  if (form.matches("[data-time-form]")) {
-    event.preventDefault();
-    const data = new FormData(form);
-    try {
-      await api("/api/time", {
-        day: data.get("day"),
-        week: Number(data.get("week")),
-        hours: Number(data.get("hours")),
-        category_id: data.get("category_id") ? Number(data.get("category_id")) : null,
-        description: data.get("description"),
-      });
-      location.reload();
-    } catch (error) {
-      fail(error);
-    }
-  } else if (form.matches(".review-form")) {
+  if (form.matches(".review-form")) {
     event.preventDefault();
     const panel = form.closest("[data-review]");
     try {
@@ -122,14 +107,6 @@ document.addEventListener("click", async (event) => {
     panel.querySelector(".review-view").hidden = editing;
     panel.querySelector(".review-form").hidden = !editing;
     if (editing) panel.querySelector("textarea").focus();
-  } else if (el.matches("[data-delete-entry]")) {
-    if (!window.confirm(el.dataset.confirm)) return;
-    try {
-      await api(`/api/time/${el.dataset.deleteEntry}`, undefined, "DELETE");
-      location.reload();
-    } catch (error) {
-      fail(error);
-    }
   }
 });
 

@@ -2,18 +2,17 @@
 
 Plan content (stages, weeks, sections, blocks, tasks, reference tables) is
 loaded from the roadmap Markdown by the importer. Progress (task state, week
-status, competency scores, tracker values, time entries, reviews) is written by
-the app and survives re-imports.
+status, competency scores, tracker values, reviews) is written by the app and
+survives re-imports.
 """
 
 from __future__ import annotations
 
-from datetime import date, datetime
+from datetime import datetime
 from typing import Any
 
 from sqlalchemy import (
     CheckConstraint,
-    Date,
     DateTime,
     ForeignKey,
     Integer,
@@ -170,35 +169,6 @@ class ScoreLevel(Base):
 
     level: Mapped[int] = mapped_column(SmallInteger, primary_key=True, autoincrement=False)
     meaning: Mapped[str] = mapped_column(Text)
-
-
-class Category(Base):
-    """Activity type for time entries, with the recommended hours per week."""
-
-    __tablename__ = "categories"
-
-    id: Mapped[int] = mapped_column(primary_key=True)
-    name: Mapped[str] = mapped_column(Text, unique=True)
-    recommended_hours: Mapped[float] = mapped_column(Hours)
-    position: Mapped[int] = mapped_column(Integer)
-
-
-class TimeEntry(Base):
-    __tablename__ = "time_entries"
-    __table_args__ = (CheckConstraint("hours > 0 AND hours <= 24", name="hours_range"),)
-
-    id: Mapped[int] = mapped_column(primary_key=True)
-    day: Mapped[date] = mapped_column(Date)
-    week_id: Mapped[int] = mapped_column(ForeignKey("weeks.id", ondelete="RESTRICT"), index=True)
-    hours: Mapped[float] = mapped_column(Hours)
-    category_id: Mapped[int | None] = mapped_column(
-        ForeignKey("categories.id", ondelete="RESTRICT")
-    )
-    description: Mapped[str] = mapped_column(Text)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
-
-    week: Mapped[Week] = relationship(lazy="raise")
-    category: Mapped[Category | None] = relationship(lazy="raise")
 
 
 class Review(Base):

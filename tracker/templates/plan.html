@@ -28,11 +28,7 @@
             {{ m.bar(wkey, progress[wkey][0], progress[wkey][1]) }}
             {{ m.counter(wkey, progress[wkey][0], progress[wkey][1]) }}
           </div>
-          <div class="week-meter">
-            <span>{{ t('week.hours') }}</span>
-            {{ m.bar('', ov.hours(week), week.plan_hours, 'hours') }}
-            <span class="counter">{{ ov.hours(week) | hours }} / {{ week.plan_hours | hours }}</span>
-          </div>
+          <div class="muted small">{{ t('week.plan_hours') }}: {{ week.plan_hours | hours }} {{ t('common.hours_short') }}</div>
         </a>
       {% endfor %}
     </div>

@@ -3,11 +3,8 @@
 from __future__ import annotations
 
 import re
-from collections import defaultdict
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
-from datetime import date
-from decimal import Decimal
 from pathlib import Path as FilePath
 from typing import Annotated
 from urllib.parse import urlparse
@@ -83,17 +80,6 @@ class CompetencyUpdate(BaseModel):
 class SettingUpdate(BaseModel):
     key: str
     value: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)]
-
-
-class TimeEntryIn(BaseModel):
-    day: date
-    week: DbId
-    # Stored as numeric(6,2): more decimals would be rounded, possibly down to 0.
-    hours: Decimal = Field(gt=0, le=24, decimal_places=2)
-    category_id: DbId | None = None
-    description: Annotated[
-        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)
-    ]
 
 
 class ReviewUpdate(BaseModel):
@@ -178,53 +164,10 @@ def create_app(database_url: str | None = None, allowed_hosts: list[str] | None 
             overview,
             week=week,
             sections=await repo.load_sections(session, week),
-            entries=await repo.load_entries(session, week),
             review=await repo.load_review(session, week),
             review_draft=repo.review_draft(
-                overview.settings.get(m.SETTING_REVIEW_TEMPLATE, ""),
-                week,
-                overview.hours(week),
+                overview.settings.get(m.SETTING_REVIEW_TEMPLATE, ""), week
             ),
-            today=date.today(),
-        )
-
-    @app.get("/time", response_class=HTMLResponse)
-    async def time_page(request: Request, session: Session) -> HTMLResponse:
-        overview = await repo.load_overview(session)
-        entries = await repo.load_entries(session)
-        by_category: dict[int | None, float] = defaultdict(float)
-        for entry in entries:
-            by_category[entry.category_id] += entry.hours
-        total = sum(by_category.values())
-        recommended_total = sum(c.recommended_hours for c in overview.categories)
-        categories = [
-            {
-                "name": c.name,
-                "hours": by_category.get(c.id, 0.0),
-                "actual_share": percent(by_category.get(c.id, 0.0), total),
-                "recommended_share": percent(c.recommended_hours, recommended_total),
-            }
-            for c in overview.categories
-        ]
-        if by_category.get(None):
-            categories.append(
-                {
-                    "name": None,
-                    "hours": by_category[None],
-                    "actual_share": percent(by_category[None], total),
-                    "recommended_share": 0,
-                }
-            )
-        current = overview.current_week
-        return await render(
-            request,
-            session,
-            "time.html",
-            overview,
-            entries=entries,
-            categories=categories,
-            today=date.today(),
-            default_week=current.number if current else 1,
         )
 
     @app.get("/reference", response_class=HTMLResponse)
@@ -265,28 +208,6 @@ def create_app(database_url: str | None = None, allowed_hosts: list[str] | None 
     @app.post("/api/setting")
     async def api_setting(body: SettingUpdate, session: Session) -> dict:
         await repo.set_setting(session, body.key, body.value)
-        await session.commit()
-        return {"ok": True}
-
-    @app.post("/api/time")
-    async def api_time_add(body: TimeEntryIn, session: Session) -> dict:
-        try:
-            await repo.add_entry(
-                session,
-                day=body.day,
-                week_number=body.week,
-                hours=float(body.hours),
-                category_id=body.category_id,
-                description=body.description,
-            )
-        except repo.NotFound as exc:
-            raise HTTPException(status_code=422, detail=str(exc)) from exc
-        await session.commit()
-        return {"ok": True}
-
-    @app.delete("/api/time/{entry_id}")
-    async def api_time_delete(entry_id: PathId, session: Session) -> dict:
-        await repo.delete_entry(session, entry_id)
         await session.commit()
         return {"ok": True}
 
