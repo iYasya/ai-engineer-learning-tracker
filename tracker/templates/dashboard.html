@@ -1,0 +1,92 @@
+{% extends 'base.html' %}
+{% import '_macros.html' as m with context %}
+{% block content %}
+<section class="hero">
+  <h1>{{ ov.title }}</h1>
+  <p class="subtitle">{{ ov.subtitle }}</p>
+</section>
+
+{% set plan = progress['plan'] %}
+{% set dod = progress['dod'] %}
+{% set current = ov.current_week %}
+<section class="tiles">
+  <div class="tile">
+    <div class="tile-label">{{ t('stat.hours') }}</div>
+    <div class="tile-value">{{ ov.total_hours | hours }} <small>/ {{ ov.planned_hours | hours }}</small></div>
+    {{ m.bar('', ov.total_hours, ov.planned_hours) }}
+  </div>
+  <div class="tile">
+    <div class="tile-label">{{ t('stat.weeks') }}</div>
+    <div class="tile-value">{{ ov.weeks_done }} <small>/ {{ ov.weeks | length }}</small></div>
+    {{ m.bar('', ov.weeks_done, ov.weeks | length) }}
+  </div>
+  <div class="tile">
+    <div class="tile-label">{{ t('stat.tasks') }}</div>
+    <div class="tile-value"><span data-percent="plan">{{ percent(plan[0], plan[1]) }}%</span> <small>{{ m.counter('plan', plan[0], plan[1]) }}</small></div>
+    {{ m.bar('plan', plan[0], plan[1]) }}
+  </div>
+  {% if current %}
+  <a class="tile tile-link" href="/week/{{ current.number }}">
+    <div class="tile-label">{{ t('stat.current_week') }}</div>
+    <div class="tile-value">{{ current.number }} <small>{{ m.status_badge(current.status, t) }}</small></div>
+    <div class="tile-note">{{ current.title | inline }}</div>
+  </a>
+  {% endif %}
+  {% for key, label in [('tracker.projects', 'stat.projects'), ('tracker.stage', 'stat.stage')] %}
+  <div class="tile">
+    <div class="tile-label">{{ t(label) }}</div>
+    <input class="tile-input" data-setting="{{ key }}" value="{{ ov.settings.get(key, '') }}" aria-label="{{ t(label) }}" maxlength="80">
+  </div>
+  {% endfor %}
+  <a class="tile tile-link" href="/reference#dod">
+    <div class="tile-label">{{ t('stat.dod') }}</div>
+    <div class="tile-value">{{ m.counter('dod', dod[0], dod[1]) }}</div>
+    {{ m.bar('dod', dod[0], dod[1]) }}
+  </a>
+</section>
+
+<section class="panel">
+  <h2>{{ t('dashboard.hours_chart') }}</h2>
+  <div class="hours-chart" role="img" aria-label="{{ t('dashboard.hours_chart') }}">
+    {% for week in ov.weeks %}
+      <a class="hours-col" href="/week/{{ week.number }}" title="{{ t('week.week') }} {{ week.number }}: {{ ov.hours(week) | hours }} / {{ week.plan_hours | hours }} {{ t('common.hours_short') }}">
+        <div class="hours-track" style="height: {{ (100 * week.plan_hours / ov.max_week_hours) | round(1) }}%">
+          <div class="hours-fill{% if ov.hours(week) > week.plan_hours %} over{% endif %}" style="height: {{ [100, percent(ov.hours(week), week.plan_hours)] | min }}%"></div>
+        </div>
+        <span class="hours-value">{{ ov.hours(week) | hours }}</span>
+        <span class="hours-label">{{ week.number }}</span>
+      </a>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="panel">
+  <h2>{{ t('dashboard.competencies') }}</h2>
+  <div class="competencies">
+    {% for c in ov.competencies %}
+      <div class="competency">
+        <div class="competency-name">{{ c.name }}</div>
+        <div class="score-scale" aria-hidden="true">
+          {% for level in range(1, 5) %}
+            <span class="score-cell{% if level <= c.current %} filled{% endif %}{% if level == c.target %} target{% endif %}"></span>
+          {% endfor %}
+        </div>
+        <select data-competency="{{ c.id }}" aria-label="{{ c.name }}">
+          {% for level in range(0, 5) %}
+            <option value="{{ level }}" {% if level == c.current %}selected{% endif %}>{{ level }}</option>
+          {% endfor %}
+        </select>
+        <span class="muted">{{ t('dashboard.target') }} {{ c.target }}</span>
+      </div>
+    {% endfor %}
+  </div>
+  <details class="scale">
+    <summary>{{ t('dashboard.scale') }}</summary>
+    <dl>
+      {% for s in ov.score_levels %}
+        <dt>{{ s.level }}</dt><dd>{{ s.meaning }}</dd>
+      {% endfor %}
+    </dl>
+  </details>
+</section>
+{% endblock %}
