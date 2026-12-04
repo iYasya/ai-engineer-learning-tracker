@@ -1,0 +1,78 @@
+{% macro bar(key, done, total, cls='') -%}
+  <div class="bar {{ cls }}"><span {% if key %}data-bar="{{ key }}"{% endif %} style="width: {{ percent(done, total) }}%"></span></div>
+{%- endmacro %}
+
+{% macro counter(key, done, total) -%}
+  <span class="counter" data-progress="{{ key }}">{{ done }} / {{ total }}</span>
+{%- endmacro %}
+
+{% macro status_badge(status, t) -%}
+  <span class="badge status-{{ status | lower | replace(' ', '-') }}">{{ t('status.' ~ status) }}</span>
+{%- endmacro %}
+
+{% macro task(item) -%}
+  <li class="task{% if item.done %} done{% endif %}">
+    <label>
+      <input type="checkbox" data-task="{{ item.id }}" {% if item.done %}checked{% endif %}>
+      <span>{{ item.text | inline }}</span>
+    </label>
+  </li>
+{%- endmacro %}
+
+{% macro table(header, rows) -%}
+  <div class="table-wrap">
+    <table>
+      <thead><tr>{% for cell in header %}<th>{{ cell | inline }}</th>{% endfor %}</tr></thead>
+      <tbody>
+        {% for row in rows %}
+          <tr>{% for cell in row %}<td{% if cell.strip('*').replace('.', '').isdigit() %} class="num"{% endif %}>{{ cell | inline }}</td>{% endfor %}</tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{%- endmacro %}
+
+{% macro blocks(items) -%}
+  {% for block in items %}
+    {% set d = block.data %}
+    {% if block.kind == 'tasks' %}
+      <ul class="tasks">{% for item in block.tasks %}{{ task(item) }}{% endfor %}</ul>
+    {% elif block.kind == 'list' %}
+      {% set tag = 'ol' if d.ordered else 'ul' %}
+      <{{ tag }}>{% for text in d['items'] %}<li>{{ text | inline }}</li>{% endfor %}</{{ tag }}>
+    {% elif block.kind == 'paragraph' %}
+      <p>{% for part in d.parts %}{{ part | inline }}{% if not loop.last %}<br>{% endif %}{% endfor %}</p>
+    {% elif block.kind == 'table' %}
+      {{ table(d.header, d.rows) }}
+    {% elif block.kind == 'tracker' %}
+      {{ table([t('tracker.metric'), t('tracker.value')], [
+        [t('tracker.planned'), ov.planned_hours | hours],
+        [t('tracker.actual'), ov.total_hours | hours],
+        [t('stat.weeks'), ov.weeks_done ~ ' / ' ~ (ov.weeks | length)],
+        [t('stat.projects'), ov.settings.get('tracker.projects', '')],
+        [t('stat.stage'), ov.settings.get('tracker.stage', '')],
+      ]) }}
+    {% elif block.kind == 'competencies' %}
+      {% set rows = [] %}
+      {% for c in ov.competencies %}{% set _ = rows.append([c.name, c.current | string, c.target | string]) %}{% endfor %}
+      {{ table([t('dashboard.competency'), t('dashboard.current'), t('dashboard.target')], rows) }}
+    {% elif block.kind == 'code' %}
+      <pre><code>{{ d.text }}</code></pre>
+    {% elif block.kind == 'quote' %}
+      <blockquote>{{ d.text | inline }}</blockquote>
+    {% endif %}
+  {% endfor %}
+{%- endmacro %}
+
+{% macro section(sec, progress, heading='h3') -%}
+  <section class="block" id="s{{ sec.id }}">
+    {% if sec.title %}
+      <{{ heading }} class="section-title">
+        <span>{{ sec.title | inline }}</span>
+        {% set key = 'section-' ~ sec.id %}
+        {% if key in progress %}{{ counter(key, progress[key][0], progress[key][1]) }}{% endif %}
+      </{{ heading }}>
+    {% endif %}
+    {{ blocks(sec.blocks) }}
+  </section>
+{%- endmacro %}

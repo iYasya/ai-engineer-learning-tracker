@@ -1,0 +1,22 @@
+{% extends 'base.html' %}
+{% import '_macros.html' as m with context %}
+{% block title %}{{ t('reference.title') }} · {{ ov.title }}{% endblock %}
+{% block content %}
+<h1>{{ t('reference.title') }}</h1>
+<div class="reference-layout">
+  <nav class="toc panel" aria-label="{{ t('reference.contents') }}">
+    <h2>{{ t('reference.contents') }}</h2>
+    <ul>
+      {% for sec in sections if sec.level <= 2 %}
+        <li class="toc-level-{{ sec.level }}"><a href="#s{{ sec.id }}">{{ sec.title | inline }}</a></li>
+      {% endfor %}
+    </ul>
+  </nav>
+  <div class="panel prose-sections">
+    {% for sec in sections %}
+      {% if sec.role == 'dod' %}<a id="dod"></a>{% endif %}
+      {{ m.section(sec, progress, 'h' ~ ([sec.level + 1, 4] | min)) }}
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

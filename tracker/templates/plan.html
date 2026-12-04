@@ -1,0 +1,41 @@
+{% extends 'base.html' %}
+{% import '_macros.html' as m with context %}
+{% block title %}{{ t('nav.plan') }} · {{ ov.title }}{% endblock %}
+{% block content %}
+<h1>{{ t('nav.plan') }}</h1>
+{% for stage in ov.stages %}
+  {% set key = 'stage-' ~ stage.number %}
+  <section class="stage">
+    <h2 class="section-title">
+      <span>{{ t('week.stage') }} {{ stage.number }} — {{ stage.title | inline }}</span>
+      {{ m.counter(key, progress[key][0], progress[key][1]) }}
+    </h2>
+    {{ m.bar(key, progress[key][0], progress[key][1], 'thin') }}
+    <div class="week-grid">
+      {% for week in stage.weeks %}
+        {% set wkey = 'week-' ~ week.number %}
+        <a class="week-card" href="/week/{{ week.number }}">
+          <div class="week-card-head">
+            <span class="week-number">{{ t('week.week') }} {{ week.number }}</span>
+            {{ m.status_badge(week.status, t) }}
+          </div>
+          <div class="week-title">{{ week.title | inline }}</div>
+          {% if week.checkpoint %}
+            <div class="muted small">{{ t('week.checkpoint') }}: {{ week.checkpoint | inline }}</div>
+          {% endif %}
+          <div class="week-meter">
+            <span>{{ t('week.tasks') }}</span>
+            {{ m.bar(wkey, progress[wkey][0], progress[wkey][1]) }}
+            {{ m.counter(wkey, progress[wkey][0], progress[wkey][1]) }}
+          </div>
+          <div class="week-meter">
+            <span>{{ t('week.hours') }}</span>
+            {{ m.bar('', ov.hours(week), week.plan_hours, 'hours') }}
+            <span class="counter">{{ ov.hours(week) | hours }} / {{ week.plan_hours | hours }}</span>
+          </div>
+        </a>
+      {% endfor %}
+    </div>
+  </section>
+{% endfor %}
+{% endblock %}
