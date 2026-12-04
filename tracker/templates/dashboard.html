@@ -11,11 +11,6 @@
 {% set current = ov.current_week %}
 <section class="tiles">
   <div class="tile">
-    <div class="tile-label">{{ t('stat.hours') }}</div>
-    <div class="tile-value">{{ ov.total_hours | hours }} <small>/ {{ ov.planned_hours | hours }}</small></div>
-    {{ m.bar('', ov.total_hours, ov.planned_hours) }}
-  </div>
-  <div class="tile">
     <div class="tile-label">{{ t('stat.weeks') }}</div>
     <div class="tile-value">{{ ov.weeks_done }} <small>/ {{ ov.weeks | length }}</small></div>
     {{ m.bar('', ov.weeks_done, ov.weeks | length) }}
@@ -43,21 +38,6 @@
     <div class="tile-value">{{ m.counter('dod', dod[0], dod[1]) }}</div>
     {{ m.bar('dod', dod[0], dod[1]) }}
   </a>
-</section>
-
-<section class="panel">
-  <h2>{{ t('dashboard.hours_chart') }}</h2>
-  <div class="hours-chart" role="img" aria-label="{{ t('dashboard.hours_chart') }}">
-    {% for week in ov.weeks %}
-      <a class="hours-col" href="/week/{{ week.number }}" title="{{ t('week.week') }} {{ week.number }}: {{ ov.hours(week) | hours }} / {{ week.plan_hours | hours }} {{ t('common.hours_short') }}">
-        <div class="hours-track" style="height: {{ (100 * week.plan_hours / ov.max_week_hours) | round(1) }}%">
-          <div class="hours-fill{% if ov.hours(week) > week.plan_hours %} over{% endif %}" style="height: {{ [100, percent(ov.hours(week), week.plan_hours)] | min }}%"></div>
-        </div>
-        <span class="hours-value">{{ ov.hours(week) | hours }}</span>
-        <span class="hours-label">{{ week.number }}</span>
-      </a>
-    {% endfor %}
-  </div>
 </section>
 
 <section class="panel">

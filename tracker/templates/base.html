@@ -11,7 +11,7 @@
   <header class="topbar">
     <a class="brand" href="/">{{ ov.title }}</a>
     <nav>
-      {% for href, key in [('/', 'nav.dashboard'), ('/plan', 'nav.plan'), ('/time', 'nav.time'), ('/reference', 'nav.reference')] %}
+      {% for href, key in [('/', 'nav.dashboard'), ('/plan', 'nav.plan'), ('/reference', 'nav.reference')] %}
         <a href="{{ href }}" {% if path == href or (href == '/plan' and path.startswith('/week')) %}aria-current="page"{% endif %}>{{ t(key) }}</a>
       {% endfor %}
     </nav>

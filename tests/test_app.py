@@ -13,7 +13,7 @@ def first_task() -> tuple[int, str]:
 
 
 @pytest.mark.parametrize("lang", ["uk", "en"])
-@pytest.mark.parametrize("url", ["/", "/plan", "/week/1", "/week/16", "/time", "/reference"])
+@pytest.mark.parametrize("url", ["/", "/plan", "/week/1", "/week/16", "/reference"])
 def test_pages_render(client: TestClient, url: str, lang: str) -> None:
     client.cookies.set("lang", lang)
     response = client.get(url)
@@ -22,9 +22,9 @@ def test_pages_render(client: TestClient, url: str, lang: str) -> None:
 
 
 def test_language_switch_rejects_external_redirect(client: TestClient) -> None:
-    response = client.get("/lang/en?next=/time", follow_redirects=False)
+    response = client.get("/lang/en?next=/plan", follow_redirects=False)
     assert response.status_code == 303
-    assert response.headers["location"] == "/time"
+    assert response.headers["location"] == "/plan"
     assert "lang=en" in response.headers["set-cookie"]
     response = client.get("/lang/en?next=//evil.example", follow_redirects=False)
     assert response.headers["location"] == "/"
@@ -49,47 +49,19 @@ def test_toggle_task(client: TestClient) -> None:
     assert client.post("/api/task", json={"id": 999999, "done": True}).status_code == 404
 
 
-def test_time_log_flow(client: TestClient) -> None:
-    category_id = sql("SELECT id FROM categories ORDER BY position LIMIT 1")[0][0]
-    entry = {
-        "day": "2026-12-04",
-        "week": 1,
-        "hours": 2.5,
-        "category_id": category_id,
-        "description": "async client | retries",
-    }
-    assert client.post("/api/time", json=entry).status_code == 200
-    assert client.post("/api/time", json={**entry, "hours": 1, "week": 2}).status_code == 200
-    page = client.get("/time").text
-    assert "async client | retries" in page
-    assert "3.5" in page
-    assert "2.5 / 40" in client.get("/plan").text
-
-    entry_id = sql("SELECT id FROM time_entries WHERE hours = 2.5")[0][0]
-    assert client.delete(f"/api/time/{entry_id}").status_code == 200
-    assert sql("SELECT sum(hours) FROM time_entries") == [(1.0,)]
-    assert client.delete(f"/api/time/{entry_id}").status_code == 404
-
-
-@pytest.mark.parametrize(
-    "patch",
-    [
-        {"week": 17},
-        {"hours": 0},
-        {"hours": 25},
-        {"description": "  "},
-        {"day": "nope"},
-        {"category_id": 999},
-        {"hours": 0.001},
-        {"hours": 1.333},
-        {"week": 2**40},
-        {"category_id": 2**40},
-    ],
-)
-def test_time_log_validation(client: TestClient, patch: dict) -> None:
-    entry = {"day": "2026-12-04", "week": 1, "hours": 1, "description": "x"}
-    assert client.post("/api/time", json={**entry, **patch}).status_code == 422
-    assert sql("SELECT count(*) FROM time_entries") == [(0,)]
+def test_time_log_is_gone(client: TestClient) -> None:
+    assert client.get("/time").status_code == 404
+    assert client.post("/api/time", json={"week": 1, "hours": 1}).status_code in (404, 405)
+    week = client.get("/week/1").text
+    assert "Planned hours: 40" in week
+    assert "Actual hours" not in week
+    assert "data-time-form" not in week
+    assert 'href="/time"' not in client.get("/").text
+    client.cookies.set("lang", "en")
+    assert "<strong>40 h</strong>" in client.get("/week/1").text
+    assert "Planned: 40 h" in client.get("/plan").text
+    tables = {row[0] for row in sql("SELECT tablename FROM pg_tables WHERE schemaname = 'public'")}
+    assert not {"time_entries", "categories"} & tables
 
 
 def test_status_competency_setting(client: TestClient) -> None:
@@ -132,18 +104,10 @@ BIG = 2**40
         ("post", "/api/competency", {"id": BIG, "score": 1}),
         ("post", f"/api/week/{BIG}/status", {"status": "Done"}),
         ("post", f"/api/review/{BIG}", {"text": "x"}),
-        ("delete", f"/api/time/{BIG}", None),
     ],
 )
 def test_out_of_range_ids_are_422(client: TestClient, method: str, url: str, body: dict) -> None:
-    kwargs = {"json": body} if body is not None else {}
-    assert getattr(client, method)(url, **kwargs).status_code == 422
-
-
-def test_hours_keep_two_decimals(client: TestClient) -> None:
-    entry = {"day": "2026-12-04", "week": 1, "hours": 1.25, "description": "x"}
-    assert client.post("/api/time", json=entry).status_code == 200
-    assert sql("SELECT hours FROM time_entries") == [(1.25,)]
+    assert getattr(client, method)(url, json=body).status_code == 422
 
 
 def test_foreign_host_is_rejected(client: TestClient) -> None:

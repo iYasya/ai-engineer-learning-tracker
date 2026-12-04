@@ -31,7 +31,6 @@ DOD_CHAPTER_PREFIX = "8."
 COMPETENCY_HEADER = "Компетенція"
 SCALE_HEADER = "Бал"
 CHECKPOINT_HEADER = "Тиждень"
-ACTIVITY_HEADER = "Активність"
 REVIEW_MARKER = "Weekly Review"
 MAX_SCORE = 4
 
@@ -183,23 +182,6 @@ class Roadmap:
         if table is None:
             return {}
         return {int(row.cells[0]): row.cells[1] for row in table.rows if row.cells[0].isdigit()}
-
-    @property
-    def categories(self) -> dict[str, float]:
-        """Recommended weekly hours per activity, from the typical-week table."""
-        table = self._table(ACTIVITY_HEADER)
-        if table is None:
-            return {}
-        result = {}
-        for row in table.rows:
-            name, hours = row.cells[0], row.cells[1]
-            if name.startswith("**"):
-                continue
-            try:
-                result[name] = float(hours)
-            except ValueError:
-                continue
-        return result
 
     @property
     def review_template(self) -> str:

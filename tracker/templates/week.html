@@ -29,8 +29,8 @@
     <div class="meter-row">{{ m.bar(wkey, progress[wkey][0], progress[wkey][1]) }} {{ m.counter(wkey, progress[wkey][0], progress[wkey][1]) }}</div>
   </div>
   <div class="field">
-    <span>{{ t('week.hours') }}</span>
-    <div class="meter-row">{{ m.bar('', ov.hours(week), week.plan_hours, 'hours') }} <span class="counter">{{ ov.hours(week) | hours }} / {{ week.plan_hours | hours }}</span></div>
+    <span>{{ t('week.plan_hours') }}</span>
+    <strong>{{ week.plan_hours | hours }} {{ t('common.hours_short') }}</strong>
   </div>
   {% if week.checkpoint %}
   <div class="field">
@@ -48,26 +48,6 @@
   </div>
 
   <aside class="week-side">
-    <section class="panel">
-      <h2>{{ t('week.log_time') }}</h2>
-      {% set form_week = week.number %}
-      {% include '_time_form.html' %}
-      <h3>{{ t('week.entries') }}</h3>
-      {% if entries %}
-        <ul class="entries">
-          {% for entry in entries %}
-            <li>
-              <span class="entry-hours">{{ entry.hours | hours }} {{ t('common.hours_short') }}</span>
-              <span class="muted small">{{ entry.day.isoformat() }}{% if entry.category %} · {{ entry.category.name }}{% endif %}</span>
-              <div>{{ entry.description }}</div>
-            </li>
-          {% endfor %}
-        </ul>
-      {% else %}
-        <p class="muted">{{ t('week.no_entries') }}</p>
-      {% endif %}
-    </section>
-
     <section class="panel review" data-review="{{ week.number }}">
       <h2>{{ t('review.title') }}</h2>
       <div class="review-view">

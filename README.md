@@ -23,7 +23,7 @@ The full plan lives in [`ai_engineer_16_week_roadmap.md`](ai_engineer_16_week_ro
 
 ## Tracker app
 
-A small local web app (FastAPI, Jinja, SQLAlchemy 2.0 async, PostgreSQL) shows the plan, progress, time log and weekly reviews.
+A small local web app (FastAPI, Jinja, SQLAlchemy 2.0 async, PostgreSQL) shows the plan, task progress and weekly reviews. Progress is measured by completed tasks, not by hours spent; the planned hours stay as reference.
 
 ### Setup
 
@@ -48,17 +48,18 @@ Configuration:
 
 All data is in PostgreSQL. The roadmap Markdown is only the source of the plan:
 
-- **Plan content** (stages, weeks, sections, tasks, reference tables, competency targets, time categories) is loaded by `tracker import`.
-- **Progress** (task state, week status, competency scores, practical projects, current stage, time entries, weekly reviews) is written by the app.
+- **Plan content** (stages, weeks, sections, tasks, reference tables, competency targets) is loaded by `tracker import`.
+- **Progress** (task state, week status, competency scores, practical projects, current stage, weekly reviews) is written by the app.
 
-To change the plan, edit the Markdown and run `tracker import` again. The import is idempotent and keeps progress: a task keeps its state while a task with the same text exists in a section with the same title in the same week; week status, scores and tracker values are only taken from the file on the first import. It refuses to drop a week that has logged time or a review, or a time category that has logged time (renaming a category counts as dropping it), and it fails instead of silently skipping plan content it cannot place (anything in chapter 3 outside a week's `###` subsections). A removed competency is reported as a warning together with its score.
+After pulling changes, run `uv run tracker migrate && uv run tracker import`: the import refreshes plan content such as the weekly review template.
+
+To change the plan, edit the Markdown and run `tracker import` again. The import is idempotent and keeps progress: a task keeps its state while a task with the same text exists in a section with the same title in the same week; week status, scores and tracker values are only taken from the file on the first import. It refuses to drop a week that has a review, and it fails instead of silently skipping plan content it cannot place (anything in chapter 3 outside a week's `###` subsections). A removed competency is reported as a warning together with its score.
 
 ### Pages
 
-- **Dashboard**: hours, weeks done, plan task progress, current week, practical projects, current stage, Definition of Done, hours per week, competency scores (0–4 against the target).
-- **Plan**: stages and weeks with status, checkpoint, task and hour progress.
-- **Week**: topics, materials, practical task and completion criteria as checkboxes, week status, time logging and the weekly review.
-- **Time log**: log hours with a description and an optional category (from the roadmap's typical-week table); totals by category against the recommended split, and by week.
+- **Dashboard**: weeks done, plan task progress, current week, practical projects, current stage, Definition of Done, competency scores (0–4 against the target).
+- **Plan**: stages and weeks with status, checkpoint, task progress and planned hours.
+- **Week**: topics, materials, practical task and completion criteria as checkboxes, week status, planned hours and the weekly review.
 - **Reference**: the rest of the roadmap (stack, hour budget, checkpoints, rules, Definition of Done).
 
 The interface is available in Ukrainian and English; the roadmap content stays in Ukrainian.
@@ -79,8 +80,7 @@ Schema changes: edit `tracker/models.py`, then `uv run alembic revision --autoge
 
 1. Before each week, review its goals and plan the 40 hours.
 2. Tick tasks only after the work is actually done.
-3. Log hours as you go, with what they were spent on.
-4. At the end of the week, go through the completion criteria, set the week status and fill in the weekly review.
-5. Update competency scores after each stage.
+3. At the end of the week, go through the completion criteria, set the week status and fill in the weekly review.
+4. Update competency scores after each stage.
 
 Statuses: `Not started`, `In progress`, `Blocked`, `Done`.
