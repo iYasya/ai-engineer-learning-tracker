@@ -65,12 +65,12 @@ why.en: Default values are evaluated once, when the function is defined, so ever
 uk: Чим `typing.Protocol` відрізняється від абстрактного класу з `abc.ABC`?
 en: How does `typing.Protocol` differ from an abstract base class built with `abc.ABC`?
 
-- [ ] uk: `Protocol` перевіряє типи аргументів під час виконання, а `ABC` — ні
-  en: `Protocol` checks argument types at runtime, while `ABC` does not
-- [ ] uk: `Protocol` можна використовувати лише з dataclasses
-  en: `Protocol` can only be used with dataclasses
-- [ ] uk: `Protocol` швидший, бо не створює таблицю методів
-  en: `Protocol` is faster because it builds no method table
+- [ ] uk: `Protocol` перевіряє типи аргументів на кожному виклику, а `ABC` — лише при створенні класу
+  en: `Protocol` checks argument types on every call, while an `ABC` checks them only at class creation
+- [ ] uk: `Protocol` можна використовувати лише з dataclasses, бо він читає анотації їхніх полів, щоб побудувати інтерфейс
+  en: `Protocol` can only be used with dataclasses, because it reads their field annotations to build the interface
+- [ ] uk: `Protocol` швидший, бо не створює таблицю методів і не шукає по MRO на кожному виклику
+  en: `Protocol` is faster because it builds no method table and skips the MRO lookup on each call
 - [x] uk: Клас відповідає `Protocol`, якщо має потрібні методи, навіть не успадковуючи його
   en: A class satisfies a `Protocol` by having the right methods, without inheriting from it
 
@@ -82,14 +82,14 @@ why.en: `Protocol` is structural subtyping (duck typing for the type checker): c
 uk: Що станеться, якщо передати рядок у параметр з анотацією `count: int` у звичайній функції?
 en: What happens if you pass a string to a parameter annotated `count: int` in a plain function?
 
-- [x] uk: Нічого особливого: Python не перевіряє анотації під час виконання, помилку знайде лише type checker
-  en: Nothing special: Python does not enforce annotations at runtime; only a type checker reports it
-- [ ] uk: Python автоматично перетворить рядок на `int`, як це робить Pydantic
-  en: Python converts the string to `int` automatically, the way Pydantic does
-- [ ] uk: Виклик впаде з `TypeError` ще до виконання тіла функції
-  en: The call fails with `TypeError` before the function body runs
-- [ ] uk: Інтерпретатор видасть `SyntaxWarning` під час імпорту модуля
-  en: The interpreter emits a `SyntaxWarning` when the module is imported
+- [x] uk: Нічого: Python не перевіряє анотації під час виконання, помилку знайде лише type checker
+  en: Nothing: Python does not enforce annotations at runtime; only a type checker reports it
+- [ ] uk: Python автоматично перетворить рядок на `int` під час виклику, так само як це роблять Pydantic і FastAPI
+  en: Python converts the string to `int` automatically on the call, the same way Pydantic and FastAPI do
+- [ ] uk: Виклик впаде з `TypeError` ще до виконання тіла функції, бо анотації перевіряються на вході
+  en: The call fails with `TypeError` before the body runs, since annotations are checked on entry
+- [ ] uk: Інтерпретатор видасть `SyntaxWarning` під час імпорту модуля, а потім виконає виклик як звичайно
+  en: The interpreter emits a `SyntaxWarning` when the module is imported and then runs the call as usual
 
 why.uk: Анотації — це метадані. Їх перевіряють mypy/pyright статично, а бібліотеки на кшталт Pydantic або FastAPI читають їх явно, щоб валідувати дані.
 why.en: Annotations are metadata. mypy/pyright check them statically, and libraries like Pydantic or FastAPI read them explicitly to validate data.
@@ -99,12 +99,12 @@ why.en: Annotations are metadata. mypy/pyright check them statically, and librar
 uk: Чому `sum(x * x for x in range(10**9))` не вичерпує памʼять, а `sum([x * x for x in range(10**9)])` може?
 en: Why does `sum(x * x for x in range(10**9))` not exhaust memory while `sum([x * x for x in range(10**9)])` might?
 
-- [ ] uk: Generator expression компілюється в C і тому не виділяє памʼять
-  en: A generator expression is compiled to C and so allocates no memory
-- [x] uk: Generator expression віддає значення по одному на запит, а list comprehension спершу будує весь список
-  en: A generator expression yields values one at a time on demand, while a list comprehension builds the whole list first
-- [ ] uk: `sum` кешує проміжні результати лише для списків
-  en: `sum` caches intermediate results only for lists
+- [ ] uk: Generator expression CPython компілює в C, тому він узагалі не створює Python-обʼєктів у heap
+  en: A generator expression is compiled to C by CPython, so it creates no Python objects on the heap at all
+- [x] uk: Generator expression віддає значення по одному, а list comprehension спершу будує весь список
+  en: A generator expression yields values one at a time, while a list comprehension builds the whole list first
+- [ ] uk: `sum` кешує проміжні часткові суми лише для списків, тож версія зі списком тримає мільярд int у памʼяті
+  en: `sum` caches intermediate partial sums only for lists, so the list version holds a billion integers in memory
 - [ ] uk: Квадратні дужки змушують Python використовувати `float` замість `int`
   en: Square brackets make Python use `float` instead of `int`
 
@@ -116,12 +116,12 @@ why.en: Generators are lazy: the next value is computed only when the consumer a
 uk: У блоці `with` виникає виняток. Що робить context manager?
 en: An exception is raised inside a `with` block. What does the context manager do?
 
-- [ ] uk: `__exit__` не викликається, ресурс треба закрити вручну в `except`
-  en: `__exit__` is not called; the resource must be closed manually in `except`
+- [ ] uk: `__exit__` при винятку не викликається, ресурс треба закрити вручну в `except`
+  en: `__exit__` is not called on an exception; the resource must be closed manually in `except`
 - [ ] uk: Виняток завжди пригнічується, щоб ресурс встиг закритися
   en: The exception is always suppressed so the resource can close
-- [ ] uk: `__exit__` викликається лише тоді, коли виняток є підкласом `OSError`
-  en: `__exit__` is called only when the exception is a subclass of `OSError`
+- [ ] uk: `__exit__` викликається лише для винятків-підкласів `OSError`, інші помилки пропускають очищення
+  en: `__exit__` is called only for subclasses of `OSError`; other exceptions skip the cleanup
 - [x] uk: `__exit__` викликається з даними про виняток; якщо він поверне `True`, виняток пригнічується
   en: `__exit__` is called with the exception details; if it returns `True`, the exception is suppressed
 
@@ -133,14 +133,14 @@ why.en: A context manager guarantees cleanup however the block exits. The except
 uk: Навіщо в decorator обгортати внутрішню функцію в `@functools.wraps(func)`?
 en: Why wrap the inner function of a decorator in `@functools.wraps(func)`?
 
-- [ ] uk: Без нього decorator не можна застосувати до методів класу
-  en: Without it the decorator cannot be applied to class methods
+- [ ] uk: Без нього decorator не можна застосувати до методів класу, бо `self` не передається в обгортку
+  en: Without it the decorator cannot be applied to class methods, because `self` is not passed to the wrapper
 - [x] uk: Щоб обгортка зберегла `__name__`, `__doc__` і посилання на оригінал для introspection та логів
   en: So the wrapper keeps `__name__`, `__doc__` and a link to the original for introspection and logs
 - [ ] uk: Щоб decorator виконувався лише один раз при імпорті модуля
   en: So the decorator runs only once, when the module is imported
-- [ ] uk: Щоб Python не створював новий frame при кожному виклику
-  en: So Python does not create a new frame on every call
+- [ ] uk: Щоб Python перевикористовував frame оригіналу і не створював новий при кожному виклику
+  en: So Python reuses the original function's frame and does not create a new one on every call
 
 why.uk: Без `wraps` обгортка виглядає як функція `wrapper`: ламаються логи, документація, а також інструменти, що читають сигнатуру (FastAPI, pytest).
 why.en: Without `wraps` the wrapper looks like a function called `wrapper`: logs and docs break, and so do tools that read the signature (FastAPI, pytest).
@@ -152,14 +152,14 @@ why.en: Without `wraps` the wrapper looks like a function called `wrapper`: logs
 uk: Сервіс отримує JSON від клієнтів і передає дані глибше в бізнес-логіку. Який підхід до моделей найрозумніший?
 en: A service receives JSON from clients and passes the data down into business logic. Which approach to models makes the most sense?
 
-- [ ] uk: Скрізь Pydantic, бо валідація на кожному рівні робить код надійнішим
-  en: Pydantic everywhere, because validation at every layer makes the code safer
+- [ ] uk: Скрізь моделі Pydantic, бо валідація на кожному рівні робить код надійнішим
+  en: Pydantic models everywhere, because validation at every layer makes the code safer
 - [ ] uk: Скрізь `dict`, бо так немає накладних витрат на створення обʼєктів
   en: Plain `dict` everywhere, because it has no object creation overhead
 - [x] uk: Pydantic на межі системи для недовірених даних, усередині — dataclasses або прості класи
   en: Pydantic at the system boundary for untrusted data, dataclasses or plain classes inside
-- [ ] uk: `TypedDict` на межі, бо він валідує дані під час виконання
-  en: `TypedDict` at the boundary, because it validates data at runtime
+- [ ] uk: `TypedDict` на межі системи, бо він сам валідує всі вхідні дані під час виконання
+  en: `TypedDict` at the boundary, because it validates the incoming data at runtime
 
 why.uk: Валідувати варто там, де дані недовірені; усередині типи вже гарантовані, і повторна валідація лише коштує CPU. `TypedDict` нічого не перевіряє під час виконання.
 why.en: Validate where data is untrusted; inside, the types are already guaranteed and re-validating only costs CPU. `TypedDict` checks nothing at runtime.
@@ -169,14 +169,14 @@ why.en: Validate where data is untrusted; inside, the types are already guarante
 uk: Код парсить відповідь зовнішнього API без схеми. Що краще для типізації сирих даних?
 en: Code parses an external API response that has no schema. What is better for typing the raw data?
 
-- [ ] uk: `Any`, бо він дозволяє будь-які операції і не заважає рефакторингу
-  en: `Any`, because it allows any operation and does not get in the way of refactoring
+- [ ] uk: `Any`, бо він дозволяє будь-які операції, не заважає рефакторингу, а решту типів mypy однаково виведе сам
+  en: `Any`, because it allows any operation, never gets in the way of refactoring, and mypy infers the rest anyway
 - [x] uk: `object` або `TypedDict` з явним звуженням типів, бо `Any` вимикає перевірки скрізь, куди потрапляє значення
   en: `object` or a `TypedDict` with explicit narrowing, because `Any` disables checks everywhere the value flows
 - [ ] uk: `# type: ignore` на кожному рядку, бо це найточніше документує проблему
   en: `# type: ignore` on every line, because that documents the problem most precisely
-- [ ] uk: `str`, бо JSON — це текст, а типи можна відновити пізніше
-  en: `str`, because JSON is text and the types can be restored later
+- [ ] uk: `str`, бо JSON однаково є текстом, а конкретні типи можна відновити пізніше через `json.loads` у місці виклику
+  en: `str`, because JSON is text anyway and the concrete types can be restored later with `json.loads` where needed
 
 why.uk: `Any` «заражає» код: усе, що з нього виходить, теж не перевіряється. `object` змушує явно перевірити тип перед використанням, тож помилки ловляться на межі.
 why.en: `Any` spreads: everything derived from it is unchecked too. `object` forces an explicit type check before use, so errors are caught at the boundary.
@@ -186,12 +186,12 @@ why.en: `Any` spreads: everything derived from it is unchecked too. `object` for
 uk: Generator відкриває файл у `with` і віддає рядки. Споживач бере перші 10 рядків і зупиняється, але тримає посилання на generator. Що з файлом?
 en: A generator opens a file in `with` and yields lines. The consumer takes the first 10 lines and stops but keeps a reference to the generator. What happens to the file?
 
-- [ ] uk: Файл закривається одразу після останнього `next()`
-  en: The file is closed right after the last `next()`
-- [ ] uk: Файл закривається, щойно generator повертає керування через `yield`
-  en: The file is closed every time the generator yields control
-- [ ] uk: Python забороняє `with` усередині generator, тому код не запуститься
-  en: Python forbids `with` inside a generator, so the code will not run
+- [ ] uk: Файл закривається одразу після останнього виклику `next()`, бо споживач перестав ітерувати
+  en: The file is closed right after the last `next()` call, since the consumer has stopped iterating
+- [ ] uk: Файл закривається щоразу, коли generator віддає керування через `yield`, і знову відкривається на наступному `next()`
+  en: The file is closed every time the generator yields control and reopened on the next `next()` call
+- [ ] uk: Python забороняє `with` усередині generator-функції, тож код впаде з `SyntaxError` при імпорті
+  en: Python forbids `with` inside a generator function, so the code fails with a `SyntaxError` on import
 - [x] uk: Файл лишається відкритим, доки generator не закриють через `close()` або збирач сміття
   en: The file stays open until the generator is closed by `close()` or the garbage collector
 
@@ -205,12 +205,12 @@ en: For a service deployed in Docker you decide whether to commit `uv.lock`. Whi
 
 - [x] uk: Комітити: застосунку потрібні відтворювані збірки, однакові версії в CI, локально і в продакшені
   en: Commit it: an application needs reproducible builds with the same versions in CI, locally and in production
-- [ ] uk: Не комітити: lock-файл потрібен лише бібліотекам, які публікуються в PyPI
-  en: Do not commit it: lock files are only for libraries published to PyPI
+- [ ] uk: Не комітити: lock-файл потрібен лише бібліотекам у PyPI, а Docker-образ і так фіксує версії
+  en: Do not commit it: lock files are only for libraries on PyPI, and the Docker image pins versions anyway
 - [ ] uk: Не комітити: діапазонів версій у `pyproject.toml` достатньо для відтворюваності
   en: Do not commit it: version ranges in `pyproject.toml` are enough for reproducibility
-- [ ] uk: Комітити лише в гілку релізу, щоб не заважати оновленням залежностей
-  en: Commit it only to the release branch so it does not block dependency updates
+- [ ] uk: Комітити лише в гілку релізу, щоб він не блокував звичайні оновлення залежностей у main
+  en: Commit it only to the release branch, so it does not block routine dependency updates on main
 
 why.uk: Діапазони в `pyproject.toml` дозволяють різні транзитивні версії в різний час. Lock-файл фіксує точне дерево залежностей; оновлення роблять явно через `uv lock --upgrade`.
 why.en: Ranges in `pyproject.toml` allow different transitive versions at different times. The lock file pins the exact dependency tree; upgrades happen explicitly with `uv lock --upgrade`.
@@ -264,12 +264,12 @@ en: What happens when you call an `async def fetch()` function as `fetch()` with
 
 - [ ] uk: Функція виконується синхронно і блокує потік до завершення
   en: The function runs synchronously and blocks the thread until done
-- [ ] uk: Функція запускається у фоні як task на поточному event loop
-  en: The function starts in the background as a task on the current event loop
+- [ ] uk: Функція одразу запускається у фоні як окрема task на поточному event loop
+  en: The function starts right away in the background as a task on the current event loop
 - [x] uk: Повертається coroutine object, а тіло функції не виконується взагалі
   en: A coroutine object is returned and the function body does not run at all
-- [ ] uk: Python одразу піднімає `RuntimeError` через відсутній `await`
-  en: Python immediately raises `RuntimeError` because of the missing `await`
+- [ ] uk: Python одразу піднімає `RuntimeError` у місці виклику через відсутній `await`
+  en: Python immediately raises `RuntimeError` at the call site because of the missing `await`
 
 why.uk: Виклик coroutine function лише створює coroutine. Вона почне виконуватися, коли її await-нуть або загорнуть у task; інакше буде попередження «was never awaited».
 why.en: Calling a coroutine function only creates a coroutine. It runs when awaited or wrapped in a task; otherwise you get a "was never awaited" warning.
@@ -281,12 +281,12 @@ en: Someone wrote `time.sleep(2)` instead of `await asyncio.sleep(2)` inside a c
 
 - [x] uk: Увесь event loop стоїть 2 секунди: жодна інша task у цьому потоці не просувається
   en: The whole event loop stalls for 2 seconds: no other task on that thread makes progress
-- [ ] uk: Зупиняється лише поточна task, інші продовжують працювати
-  en: Only the current task pauses; the others keep running
-- [ ] uk: asyncio автоматично переносить виклик у thread pool
-  en: asyncio automatically moves the call to a thread pool
-- [ ] uk: Затримка ігнорується, бо coroutine не може спати синхронно
-  en: The delay is ignored because a coroutine cannot sleep synchronously
+- [ ] uk: Зупиняється лише поточна task на 2 секунди, інші tasks на loop працюють як звичайно
+  en: Only the current task pauses for 2 seconds; the other tasks on the loop keep running as usual
+- [ ] uk: asyncio розпізнає блокуючий виклик і автоматично переносить його в thread pool за замовчуванням
+  en: asyncio detects the blocking call and automatically moves it to the default thread pool executor
+- [ ] uk: Затримка ігнорується, бо coroutine не може спати синхронно, і `time.sleep` одразу повертає керування
+  en: The delay is ignored, because a coroutine cannot sleep synchronously and `time.sleep` returns at once
 
 why.uk: asyncio — це кооперативна багатозадачність в одному потоці. Перемикання між tasks відбувається лише на `await`, тож будь-який блокуючий виклик зупиняє всіх.
 why.en: asyncio is cooperative multitasking on a single thread. Tasks switch only at `await`, so any blocking call stops everyone.
@@ -296,13 +296,13 @@ why.en: asyncio is cooperative multitasking on a single thread. Tasks switch onl
 uk: `asyncio.gather(a(), b(), c())` викликано без `return_exceptions`. Coroutine `a` піднімає виняток. Що з `b` і `c`?
 en: `asyncio.gather(a(), b(), c())` is called without `return_exceptions`. Coroutine `a` raises. What happens to `b` and `c`?
 
-- [ ] uk: Вони автоматично скасовуються, як у `TaskGroup`
-  en: They are cancelled automatically, as in a `TaskGroup`
-- [ ] uk: `gather` чекає на всіх і повертає список з винятком на місці `a`
+- [ ] uk: Вони автоматично скасовуються, як у `TaskGroup`, і `gather` чекає на їх завершення
+  en: They are cancelled automatically, as in a `TaskGroup`, and `gather` waits for them to finish
+- [ ] uk: `gather` чекає на завершення всіх і повертає список, де на місці `a` стоїть виняток
   en: `gather` waits for all of them and returns a list with the exception in place of `a`
-- [ ] uk: Event loop зупиняється, і всі три tasks втрачаються
-  en: The event loop stops and all three tasks are lost
-- [x] uk: Виняток одразу йде до того, хто чекає на `gather`, а `b` і `c` продовжують виконуватися
+- [ ] uk: Event loop зупиняється через необроблений виняток, і всі три tasks втрачаються разом із результатами
+  en: The event loop stops on the unhandled exception, and all three tasks are lost along with their results
+- [x] uk: Виняток одразу йде до того, хто чекає на `gather`, а `b` і `c` працюють далі
   en: The exception propagates to the awaiter at once, while `b` and `c` keep running
 
 why.uk: За замовчуванням `gather` не скасовує решту awaitables — вони працюють далі без нагляду. `TaskGroup` натомість скасовує інші tasks і збирає помилки в `ExceptionGroup`.
@@ -317,10 +317,10 @@ en: A service computes embeddings in a pure-Python loop and runs it in 10 corout
   en: `gather` runs coroutines sequentially in alphabetical order by default
 - [x] uk: asyncio дає concurrency для очікування I/O в одному потоці, а CPU-bound робота так не паралелиться
   en: asyncio gives concurrency for I/O waits on one thread; CPU-bound work does not parallelize this way
-- [ ] uk: Coroutines за замовчуванням обмежені однією task на ядро процесора
-  en: Coroutines are limited to one task per CPU core by default
-- [ ] uk: Треба було додати `asyncio.Semaphore`, щоб coroutines почали працювати паралельно
-  en: An `asyncio.Semaphore` was needed to make the coroutines run in parallel
+- [ ] uk: Coroutines за замовчуванням обмежені однією task на ядро процесора, тож решта девʼять чекають у черзі
+  en: Coroutines are capped at one task per CPU core by default, so the other nine wait in a queue
+- [ ] uk: Треба було додати `asyncio.Semaphore`, бо без нього `gather` запускає coroutines строго одну за одною
+  en: An `asyncio.Semaphore` was needed, because without it `gather` runs the coroutines one after another
 
 why.uk: Concurrency — це перекриття очікувань, parallelism — одночасне виконання на кількох ядрах. CPU-bound коду потрібні processes (або native-код, що відпускає GIL).
 why.en: Concurrency overlaps waiting; parallelism executes on several cores at once. CPU-bound code needs processes (or native code that releases the GIL).
@@ -336,8 +336,8 @@ en: What does `async with sem:` guarantee for `sem = asyncio.Semaphore(10)`?
   en: The block gets 10 separate threads to run on
 - [x] uk: Усередині блоку одночасно перебуває не більше 10 coroutines, решта чекають
   en: At most 10 coroutines are inside the block at once; the rest wait
-- [ ] uk: Кожна coroutine у блоці матиме timeout 10 секунд
-  en: Each coroutine inside the block gets a 10-second timeout
+- [ ] uk: Кожна coroutine у блоці отримає timeout 10 секунд, після якого її буде скасовано
+  en: Each coroutine inside the block gets a 10-second timeout and is cancelled after it
 
 why.uk: Semaphore тримає лічильник дозволів: `acquire` зменшує його і чекає, якщо він нульовий. Так обмежують навантаження на зовнішній API чи БД.
 why.en: A semaphore keeps a permit counter: `acquire` decrements it and waits when it is zero. It is how you cap load on an external API or database.
@@ -349,8 +349,8 @@ en: In the standard CPython build (with the GIL), when do threads actually speed
 
 - [ ] uk: Для CPU-bound коду на чистому Python, якщо ядер більше, ніж потоків
   en: For CPU-bound pure-Python code, when there are more cores than threads
-- [ ] uk: Ніколи, бо GIL дозволяє існувати лише одному потоку
-  en: Never, because the GIL allows only one thread to exist
+- [ ] uk: Ніколи, бо GIL дозволяє існувати лише одному потоку на весь процес
+  en: Never, because the GIL allows only one thread to exist in the whole process
 - [ ] uk: Лише тоді, коли кожен потік має власний event loop
   en: Only when every thread has its own event loop
 - [x] uk: Для I/O-bound роботи, бо під час блокуючого I/O потік відпускає GIL
@@ -366,8 +366,8 @@ why.en: The GIL lets only one thread execute Python bytecode at a time but is re
 uk: У FastAPI-обробнику запускають `asyncio.create_task(send_webhook())` і ніде не зберігають результат. Який ризик?
 en: A FastAPI handler runs `asyncio.create_task(send_webhook())` and never stores the result. What is the risk?
 
-- [ ] uk: Ризику немає: event loop тримає сильне посилання на кожну task до її завершення
-  en: No risk: the event loop holds a strong reference to every task until it finishes
+- [ ] uk: Ризику немає: event loop тримає сильне посилання на task до її завершення
+  en: No risk: the event loop keeps a strong reference to each task until it ends
 - [x] uk: Task може зібрати збирач сміття посеред роботи, а її виняток ніхто не побачить
   en: The task may be garbage collected mid-run, and nobody will see its exception
 - [ ] uk: Task виконається синхронно до відправки відповіді клієнту
@@ -383,14 +383,14 @@ why.en: The event loop keeps only weak references to tasks, so the docs advise s
 uk: Coroutine обгорнута в `try: ... except BaseException: log(); return None`. Що зламається?
 en: A coroutine is wrapped in `try: ... except BaseException: log(); return None`. What breaks?
 
-- [ ] uk: Нічого: так можна безпечно залогувати будь-яку помилку
-  en: Nothing: this is a safe way to log any error
-- [ ] uk: Лише форматування traceback у логах
-  en: Only the traceback formatting in the logs
-- [x] uk: Cancellation: `CancelledError` проковтується, тож `asyncio.timeout`, `TaskGroup` і shutdown перестають працювати
-  en: Cancellation: `CancelledError` is swallowed, so `asyncio.timeout`, `TaskGroup` and shutdown stop working
-- [ ] uk: Event loop перейде в debug mode і сповільниться
-  en: The event loop switches to debug mode and slows down
+- [ ] uk: Нічого: перехоплення `BaseException` — безпечний спосіб залогувати будь-яку помилку, навіть `KeyboardInterrupt`
+  en: Nothing: catching `BaseException` is a safe way to log any error, even `KeyboardInterrupt` and `SystemExit`
+- [ ] uk: Лише форматування traceback у логах, бо `log()` виконується поза початковим frame
+  en: Only the traceback formatting in the logs, because `log()` runs outside the original frame
+- [x] uk: Cancellation: `CancelledError` проковтується, тож timeouts, `TaskGroup` і shutdown перестають працювати
+  en: Cancellation: `CancelledError` is swallowed, so timeouts, `TaskGroup` and shutdown stop working
+- [ ] uk: Event loop переходить у debug mode після першої проковтнутої помилки і сповільнює всі наступні tasks
+  en: The event loop switches to debug mode on the first swallowed error and slows every later task down
 
 why.uk: Скасування в asyncio — це виняток `CancelledError`, що прокидається в task. Після очищення його треба піднімати далі, інакше timeouts і структурована concurrency не працюють.
 why.en: Cancellation in asyncio is a `CancelledError` thrown into the task. After cleanup it must be re-raised, otherwise timeouts and structured concurrency fail.
@@ -402,10 +402,10 @@ en: An async service must compute embeddings with a local model at ~200 ms of CP
 
 - [x] uk: Окремий worker або process pool; `to_thread` допоможе, лише якщо native-код моделі відпускає GIL
   en: A separate worker or process pool; `to_thread` only helps if the model's native code releases the GIL
-- [ ] uk: Викликати модель прямо в `async def`, бо event loop сам розподілить роботу
-  en: Call the model directly in `async def`, since the event loop spreads the work itself
-- [ ] uk: Обгорнути виклик у `asyncio.timeout`, щоб він не блокував інші запити
-  en: Wrap the call in `asyncio.timeout` so it does not block other requests
+- [ ] uk: Викликати модель прямо в `async def`, бо event loop сам розподілить CPU-роботу між ядрами процесора
+  en: Call the model directly in `async def`, since the event loop spreads CPU work across cores by itself
+- [ ] uk: Обгорнути виклик в `asyncio.timeout`, щоб loop міг його перервати і він не блокував інші запити
+  en: Wrap the call in `asyncio.timeout`, so the loop can interrupt it and it no longer blocks other requests
 - [ ] uk: Збільшити ліміт semaphore, щоб більше запитів рахувалося одночасно
   en: Raise the semaphore limit so more requests compute at the same time
 
@@ -417,12 +417,12 @@ why.en: CPU work on the event loop blocks every request. Many libraries (NumPy, 
 uk: Producer читає документи з диска швидко, consumers повільно надсилають їх у LLM API, і памʼять процесу росте. Що виправить проблему?
 en: A producer reads documents from disk quickly, consumers slowly send them to an LLM API, and process memory keeps growing. What fixes it?
 
-- [ ] uk: Замінити `asyncio.Queue` на звичайний `list`, бо він швидший
-  en: Replace `asyncio.Queue` with a plain `list`, because it is faster
+- [ ] uk: Замінити `asyncio.Queue` на звичайний `list`, бо він швидший і не має накладних витрат на блокування
+  en: Replace `asyncio.Queue` with a plain `list`, because it is faster and has no locking overhead
 - [ ] uk: Запускати `gc.collect()` після кожного документа
   en: Call `gc.collect()` after every document
-- [ ] uk: Створювати окрему task на кожен документ одразу після читання
-  en: Create a separate task for every document right after reading it
+- [ ] uk: Створювати окрему task на кожен документ одразу після читання, щоб жоден не чекав у черзі
+  en: Create a separate task for every document right after reading it, so none of them waits in a queue
 - [x] uk: `asyncio.Queue(maxsize=N)`, щоб `await queue.put()` чекав, доки consumers звільнять місце
   en: `asyncio.Queue(maxsize=N)`, so `await queue.put()` waits until consumers free up space
 
@@ -508,14 +508,14 @@ why.en: A `yield` fixture is setup before `yield` and teardown after it. pytest 
 uk: Fixture зі `scope="session"` повертає змінюваний `dict`, і тести його змінюють. Яка проблема?
 en: A fixture with `scope="session"` returns a mutable `dict`, and tests modify it. What is the problem?
 
-- [x] uk: Обʼєкт створюється один раз на весь запуск, тож тести впливають один на одного і залежать від порядку
+- [x] uk: Обʼєкт створюється раз на весь запуск, тож тести впливають один на одного і залежать від порядку
   en: The object is created once per run, so tests affect each other and depend on execution order
-- [ ] uk: pytest забороняє змінювати значення fixture і впаде з помилкою
-  en: pytest forbids modifying fixture values and fails with an error
-- [ ] uk: Кожен тест отримує копію, тож проблеми немає
-  en: Each test gets a copy, so there is no problem
-- [ ] uk: Fixture зі scope `session` недоступна в тестах з інших файлів
-  en: A `session`-scoped fixture is not available to tests in other files
+- [ ] uk: pytest заморожує значення fixture зі scope `session` і піднімає помилку при першій зміні
+  en: pytest freezes session-scoped fixture values and raises an error on the first modification
+- [ ] uk: Кожен тест отримує власну глибоку копію повернутого обʼєкта, тож проблеми немає
+  en: Each test gets its own deep copy of the returned object, so there is no problem
+- [ ] uk: Fixture зі scope `session` видима лише тестам того ж файлу, тож інші модулі отримують власну нову копію
+  en: A `session`-scoped fixture is visible only to tests in the same file, so other modules get a fresh copy
 
 why.uk: Ширший scope пришвидшує тести, але робить стан спільним. Для змінюваних даних використовуйте `function` scope або повертайте незмінні обʼєкти.
 why.en: A wider scope makes tests faster but shares state. For mutable data use `function` scope or return immutable objects.
@@ -525,14 +525,14 @@ why.en: A wider scope makes tests faster but shares state. For mutable data use 
 uk: Чим `@pytest.mark.parametrize` кращий за цикл `for` з `assert` усередині одного тесту?
 en: Why is `@pytest.mark.parametrize` better than a `for` loop with `assert` inside one test?
 
-- [ ] uk: Він запускає випадки паралельно в окремих processes
-  en: It runs the cases in parallel in separate processes
+- [ ] uk: Він запускає випадки паралельно в окремих processes, тож увесь набір проходить швидше
+  en: It runs the cases in parallel in separate processes, so the suite finishes faster
 - [x] uk: Кожен випадок — окремий тест з власним id, тож одна помилка не ховає решту
   en: Each case is a separate test with its own id, so one failure does not hide the others
 - [ ] uk: Він автоматично генерує граничні випадки з type hints
   en: It automatically generates edge cases from type hints
-- [ ] uk: Він виконує кожен випадок двічі, щоб виявити flaky tests
-  en: It runs each case twice to detect flaky tests
+- [ ] uk: Він виконує кожен випадок двічі й порівнює результати, щоб виявити flaky tests
+  en: It runs each case twice and compares the results to detect flaky tests
 
 why.uk: У циклі перший невдалий `assert` зупиняє тест, і про інші випадки ви не дізнаєтеся. Parametrize дає окремий результат на кожен набір даних.
 why.en: In a loop the first failing `assert` stops the test and you learn nothing about the other cases. Parametrize reports a separate result for every input set.
@@ -542,14 +542,14 @@ why.en: In a loop the first failing `assert` stops the test and you learn nothin
 uk: Тест використовує `Mock()` без `spec`, а код викликає `client.sned()` з опечаткою. Що станеться?
 en: A test uses `Mock()` without `spec`, and the code calls `client.sned()` with a typo. What happens?
 
-- [ ] uk: Тест впаде з `AttributeError`, бо методу `sned` немає
-  en: The test fails with `AttributeError` because there is no `sned` method
-- [ ] uk: pytest видасть попередження про невідомий атрибут
-  en: pytest emits a warning about an unknown attribute
+- [ ] uk: Тест впаде з `AttributeError`, бо в моку немає методу `sned`, який можна викликати
+  en: The test fails with `AttributeError`, because the mock has no `sned` method to call
+- [ ] uk: pytest видасть попередження про невідомий атрибут і позначить тест проваленим на етапі teardown
+  en: pytest emits a warning about an unknown attribute and marks the test as failed at teardown
 - [x] uk: Тест пройде: `Mock` створює будь-який атрибут при зверненні, тож опечатка непомітна
   en: The test passes: `Mock` creates any attribute on access, so the typo goes unnoticed
-- [ ] uk: Mock автоматично перенаправить виклик на `send`
-  en: The mock automatically redirects the call to `send`
+- [ ] uk: Mock знаходить найближчу існуючу назву методу і автоматично перенаправляє виклик на `send`
+  en: The mock finds the closest existing method name and automatically redirects the call to `send`
 
 why.uk: `Mock` без специфікації приймає будь-які атрибути та аргументи. `spec`, `autospec=True` або `create_autospec` змушують мок повторювати справжній інтерфейс.
 why.en: A `Mock` without a spec accepts any attribute and arguments. `spec`, `autospec=True` or `create_autospec` make the mock follow the real interface.
@@ -559,8 +559,8 @@ why.en: A `Mock` without a spec accepts any attribute and arguments. `spec`, `au
 uk: Coverage показує 100%. Що це гарантує?
 en: Coverage shows 100%. What does that guarantee?
 
-- [ ] uk: Що в коді немає помилок у бізнес-логіці
-  en: That the business logic has no bugs
+- [ ] uk: Що в бізнес-логіці немає помилок, адже кожна гілка коду виконалася хоча б один раз
+  en: That the business logic has no bugs, since every branch was executed at least once
 - [ ] uk: Що всі можливі комбінації вхідних даних перевірено
   en: That every possible input combination is tested
 - [ ] uk: Що тести не залежать від порядку виконання
@@ -578,14 +578,14 @@ why.en: Coverage measures execution, not assertions. A test without `assert` sti
 uk: Команда хоче мокати SQLAlchemy session у всіх тестах репозиторію, щоб не піднімати БД. Яка головна вада цього підходу?
 en: The team wants to mock the SQLAlchemy session in all repository tests to avoid running a database. What is the main flaw?
 
-- [ ] uk: Моки сесії працюють повільніше, ніж справжня БД у контейнері
-  en: Session mocks run slower than a real database in a container
-- [x] uk: Тести не ловлять помилки SQL, constraints і транзакційну поведінку, тобто саме те, де зазвичай ламається репозиторій
-  en: The tests miss SQL errors, constraints and transaction behaviour, which is exactly where repositories usually break
+- [ ] uk: Моки сесії в підсумку працюють повільніше за справжню БД у контейнері, бо кожен результат запиту будують вручну
+  en: Session mocks end up slower than a real database in a container, because every query result is built by hand
+- [x] uk: Тести не ловлять помилки SQL, constraints і транзакційну поведінку — саме те, де зазвичай ламається репозиторій
+  en: The tests miss SQL errors, constraints and transaction behaviour, exactly where repositories usually break
 - [ ] uk: SQLAlchemy технічно не дозволяє мокати сесію
   en: SQLAlchemy technically does not allow mocking the session
-- [ ] uk: Моки вимагають `scope="session"`, що робить тести залежними
-  en: Mocks require `scope="session"`, which makes tests interdependent
+- [ ] uk: Моки сесії вимагають fixtures зі `scope="session"`, що робить тести залежними один від одного
+  en: Session mocks require fixtures with `scope="session"`, which makes the tests depend on each other
 
 why.uk: Репозиторій — це код, що розмовляє з БД, і мок перевіряє лише те, що ви викликали певні методи. Справжній PostgreSQL у контейнері коштує кілька секунд старту, зате тестує реальну поведінку.
 why.en: A repository is code that talks to the database, and a mock only checks that you called certain methods. A real PostgreSQL in a container costs a few seconds of startup but tests the real behaviour.
@@ -595,14 +595,14 @@ why.en: A repository is code that talks to the database, and a mock only checks 
 uk: Ізоляція тестів зроблена так: кожен тест у транзакції, наприкінці rollback. Коли цей підхід ламається?
 en: Test isolation works by wrapping each test in a transaction and rolling back at the end. When does this approach break?
 
-- [ ] uk: Коли тести запускаються в алфавітному порядку
-  en: When tests run in alphabetical order
-- [ ] uk: Коли таблиці мають більше ніж один індекс
-  en: When tables have more than one index
-- [x] uk: Коли код під тестом сам робить commit або працює через інше зʼєднання, наприклад у фоновій task
-  en: When the code under test commits on its own or uses another connection, for example in a background task
-- [ ] uk: Коли в тесті є більше одного `assert`
-  en: When a test has more than one `assert`
+- [ ] uk: Коли тести запускаються в алфавітному порядку, і наступний тест бачить рядки, які попередній не відкотив
+  en: When tests run in alphabetical order, so a later test reads rows an earlier one never rolled back
+- [ ] uk: Коли таблиці мають більше ніж один індекс, бо зміни індексів не відкочуються разом із рядками
+  en: When tables have more than one index, because index changes are not rolled back together with the rows
+- [x] uk: Коли код під тестом сам робить commit або йде через інше зʼєднання, як-от фонова task
+  en: When the code under test commits on its own or uses another connection, e.g. a background task
+- [ ] uk: Коли в тесті більше одного `assert`, бо кожна перевірка відкриває власний savepoint
+  en: When a test has more than one `assert`, since each assertion opens its own savepoint
 
 why.uk: Rollback покриває лише одну транзакцію на одному зʼєднанні. Інше зʼєднання не бачить незакомічених даних, а власний commit коду вимагає savepoints або очищення таблиць.
 why.en: The rollback covers a single transaction on a single connection. Another connection cannot see uncommitted data, and code that commits needs savepoints or table cleanup.
@@ -612,14 +612,14 @@ why.en: The rollback covers a single transaction on a single connection. Another
 uk: Тест async-коду іноді падає в CI: він робить `await asyncio.sleep(0.1)` і чекає, що фонова task уже завершилася. Як виправити правильно?
 en: An async test sometimes fails in CI: it does `await asyncio.sleep(0.1)` and expects a background task to be done. What is the proper fix?
 
-- [ ] uk: Збільшити паузу до 1 секунди
-  en: Increase the sleep to 1 second
-- [ ] uk: Позначити тест як flaky і перезапускати до трьох разів
-  en: Mark the test flaky and rerun it up to three times
+- [ ] uk: Збільшити паузу до 1 секунди, щоб навіть повільна CI-машина встигла завершити фонову task
+  en: Increase the sleep to 1 second, which gives even a slow CI machine time for the task to finish
+- [ ] uk: Позначити тест як flaky і перезапускати до трьох разів, бо падіння в CI спричиняє саме середовище
+  en: Mark the test flaky and rerun it up to three times, since the failures come from the CI environment
 - [ ] uk: Запускати цей тест лише локально
   en: Run this test only locally
-- [x] uk: Чекати на явний сигнал — await саму task, `asyncio.Event` або результат у черзі — замість паузи
-  en: Wait for an explicit signal (await the task itself, an `asyncio.Event` or a queue result) instead of sleeping
+- [x] uk: Чекати на явний сигнал (await саму task, `asyncio.Event` або елемент у черзі) замість паузи
+  en: Wait for an explicit signal (await the task, an `asyncio.Event` or a queue item) instead of sleeping
 
 why.uk: Пауза — це ставка на швидкість середовища, а CI-машини повільніші й нестабільні. Синхронізація через події робить тест детермінованим і швидшим.
 why.en: A sleep is a bet on the environment's speed, and CI machines are slower and noisier. Synchronizing on events makes the test deterministic and faster.
@@ -629,14 +629,14 @@ why.en: A sleep is a bet on the environment's speed, and CI machines are slower 
 uk: Як розумно тестувати код, що викликає LLM API?
 en: What is a sensible way to test code that calls an LLM API?
 
-- [x] uk: Unit tests на фейкових або записаних відповідях у кожному CI, а невеликий набір перевірок проти справжнього API — окремо й рідше
-  en: Unit tests on fake or recorded responses in every CI run, and a small set of checks against the real API run separately and less often
-- [ ] uk: Лише справжні виклики API в кожному CI, бо моки не відображають модель
-  en: Only real API calls in every CI run, because mocks do not reflect the model
+- [x] uk: Unit tests на фейкових чи записаних відповідях у кожному CI, а невеликий набір перевірок зі справжнім API — окремо й рідше
+  en: Unit tests on fake or recorded responses in every CI run, plus a small set of real-API checks run separately and less often
+- [ ] uk: Лише справжні виклики API в кожному CI, бо моки ніколи не відображають реальну поведінку моделі
+  en: Only real API calls in every CI run, because mocks never reflect how the model actually behaves
 - [ ] uk: Не тестувати взагалі, бо відповіді моделі недетерміновані
   en: Do not test at all, because model responses are non-deterministic
-- [ ] uk: Ставити `temperature=0` і порівнювати відповідь з еталоном посимвольно
-  en: Set `temperature=0` and compare the response character by character with a golden answer
+- [ ] uk: Ставити `temperature=0`, що робить модель повністю детермінованою, і порівнювати відповідь з еталоном посимвольно в кожному CI
+  en: Set `temperature=0`, which makes the model fully deterministic, and compare the response character by character with a golden answer
 
 why.uk: Логіка навколо моделі (промпти, парсинг, обробка помилок) детермінована й тестується дешево. Поведінку самої моделі перевіряють evals; навіть `temperature=0` не гарантує однакового тексту.
 why.en: The logic around the model (prompts, parsing, error handling) is deterministic and cheap to test. The model's behaviour is checked with evals; even `temperature=0` does not guarantee identical text.
@@ -688,8 +688,8 @@ en: A Document Management API: sign-up and auth, document upload, metadata in Po
 uk: Endpoint викликає синхронну бібліотеку (наприклад, `requests`). Як його оголосити у FastAPI?
 en: An endpoint calls a synchronous library (for example `requests`). How should it be declared in FastAPI?
 
-- [ ] uk: `async def`, бо FastAPI сам зробить виклик асинхронним
-  en: `async def`, because FastAPI makes the call asynchronous by itself
+- [ ] uk: `async def`, бо FastAPI сам зробить будь-який блокуючий виклик асинхронним
+  en: `async def`, because FastAPI detects the blocking call and makes it async itself
 - [ ] uk: Неважливо: FastAPI виконує обидва варіанти однаково
   en: It does not matter: FastAPI runs both the same way
 - [x] uk: Звичайною `def`: FastAPI виконає її в threadpool і не заблокує event loop
@@ -707,8 +707,8 @@ en: The request body fails validation against the Pydantic model. What happens?
 
 - [x] uk: FastAPI повертає 422 з переліком помилок по полях, і код обробника не виконується
   en: FastAPI returns a 422 listing the errors per field, and the handler code does not run
-- [ ] uk: Обробник отримує `None` замість моделі і має перевірити це сам
-  en: The handler receives `None` instead of the model and must check it itself
+- [ ] uk: Обробник отримує `None` замість моделі і має сам перевірити це та повернути помилку
+  en: The handler receives `None` instead of the model and must check for it and return an error itself
 - [ ] uk: FastAPI повертає 500, бо виняток валідації не оброблено
   en: FastAPI returns 500 because the validation exception is unhandled
 - [ ] uk: Невалідні поля відкидаються, а решта передається в обробник
@@ -722,12 +722,12 @@ why.en: Validation happens before the handler is called. A `RequestValidationErr
 uk: Обробник повертає ORM-обʼєкт користувача з полем `password_hash`, а в декораторі вказано `response_model=UserRead` без цього поля. Що отримає клієнт?
 en: A handler returns a user ORM object that has a `password_hash` field, and the decorator sets `response_model=UserRead` without that field. What does the client get?
 
-- [ ] uk: Усі поля ORM-обʼєкта, включно з `password_hash`
-  en: All fields of the ORM object, including `password_hash`
-- [ ] uk: Помилку 500, бо обʼєкт має зайве поле
-  en: A 500 error, because the object has an extra field
-- [ ] uk: Порожній обʼєкт, бо ORM-обʼєкти не серіалізуються
-  en: An empty object, because ORM objects cannot be serialized
+- [ ] uk: Усі поля ORM-обʼєкта, включно з `password_hash`, бо `response_model` лише додає документацію
+  en: All fields of the ORM object, including `password_hash`, since `response_model` only adds docs
+- [ ] uk: Помилку 500, бо повернутий обʼєкт має поле, якого немає в response model
+  en: A 500 error, because the returned object has a field the response model does not declare
+- [ ] uk: Порожній обʼєкт, бо ORM-обʼєкти не серіалізуються в JSON без власного encoder
+  en: An empty object, because ORM objects cannot be serialized to JSON without a custom encoder
 - [x] uk: Лише поля `UserRead`: FastAPI фільтрує відповідь за `response_model`
   en: Only the `UserRead` fields: FastAPI filters the response by `response_model`
 
@@ -739,11 +739,11 @@ why.en: `response_model` validates and trims the output, which is the main guard
 uk: Поле Pydantic-моделі має тип `int`, а клієнт надіслав `"42"` (рядок). Що буде в стандартному режимі?
 en: A Pydantic model field is typed `int` and the client sends `"42"` (a string). What happens in the default mode?
 
-- [ ] uk: Помилка валідації, бо тип не збігається
-  en: A validation error, because the type does not match
+- [ ] uk: Помилка валідації 422, бо рядок не збігається з типом `int`
+  en: A 422 validation error, because a string does not match `int`
 - [x] uk: Значення стане `42`: у lax mode Pydantic перетворює сумісні значення
   en: The value becomes `42`: in lax mode Pydantic coerces compatible values
-- [ ] uk: Поле лишиться рядком `"42"`, бо анотації не перевіряються
+- [ ] uk: Поле лишиться рядком `"42"`, бо Pydantic не перевіряє анотації
   en: The field stays the string `"42"`, because annotations are not enforced
 - [ ] uk: Поле отримає значення за замовчуванням
   en: The field gets its default value
@@ -758,12 +758,12 @@ en: What is true about `BackgroundTasks` in FastAPI?
 
 - [ ] uk: Задачі зберігаються в БД і переживуть перезапуск сервера
   en: Tasks are stored in the database and survive a server restart
-- [ ] uk: Задачі виконуються в окремому кластері воркерів
-  en: Tasks run on a separate cluster of workers
+- [ ] uk: Задачі виконуються в окремому кластері воркерів, який FastAPI запускає й обслуговує поруч із застосунком
+  en: Tasks run on a separate cluster of workers that FastAPI starts and manages next to the app process
 - [x] uk: Задача виконується в тому ж процесі після відправки відповіді і зникне, якщо процес упаде
   en: The task runs in the same process after the response is sent and is lost if the process dies
-- [ ] uk: Задачі виконуються до відправки відповіді, тому подовжують latency
-  en: Tasks run before the response is sent, so they add latency
+- [ ] uk: Задачі виконуються до відправки відповіді, тому кожна з них напряму додає latency, яку бачить клієнт
+  en: Tasks run before the response is sent, so each one adds directly to the latency the client sees
 
 why.uk: `BackgroundTasks` зручні для дрібної роботи на кшталт листа чи логу. Для важкої або важливої обробки потрібна справжня черга з retry і окремими воркерами.
 why.en: `BackgroundTasks` suit small jobs like sending an email or writing a log. Heavy or important processing needs a real queue with retries and separate workers.
@@ -773,12 +773,12 @@ why.en: `BackgroundTasks` suit small jobs like sending an email or writing a log
 uk: Навіщо залежність `get_session` пишуть з `yield`, а не з `return`?
 en: Why is a `get_session` dependency written with `yield` rather than `return`?
 
-- [ ] uk: Щоб FastAPI кешував сесію між запитами
-  en: So FastAPI caches the session across requests
+- [ ] uk: Щоб FastAPI кешував сесію і перевикористовував її між запитами одного клієнта
+  en: So FastAPI caches the session and reuses it across requests from the same client
 - [ ] uk: Бо залежності з `return` не можуть бути async
   en: Because dependencies with `return` cannot be async
-- [ ] uk: Щоб сесія створювалася один раз під час старту застосунку
-  en: So the session is created once at application startup
+- [ ] uk: Щоб сесія створювалася один раз під час старту застосунку і була спільною для всіх обробників
+  en: So the session is created once at application startup and shared by all request handlers
 - [x] uk: Щоб після обробки запиту гарантовано виконати очищення, наприклад закрити сесію
   en: So cleanup, such as closing the session, is guaranteed after the request is handled
 
@@ -792,14 +792,14 @@ why.en: Code before `yield` is setup and code after it is teardown, like a conte
 uk: Після завантаження документа треба витягти текст, порізати його і порахувати embeddings, що займає до кількох хвилин. Де це робити?
 en: After a document upload you must extract text, chunk it and compute embeddings, which takes up to a few minutes. Where should this run?
 
-- [ ] uk: У `BackgroundTasks`, бо вони не блокують відповідь
-  en: In `BackgroundTasks`, because they do not block the response
+- [ ] uk: У `BackgroundTasks`, бо вони виконуються вже після відповіді й не блокують ні клієнта, ні інші запити
+  en: In `BackgroundTasks`, because they run after the response and do not block the client or other requests
 - [ ] uk: Прямо в обробнику, а клієнту поставити timeout 5 хвилин
   en: Directly in the handler, with a 5-minute client timeout
 - [x] uk: У черзі з окремими воркерами: стійкість до падінь, retry, статус задачі й незалежне масштабування
   en: In a queue with separate workers: crash resilience, retries, job status and independent scaling
-- [ ] uk: В `asyncio.create_task`, бо це найпростіший спосіб паралелізму
-  en: In `asyncio.create_task`, because it is the simplest form of parallelism
+- [ ] uk: В `asyncio.create_task`, бо це найпростіший спосіб паралелізму, що не потребує додаткової інфраструктури
+  en: In `asyncio.create_task`, because it is the simplest form of parallelism and needs no extra infrastructure
 
 why.uk: Довга робота в API-процесі конкурує із запитами за CPU і губиться при деплої чи падінні. Черга розділяє навантаження й дає retry та видимий статус.
 why.en: Long work in the API process competes with requests for CPU and is lost on deploy or crash. A queue separates the load and gives retries and visible status.
@@ -809,14 +809,14 @@ why.en: Long work in the API process competes with requests for CPU and is lost 
 uk: Чому не варто використовувати одну модель і для таблиці БД, і для API-відповіді?
 en: Why not use one model both for the database table and for the API response?
 
-- [ ] uk: FastAPI технічно не вміє серіалізувати ORM-моделі
-  en: FastAPI technically cannot serialize ORM models
+- [ ] uk: FastAPI технічно не вміє серіалізувати ORM-моделі, тож кожна відповідь з такою моделлю падала б з помилкою 500
+  en: FastAPI technically cannot serialize ORM models, so every response built from one would fail with a 500 error
 - [x] uk: Контракт API привʼязується до схеми БД: внутрішні поля витікають, а зміна таблиці ламає клієнтів
   en: The API contract becomes tied to the DB schema: internal fields leak and a table change breaks clients
-- [ ] uk: Одна модель працює повільніше, ніж дві окремі
-  en: A single model is slower than two separate ones
-- [ ] uk: Pydantic і SQLAlchemy не можуть описувати ті самі поля
-  en: Pydantic and SQLAlchemy cannot describe the same fields
+- [ ] uk: Одна спільна модель працює повільніше за дві окремі, бо на кожному запиті валідуються і поля таблиці, і поля API
+  en: A single model is slower than two separate ones, because each request validates both the table and the API fields
+- [ ] uk: Pydantic і SQLAlchemy конфліктують, коли описують ті самі поля, і падають ще під час імпорту моделей
+  en: Pydantic and SQLAlchemy conflict when they describe the same fields and fail as soon as the models are imported
 
 why.uk: Окремі схеми коштують трохи дублювання, але дозволяють змінювати БД і API незалежно та явно контролювати, що бачить клієнт.
 why.en: Separate schemas cost some duplication, but they let the database and the API evolve independently and control exactly what clients see.
@@ -826,10 +826,10 @@ why.en: Separate schemas cost some duplication, but they let the database and th
 uk: Rate limiter і кеш зроблені як `dict` у памʼяті процесу. Сервіс запустили з 4 воркерами Uvicorn. Що станеться?
 en: A rate limiter and a cache are implemented as an in-process `dict`. The service runs with 4 Uvicorn workers. What happens?
 
-- [ ] uk: Воркери автоматично синхронізують `dict` через shared memory
-  en: The workers sync the `dict` automatically through shared memory
-- [ ] uk: Нічого: воркери ділять один процес і спільну памʼять
-  en: Nothing: the workers share one process and the same memory
+- [ ] uk: Воркери автоматично синхронізують `dict` через shared memory, тож ліміти лишаються глобальними
+  en: The workers sync the `dict` automatically through shared memory, so the limits stay global
+- [ ] uk: Нічого: воркери Uvicorn — це потоки в одному процесі, тож усі вони ділять той самий `dict` у памʼяті
+  en: Nothing: Uvicorn workers are threads inside one process, so they all share the same `dict` in memory
 - [ ] uk: Uvicorn відмовиться стартувати з глобальним станом
   en: Uvicorn refuses to start with global state
 - [x] uk: Кожен процес має свою копію, тож ліміт фактично множиться на 4, а кеш розбігається
@@ -843,12 +843,12 @@ why.en: Workers are separate processes with no shared memory. State that must be
 uk: Як краще влаштувати обробку помилок у сервісі з бізнес-логікою поза HTTP-шаром?
 en: What is a good way to handle errors in a service whose business logic lives outside the HTTP layer?
 
-- [ ] uk: Піднімати `HTTPException` прямо в бізнес-логіці, щоб не дублювати коди
-  en: Raise `HTTPException` directly in the business logic to avoid duplicating codes
-- [ ] uk: Перехоплювати всі винятки в кожному обробнику і повертати 200 з полем `error`
-  en: Catch all exceptions in every handler and return 200 with an `error` field
-- [x] uk: Логіка піднімає доменні винятки, exception handlers мапують їх на HTTP, а невідомі дають 500 без деталей і з request id у логах
-  en: Logic raises domain exceptions, exception handlers map them to HTTP, and unknown errors give a 500 with no details and a request id in the logs
+- [ ] uk: Піднімати `HTTPException` прямо в бізнес-логіці, щоб статус-коди були поруч із правилом і не дублювалися
+  en: Raise `HTTPException` directly in the business logic, so status codes sit next to the rule they enforce and are not duplicated
+- [ ] uk: Перехоплювати всі винятки в кожному обробнику і повертати 200 з полем `error`, щоб клієнт мав один формат відповіді
+  en: Catch all exceptions in every handler and return 200 with an `error` field, so clients have one response format to parse
+- [x] uk: Логіка піднімає доменні винятки, handlers мапують їх на HTTP, а невідомі дають 500 без деталей і з request id у логах
+  en: Logic raises domain exceptions, handlers map them to HTTP codes, and unknown errors return a bare 500 with a request id logged
 - [ ] uk: Повертати клієнту повний traceback, щоб спростити налагодження
   en: Return the full traceback to the client to make debugging easier
 
@@ -915,14 +915,14 @@ why.en: A B-tree index is sorted by the first column, then the second. Filtering
 uk: Чому не варто індексувати кожну колонку таблиці «про запас»?
 en: Why not index every column of a table "just in case"?
 
-- [x] uk: Кожен індекс сповільнює INSERT/UPDATE і займає місце, а planner може його й не використати
-  en: Every index slows INSERT/UPDATE and takes space, and the planner may not use it anyway
-- [ ] uk: PostgreSQL дозволяє лише один індекс на таблицю
-  en: PostgreSQL allows only one index per table
-- [ ] uk: Індекси вимикають транзакції для таблиці
-  en: Indexes disable transactions for the table
-- [ ] uk: Індекси працюють лише для колонок типу `integer`
-  en: Indexes work only for `integer` columns
+- [x] uk: Кожен індекс сповільнює запис і займає місце, а planner може його й не використати
+  en: Every index slows writes and takes space, and the planner may not even use it
+- [ ] uk: PostgreSQL дозволяє лише один індекс на таблицю, тож другий `CREATE INDEX` замінює перший
+  en: PostgreSQL allows only one index per table, so a second `CREATE INDEX` replaces the first
+- [ ] uk: Індекси вимикають MVCC для таблиці, тож конкурентні транзакції починають блокувати одна одну на читанні
+  en: Indexes disable MVCC for the table, so concurrent transactions start blocking each other on reads
+- [ ] uk: Індекси працюють лише для колонок типу `integer`, тож на текстових колонках вони будуються, але не використовуються
+  en: Indexes work only for `integer` columns, so on text columns they are built but never used
 
 why.uk: Індекс — це окрема структура, яку треба оновлювати при кожному записі. Додавайте його під реальні запити й перевіряйте через `EXPLAIN`.
 why.en: An index is a separate structure updated on every write. Add one for real queries and confirm with `EXPLAIN`.
@@ -934,12 +934,12 @@ en: What does the Read Committed isolation level mean in PostgreSQL?
 
 - [ ] uk: Транзакція бачить незакомічені зміни інших транзакцій
   en: A transaction sees uncommitted changes from other transactions
-- [ ] uk: Транзакція весь час бачить один знімок даних, зроблений на її початку
-  en: A transaction sees one snapshot taken at its start for its whole duration
-- [x] uk: Кожен запит бачить дані, закомічені до його початку, тож два запити в одній транзакції можуть побачити різне
-  en: Each statement sees data committed before it began, so two statements in one transaction can see different data
-- [ ] uk: Транзакції виконуються строго по черзі, без конкуренції
-  en: Transactions run strictly one after another, with no concurrency
+- [ ] uk: Транзакція бачить один знімок, зроблений на її початку, тож повторні читання дають ті самі рядки
+  en: A transaction sees one snapshot taken at its start, so repeated reads always return the same rows
+- [x] uk: Кожен запит бачить закомічене до свого початку, тож два запити однієї транзакції можуть побачити різне
+  en: Each statement sees data committed before it began, so two statements in one transaction may differ
+- [ ] uk: Транзакції виконуються строго по черзі, тож конкурентні записи просто чекають у черзі
+  en: Transactions run strictly one after another, so concurrent writers simply wait in a queue
 
 why.uk: У Read Committed знімок береться для кожного запиту. Єдиний знімок на всю транзакцію дає Repeatable Read, а повну послідовність — Serializable.
 why.en: In Read Committed a snapshot is taken per statement. One snapshot for the whole transaction is Repeatable Read, and full serial order is Serializable.
@@ -949,12 +949,12 @@ why.en: In Read Committed a snapshot is taken per statement. One snapshot for th
 uk: Чим `JSONB` відрізняється від `JSON` у PostgreSQL?
 en: How does `JSONB` differ from `JSON` in PostgreSQL?
 
-- [ ] uk: `JSONB` зберігає текст як є, включно з пробілами й порядком ключів
-  en: `JSONB` stores the text as is, including whitespace and key order
-- [x] uk: `JSONB` зберігається в розібраному бінарному вигляді, підтримує GIN-індекси, але не зберігає порядок ключів і дублікати
-  en: `JSONB` is stored in a parsed binary form and supports GIN indexes, but does not keep key order or duplicate keys
-- [ ] uk: `JSONB` дозволяє лише плоскі обʼєкти без вкладених масивів
-  en: `JSONB` allows only flat objects without nested arrays
+- [ ] uk: `JSONB` зберігає текст як є, включно з пробілами й порядком ключів, і парсить його ліниво заново при кожному читанні
+  en: `JSONB` stores the text as is, including whitespace and key order, and is parsed lazily on every read
+- [x] uk: `JSONB` зберігається розібраним у бінарному вигляді, підтримує GIN-індекси, але губить порядок ключів і дублікати
+  en: `JSONB` is stored parsed in binary and supports GIN indexes, but drops key order and duplicate keys
+- [ ] uk: `JSONB` дозволяє лише плоскі обʼєкти без вкладених масивів, і саме це робить можливими GIN-індекси на ньому
+  en: `JSONB` allows only flat objects without nested arrays, which is what makes GIN indexing on it possible
 - [ ] uk: Різниці немає, `JSONB` — застарілий синонім `JSON`
   en: There is no difference; `JSONB` is a legacy alias for `JSON`
 
@@ -966,14 +966,14 @@ why.en: `JSON` stores the input text and reparses it on every access. `JSONB` pa
 uk: В async SQLAlchemy після запиту документів звернення до `doc.owner` падає з помилкою. Чому?
 en: In async SQLAlchemy, accessing `doc.owner` after loading documents raises an error. Why?
 
-- [ ] uk: Async SQLAlchemy не підтримує relationships
-  en: Async SQLAlchemy does not support relationships
-- [ ] uk: Сесію треба створювати з `autocommit=True`
-  en: The session must be created with `autocommit=True`
-- [ ] uk: `doc.owner` доступний лише після `session.commit()`
-  en: `doc.owner` is available only after `session.commit()`
-- [x] uk: Lazy loading робить неявний I/O під час доступу до атрибута, а під asyncio це неможливо без `await`
-  en: Lazy loading does implicit I/O on attribute access, which is not possible under asyncio without `await`
+- [ ] uk: Async SQLAlchemy узагалі не підтримує relationships, лише прості колонки й ручні join
+  en: Async SQLAlchemy does not support relationships at all, only plain columns and manual joins
+- [ ] uk: Сесію треба створювати з `autocommit=True`, інакше повʼязані обʼєкти взагалі не завантажуються з бази
+  en: The session must be created with `autocommit=True`, otherwise related objects are never loaded
+- [ ] uk: `doc.owner` стає доступним лише після `session.commit()`, коли повʼязані рядки записано в базу даних
+  en: `doc.owner` is available only after `session.commit()` has flushed the related rows to the database
+- [x] uk: Lazy loading робить неявний I/O при доступі до атрибута, а під asyncio це неможливо без `await`
+  en: Lazy loading does implicit I/O on attribute access, which asyncio cannot do without `await`
 
 why.uk: В async-режимі звʼязки завантажують заздалегідь (`selectinload`, `joinedload`) або явно через `awaitable_attrs`. Це ще й прибирає проблему N+1.
 why.en: In async mode relationships are loaded up front (`selectinload`, `joinedload`) or explicitly through `awaitable_attrs`. This also removes the N+1 problem.
@@ -983,14 +983,14 @@ why.en: In async mode relationships are loaded up front (`selectinload`, `joined
 uk: Ви перейменували колонку в моделі і запустили `alembic revision --autogenerate`. Що, найімовірніше, буде в міграції?
 en: You renamed a column in the model and ran `alembic revision --autogenerate`. What will the migration most likely contain?
 
-- [ ] uk: `op.alter_column` з перейменуванням і збереженням даних
-  en: `op.alter_column` renaming the column and keeping the data
+- [ ] uk: `op.alter_column` з `new_column_name`, що перейменовує колонку на місці і зберігає дані
+  en: `op.alter_column` with `new_column_name`, renaming the column in place and keeping the data
 - [x] uk: Видалення старої колонки й додавання нової, тобто втрата даних, якщо не виправити вручну
   en: A drop of the old column and an add of the new one, losing data unless fixed by hand
 - [ ] uk: Порожня міграція, бо перейменування не змінює схему
   en: An empty migration, because a rename does not change the schema
-- [ ] uk: Помилка: autogenerate не працює зі зміненими колонками
-  en: An error: autogenerate does not work with changed columns
+- [ ] uk: Помилка: autogenerate відмовляється працювати, коли колонку змінено, і вимагає ручну міграцію
+  en: An error: autogenerate refuses to run when a column has changed and asks for a manual migration
 
 why.uk: Autogenerate порівнює схеми і не знає ваших намірів, тож перейменування бачить як drop + add. Згенеровані міграції завжди треба переглядати.
 why.en: Autogenerate compares schemas and cannot know your intent, so it sees a rename as drop + add. Always review generated migrations.
@@ -1002,14 +1002,14 @@ why.en: Autogenerate compares schemas and cannot know your intent, so it sees a 
 uk: Код читає лічильник кредитів, у Python віднімає 1 і записує `UPDATE ... SET credits = :new`. Під навантаженням кредити «зникають» неправильно. Що відбувається і як виправити?
 en: Code reads a credit counter, subtracts 1 in Python and writes `UPDATE ... SET credits = :new`. Under load the credits drift. What is happening and how do you fix it?
 
-- [ ] uk: Read Committed не дозволяє оновлень, потрібен Read Uncommitted
-  en: Read Committed does not allow updates; Read Uncommitted is needed
+- [ ] uk: Read Committed ховає конкурентні записи; треба Read Uncommitted, щоб транзакція бачила останнє значення
+  en: Read Committed hides concurrent writes; switch to Read Uncommitted to see the latest value
 - [ ] uk: Проблема в пулі зʼєднань; треба виставити `pool_size=1`
   en: The connection pool is the problem; set `pool_size=1`
-- [ ] uk: Треба додати індекс на `credits`, щоб запис був атомарним
-  en: Add an index on `credits` so the write becomes atomic
-- [x] uk: Lost update між конкурентними транзакціями; потрібен атомарний `SET credits = credits - 1`, `SELECT ... FOR UPDATE` або optimistic locking
-  en: A lost update between concurrent transactions; use an atomic `SET credits = credits - 1`, `SELECT ... FOR UPDATE` or optimistic locking
+- [ ] uk: Треба додати індекс на `credits`, щоб рядок блокувався під час читання і запис став атомарним
+  en: Add an index on `credits`, so the row is locked during the read and the write becomes atomic
+- [x] uk: Lost update: потрібен атомарний `SET credits = credits - 1`, `SELECT ... FOR UPDATE` або optimistic locking
+  en: Lost update: use an atomic `SET credits = credits - 1`, `SELECT ... FOR UPDATE` or optimistic locking
 
 why.uk: Дві транзакції читають одне значення і обидві записують своє, тож одне оновлення губиться. Атомарний вираз чи блокування рядка серіалізують зміни.
 why.en: Two transactions read the same value and both write their own result, so one update is lost. An atomic expression or a row lock serializes the changes.
@@ -1019,14 +1019,14 @@ why.en: Two transactions read the same value and both write their own result, so
 uk: Треба додати індекс до великої таблиці, у яку постійно пишуть. Що врахувати?
 en: You need to add an index to a large table under constant writes. What should you consider?
 
-- [ ] uk: Звичайний `CREATE INDEX` не блокує записи, тож достатньо його
-  en: A plain `CREATE INDEX` does not block writes, so it is enough
-- [x] uk: `CREATE INDEX CONCURRENTLY` не блокує записи, але не може виконуватися в блоці транзакції, тож у міграції це треба врахувати
-  en: `CREATE INDEX CONCURRENTLY` does not block writes but cannot run inside a transaction block, so the migration must allow for that
+- [ ] uk: Звичайний `CREATE INDEX` у сучасному PostgreSQL не блокує записи, тож його достатньо за наявності primary key
+  en: A plain `CREATE INDEX` does not block writes in modern PostgreSQL, so it is enough if the table has a primary key
+- [x] uk: `CREATE INDEX CONCURRENTLY` не блокує записи, але не працює в блоці транзакції, і міграція має це врахувати
+  en: `CREATE INDEX CONCURRENTLY` does not block writes but cannot run in a transaction, so the migration must handle that
 - [ ] uk: Індекс можна додати лише після зупинки всіх застосунків
   en: An index can only be added after stopping all applications
-- [ ] uk: Краще створити копію таблиці з індексом і перейменувати її
-  en: It is better to create an indexed copy of the table and rename it
+- [ ] uk: Краще створити копію таблиці з індексом і перейменувати її, бо копіювання ніколи не блокує оригінал
+  en: It is better to create an indexed copy of the table, then rename it, since copying never blocks the original
 
 why.uk: Звичайний `CREATE INDEX` блокує записи на весь час побудови. `CONCURRENTLY` працює довше й може залишити невалідний індекс при збої, але не зупиняє продакшн.
 why.en: A plain `CREATE INDEX` blocks writes for the whole build. `CONCURRENTLY` takes longer and can leave an invalid index on failure, but does not stop production.
@@ -1036,13 +1036,13 @@ why.en: A plain `CREATE INDEX` blocks writes for the whole build. `CONCURRENTLY`
 uk: Коли поле краще винести з `JSONB` в окрему колонку?
 en: When should a field move out of `JSONB` into its own column?
 
-- [x] uk: Коли за ним часто фільтрують, сортують чи джойнять або на нього потрібні constraints і foreign keys
+- [x] uk: Коли за ним часто фільтрують, сортують чи джойнять або потрібні constraints і foreign keys
   en: When it is often filtered, sorted or joined on, or needs constraints and foreign keys
-- [ ] uk: Ніколи: JSONB з GIN-індексом завжди не гірший за колонки
-  en: Never: JSONB with a GIN index is always as good as columns
+- [ ] uk: Ніколи: JSONB з GIN-індексом завжди не гірший за колонки і до того ж лишає схему гнучкою
+  en: Never: JSONB with a GIN index is always as fast as columns and also keeps the schema flexible
 - [ ] uk: Лише тоді, коли JSON-документ більший за 1 КБ
   en: Only when the JSON document is larger than 1 KB
-- [ ] uk: Коли поле є в кожному документі, незалежно від того, як його використовують
+- [ ] uk: Коли поле є в кожному документі, незалежно від того, як і наскільки часто його використовують
   en: When the field is present in every document, regardless of how it is used
 
 why.uk: Колонки дають типи, constraints, статистику для planner і прості B-tree індекси. JSONB хороший для розріджених і змінних метаданих, якими рідко фільтрують.
@@ -1053,14 +1053,14 @@ why.en: Columns give types, constraints, planner statistics and simple B-tree in
 uk: Сервіс має 8 подів по 4 воркери, у кожного `pool_size=10, max_overflow=10`. PostgreSQL почав відмовляти в зʼєднаннях. Чому?
 en: A service has 8 pods with 4 workers each, every one with `pool_size=10, max_overflow=10`. PostgreSQL starts refusing connections. Why?
 
-- [ ] uk: `max_overflow` вимикає повторне використання зʼєднань
-  en: `max_overflow` disables connection reuse
+- [ ] uk: `max_overflow` вимикає повторне використання зʼєднань, тож кожен запит понад `pool_size` відкриває нове і не закриває його
+  en: `max_overflow` disables connection reuse, so every query above `pool_size` opens and leaks a new connection
 - [ ] uk: Пули всіх процесів спільні, тож ліміт завжди 20
   en: All processes share one pool, so the limit is always 20
-- [x] uk: Кожен процес має власний пул: до 8 × 4 × 20 = 640 зʼєднань, що перевищує `max_connections`; допоможе менший пул або PgBouncer
-  en: Each process has its own pool: up to 8 × 4 × 20 = 640 connections, above `max_connections`; use smaller pools or PgBouncer
-- [ ] uk: Async-драйвери відкривають нове зʼєднання на кожен запит
-  en: Async drivers open a new connection for every query
+- [x] uk: Кожен процес має власний пул: до 8 × 4 × 20 = 640 зʼєднань, понад `max_connections`; допоможе менший пул або PgBouncer
+  en: Each process has its own pool: up to 8 × 4 × 20 = 640 connections, over `max_connections`; use smaller pools or PgBouncer
+- [ ] uk: Async-драйвери обходять пул і відкривають нове зʼєднання на кожен запит, тож налаштування пулу повністю ігноруються
+  en: Async drivers bypass the pool and open a fresh connection for every query, so the configured pool settings are ignored entirely
 
 why.uk: Пул живе в межах процесу, тож загальна кількість зʼєднань множиться на всі процеси. Зʼєднання PostgreSQL дорогі, тому їх рахують заздалегідь і використовують пулер.
 why.en: A pool lives inside one process, so total connections multiply across all processes. PostgreSQL connections are expensive, so you budget them up front and use a pooler.
@@ -1112,14 +1112,14 @@ en: A deploy-ready service skeleton: `docker compose up` from a clean checkout s
 uk: У чому різниця між image і container?
 en: What is the difference between an image and a container?
 
-- [ ] uk: Image — це запущений процес, а container — файл на диску
-  en: An image is a running process and a container is a file on disk
-- [ ] uk: Container — це стиснута версія image для передачі мережею
-  en: A container is a compressed image for network transfer
+- [ ] uk: Image — це запущений процес, а container — файл на диску з шарами, з якого цей процес стартував
+  en: An image is a running process, and a container is the file on disk it was started from, with its layers
+- [ ] uk: Container — це стиснута й підписана копія image для передачі між registries мережею
+  en: A container is a compressed, signed copy of an image used to move it between registries over the network
 - [ ] uk: Різниці немає, це синоніми
   en: There is no difference; they are synonyms
-- [x] uk: Image — незмінний шаблон із шарів, container — запущений екземпляр із власним записуваним шаром
-  en: An image is an immutable template of layers; a container is a running instance with its own writable layer
+- [x] uk: Image — незмінний шаблон із шарів, container — його запущений екземпляр із записуваним шаром
+  en: An image is an immutable layered template; a container is its running instance with a writable layer
 
 why.uk: З одного image можна запустити багато containers. Записуваний шар зникає разом із контейнером, тому дані, які треба зберегти, кладуть у volumes.
 why.en: Many containers can run from one image. The writable layer disappears with the container, so data you must keep goes into volumes.
@@ -1131,12 +1131,12 @@ en: A `Dockerfile` does `COPY . .` first and then installs dependencies. Why are
 
 - [x] uk: Будь-яка зміна коду інвалідує кеш шару з залежностями, і вони встановлюються заново
   en: Any code change invalidates the dependency layer cache, so dependencies are reinstalled
-- [ ] uk: `COPY . .` завжди стискає файли, що займає час
-  en: `COPY . .` always compresses the files, which takes time
-- [ ] uk: Docker не кешує шари, у яких є `RUN`
-  en: Docker does not cache layers that contain `RUN`
-- [ ] uk: Залежності треба встановлювати лише в окремому образі
-  en: Dependencies must only be installed in a separate image
+- [ ] uk: `COPY . .` щоразу стискає весь build context у новий архів, і це забирає час
+  en: `COPY . .` always compresses the whole build context into a new archive, which takes time
+- [ ] uk: Docker ніколи не кешує шари з `RUN`, бо команди можуть мати побічні ефекти
+  en: Docker never caches layers that contain `RUN`, because commands may have side effects
+- [ ] uk: Залежності треба встановлювати лише в окремому базовому образі, інакше Docker ставить їх заново
+  en: Dependencies must only be installed in a separate base image, otherwise Docker reinstalls them
 
 why.uk: Шар кешується, доки не змінилися його входи та всі попередні шари. Спершу копіюють `pyproject.toml` і lock-файл, встановлюють залежності, а код копіюють останнім.
 why.en: A layer is cached while its inputs and all earlier layers are unchanged. Copy `pyproject.toml` and the lock file first, install dependencies, and copy the code last.
@@ -1146,12 +1146,12 @@ why.en: A layer is cached while its inputs and all earlier layers are unchanged.
 uk: У Compose є сервіси `api` і `db`. API підключається до `localhost:5432` і отримує connection refused. Чому?
 en: Compose has `api` and `db` services. The API connects to `localhost:5432` and gets connection refused. Why?
 
-- [ ] uk: PostgreSQL у Docker слухає лише порт 5433
-  en: PostgreSQL in Docker listens only on port 5433
-- [ ] uk: Compose забороняє мережеві зʼєднання між сервісами
-  en: Compose forbids network connections between services
-- [x] uk: Усередині контейнера `localhost` — це сам контейнер `api`; до БД треба звертатися за імʼям сервісу `db`
-  en: Inside a container `localhost` is the `api` container itself; reach the database by its service name `db`
+- [ ] uk: PostgreSQL у Docker за замовчуванням слухає порт 5433, щоб не конфліктувати з локальною установкою
+  en: PostgreSQL in Docker listens on port 5433 by default, so that it never clashes with a local install
+- [ ] uk: Compose ізолює сервіси один від одного, доки порти не опубліковано через `ports:`
+  en: Compose isolates services from each other unless their ports are published with `ports:`
+- [x] uk: Усередині контейнера `localhost` — це сам `api`; до БД звертаються за імʼям сервісу `db`
+  en: Inside a container `localhost` is the `api` container itself; use the service name `db`
 - [ ] uk: Потрібно додати `network_mode: none` для обох сервісів
   en: You need `network_mode: none` on both services
 
@@ -1163,14 +1163,14 @@ why.en: Compose creates a shared network where each service is reachable by name
 uk: API має `depends_on: [db]` без умов, але при старті іноді падає, бо БД ще не готова. Чому?
 en: The API has `depends_on: [db]` with no condition but sometimes fails at startup because the database is not ready. Why?
 
-- [ ] uk: `depends_on` працює лише в Kubernetes
-  en: `depends_on` only works in Kubernetes
-- [x] uk: Без умови `depends_on` чекає лише запуску контейнера, а не готовності БД; потрібні healthcheck і `condition: service_healthy`
-  en: Without a condition `depends_on` only waits for the container to start, not for the database to be ready; add a healthcheck and `condition: service_healthy`
-- [ ] uk: `depends_on` запускає сервіси в зворотному порядку
-  en: `depends_on` starts services in reverse order
-- [ ] uk: Треба вказати `restart: never` для БД
-  en: You must set `restart: never` on the database
+- [ ] uk: `depends_on` враховують лише Docker Swarm і Kubernetes, а звичайний `docker compose up` повністю його ігнорує
+  en: `depends_on` is only honoured by Docker Swarm and Kubernetes; plain `docker compose up` ignores it entirely
+- [x] uk: Він чекає лише запуску контейнера `db`, а не готовності; потрібні healthcheck і `condition: service_healthy`
+  en: It only waits for the `db` container to start, not for readiness; add a healthcheck with `condition: service_healthy`
+- [ ] uk: `depends_on` запускає сервіси у зворотному порядку, тож спершу піднімається `api`, а `db` стартує лише після нього
+  en: `depends_on` starts services in reverse order, so `api` comes up first and `db` is started only after it is fully running
+- [ ] uk: Треба вказати `restart: never` для БД, інакше Compose перезапускає її саме тоді, коли API підключається
+  en: You must set `restart: never` on the database, otherwise Compose restarts it while the API is connecting
 
 why.uk: Запущений процес PostgreSQL ще кілька секунд ініціалізується. Healthcheck (наприклад, `pg_isready`) дає Compose сигнал реальної готовності; retry при підключенні все одно корисний.
 why.en: A started PostgreSQL process still initializes for a few seconds. A healthcheck (such as `pg_isready`) tells Compose when it is really ready; connection retries are still a good idea.
@@ -1180,12 +1180,12 @@ why.en: A started PostgreSQL process still initializes for a few seconds. A heal
 uk: API-ключ передали в образ через `ENV OPENAI_API_KEY=...` у `Dockerfile`. Чим це погано?
 en: An API key is put into the image with `ENV OPENAI_API_KEY=...` in the `Dockerfile`. Why is this bad?
 
-- [ ] uk: Змінні `ENV` недоступні в Python-коді
-  en: `ENV` variables are not available to Python code
-- [ ] uk: Ключ зникне після першого перезапуску контейнера
-  en: The key disappears after the first container restart
-- [ ] uk: Docker шифрує `ENV`, і ключ не вдасться прочитати
-  en: Docker encrypts `ENV`, so the key cannot be read
+- [ ] uk: Змінні `ENV` недоступні в Python-коді, лише в інструкціях `RUN` під час збірки
+  en: `ENV` variables are not available to Python code, only to `RUN` instructions during the build
+- [ ] uk: Ключ зникне вже після першого перезапуску контейнера, бо `ENV` живе лише в записуваному шарі
+  en: The key disappears after the first container restart, because `ENV` lives only in the writable layer
+- [ ] uk: Docker шифрує значення `ENV` в образі, тож ключ не вдасться прочитати навіть самому застосунку
+  en: Docker encrypts `ENV` values in the image, so the key cannot be read back even by the application
 - [x] uk: Значення зберігається в метаданих образу, і його прочитає будь-хто з доступом до образу
   en: The value is stored in the image metadata, and anyone with access to the image can read it
 
@@ -1197,12 +1197,12 @@ why.en: Configuration and secrets are supplied at run time (environment variable
 uk: Workflow запускається на `pull_request` з форку і падає, бо `secrets.API_KEY` порожній. Чому?
 en: A workflow runs on `pull_request` from a fork and fails because `secrets.API_KEY` is empty. Why?
 
-- [x] uk: GitHub не передає секрети (крім `GITHUB_TOKEN`) у workflows, запущені з форків, щоб чужий код їх не вкрав
-  en: GitHub does not pass secrets (except `GITHUB_TOKEN`) to workflows triggered from forks, so outside code cannot steal them
-- [ ] uk: Секрети доступні лише в гілці `main`
-  en: Secrets are only available on the `main` branch
-- [ ] uk: Секрет треба явно експортувати через `echo` на початку job
-  en: The secret has to be exported explicitly with `echo` at the start of the job
+- [x] uk: GitHub не передає секрети (крім `GITHUB_TOKEN`) у workflows із форків, щоб чужий код їх не вкрав
+  en: GitHub does not give secrets (other than `GITHUB_TOKEN`) to fork-triggered workflows, so outside code cannot steal them
+- [ ] uk: Секрети доступні лише в гілці `main`, тож будь-який workflow для іншої гілки чи pull request отримує порожні значення
+  en: Secrets are only available on the `main` branch, so any workflow running for another branch or a pull request gets empty values
+- [ ] uk: Секрет треба явно експортувати через `echo` у `$GITHUB_ENV` на початку job, інакше він лишається порожнім
+  en: The secret has to be exported explicitly with `echo` into `$GITHUB_ENV` at the start of the job, or it stays empty
 - [ ] uk: Секрети працюють лише на self-hosted runners
   en: Secrets only work on self-hosted runners
 
@@ -1216,14 +1216,14 @@ why.en: Code from a fork is untrusted, so GitHub does not give it secrets. Tests
 uk: Міграції БД запускаються в entrypoint контейнера API, а сервіс деплоять у 5 репліках. Який ризик і що краще?
 en: Database migrations run in the API container's entrypoint, and the service is deployed with 5 replicas. What is the risk and what is better?
 
-- [ ] uk: Ризику немає: Alembic сам блокує паралельний запуск між репліками
-  en: No risk: Alembic itself prevents parallel runs across replicas
+- [ ] uk: Ризику немає: Alembic бере advisory lock у базі, тож паралельні запуски з реплік виконуються по черзі
+  en: No risk: Alembic takes an advisory lock in the database, so parallel runs across replicas are serialized
 - [ ] uk: Міграції треба запускати вручну на кожній репліці по черзі
   en: Migrations should be run by hand on each replica in turn
-- [x] uk: Репліки можуть запустити міграції одночасно; краще окремий крок або job перед розгортанням нової версії
-  en: Replicas may run migrations at the same time; a separate step or job before rolling out the new version is better
-- [ ] uk: Ризик лише в тому, що старт займе більше часу
-  en: The only risk is a slower startup
+- [x] uk: Репліки можуть запустити міграції одночасно; краще окремий крок або job перед розгортанням
+  en: Replicas may run migrations at the same time; better a separate step or job before the rollout
+- [ ] uk: Ризик лише в тому, що старт займе більше часу, і це лікується довшим timeout у readiness probe
+  en: The only risk is a slower startup, which is solved by raising the readiness probe timeout
 
 why.uk: Окремий крок виконується один раз, його помилку видно до того, як нова версія прийме трафік, і міграції лишаються сумісними зі старою версією під час rolling update.
 why.en: A separate step runs once, its failure is visible before the new version takes traffic, and migrations stay compatible with the old version during a rolling update.
@@ -1233,14 +1233,14 @@ why.en: A separate step runs once, its failure is visible before the new version
 uk: Для Python-сервісу обирають базовий образ. Чому `python:*-slim` часто кращий за Alpine?
 en: Choosing a base image for a Python service: why is `python:*-slim` often better than Alpine?
 
-- [ ] uk: Alpine не підтримує Python 3
-  en: Alpine does not support Python 3
-- [ ] uk: Slim-образ завжди менший за Alpine
-  en: The slim image is always smaller than Alpine
-- [ ] uk: Alpine не можна запускати від non-root користувача
-  en: Alpine cannot run as a non-root user
-- [x] uk: Alpine використовує musl, тож для частини пакетів немає готових wheels і вони збираються з сирців, що повільно й крихко
-  en: Alpine uses musl, so some packages have no prebuilt wheels and get compiled from source, which is slow and fragile
+- [ ] uk: Alpine не має пакетів Python 3, тож інтерпретатор доводиться збирати з сирців у кожній збірці
+  en: Alpine does not ship Python 3 packages, so the interpreter has to be compiled from source in every build
+- [ ] uk: Slim-образ завжди менший за Alpine, бо Debian вирізає документацію й локалі, які Alpine залишає в образі
+  en: The slim image is always smaller than Alpine, because Debian strips the docs and locales that Alpine keeps
+- [ ] uk: Alpine не можна запускати від non-root користувача, бо в BusyBox немає `useradd` і повʼязаних інструментів
+  en: Alpine cannot run as a non-root user, because BusyBox lacks `useradd` and the tooling around it
+- [x] uk: Alpine має musl, тож частина пакетів не має готових wheels і збирається з сирців — повільно й крихко
+  en: Alpine uses musl, so many packages lack prebuilt wheels and compile from source, which is slow and fragile
 
 why.uk: Більшість наукових і ML-пакетів розраховані на glibc. Slim-образ трохи більший, зате збірки швидші й передбачуваніші; розмір зменшують через multi-stage.
 why.en: Most scientific and ML packages target glibc. The slim image is a bit bigger, but builds are faster and more predictable; multi-stage builds keep the size down.
@@ -1250,14 +1250,14 @@ why.en: Most scientific and ML packages target glibc. The slim image is a bit bi
 uk: Workflow на `pull_request_target` робить checkout коду з PR і запускає його тести. Чим це небезпечно?
 en: A workflow on `pull_request_target` checks out the PR code and runs its tests. Why is that dangerous?
 
-- [ ] uk: Тести запускатимуться двічі
-  en: The tests will run twice
-- [x] uk: `pull_request_target` має доступ до секретів базового репозиторію, тож код із форку може їх викрасти
-  en: `pull_request_target` has access to the base repository's secrets, so code from a fork can steal them
+- [ ] uk: Тести запускатимуться двічі — для базової гілки і для PR, — що вдвічі збільшує хвилини CI
+  en: The tests will run twice, once for the base branch and once for the PR, doubling CI minutes
+- [x] uk: `pull_request_target` бачить секрети базового репозиторію, тож код із форку може їх викрасти
+  en: `pull_request_target` can access the base repo's secrets, so code from a fork can steal them
 - [ ] uk: `pull_request_target` не підтримує service containers
   en: `pull_request_target` does not support service containers
-- [ ] uk: Checkout у такому workflow завжди бере стару версію коду
-  en: Checkout in such a workflow always gets a stale version of the code
+- [ ] uk: Checkout у такому workflow завжди бере застарілу кешовану версію коду PR
+  en: Checkout in such a workflow always gets a stale, cached version of the PR code
 
 why.uk: `pull_request_target` виконується в контексті базової гілки з секретами й правами на запис. Запускати в ньому недовірений код PR не можна.
 why.en: `pull_request_target` runs in the base branch's context with secrets and write permissions. Running untrusted PR code there is unsafe.
@@ -1269,12 +1269,12 @@ en: What is the safer way to use a third-party action in a workflow?
 
 - [x] uk: Закріпити на повному commit SHA, бо тег можна перенести на інший коміт
   en: Pin it to a full commit SHA, because a tag can be moved to another commit
-- [ ] uk: Завжди використовувати гілку `main`, щоб отримувати виправлення безпеки
-  en: Always use the `main` branch to get security fixes
+- [ ] uk: Завжди використовувати гілку `main`, щоб виправлення безпеки від автора доходили одразу
+  en: Always use the `main` branch, so security fixes from the author reach you right away
 - [ ] uk: Копіювати код action у кожен workflow вручну
   en: Copy the action's code into every workflow by hand
 - [ ] uk: Використовувати мажорний тег, бо GitHub гарантує його незмінність
-  en: Use the major tag, because GitHub guarantees it never changes
+  en: Use the major tag, because GitHub guarantees that a published tag never changes
 
 why.uk: Тег чи гілка можуть вказати на шкідливий код після компрометації автора. SHA незмінний, а оновлення можна автоматизувати через Dependabot.
 why.en: A tag or branch can point to malicious code after the author is compromised. A SHA is immutable, and updates can be automated with Dependabot.
@@ -1326,14 +1326,14 @@ en: A review classifier: a scikit-learn pipeline, hyperparameter tuning with cro
 uk: Чому test set не можна використовувати для підбору гіперпараметрів?
 en: Why must the test set not be used for hyperparameter tuning?
 
-- [ ] uk: Бо test set зазвичай найменший і модель на ньому не навчиться
-  en: Because the test set is usually the smallest and the model cannot learn from it
-- [ ] uk: Бо scikit-learn забороняє викликати `fit` на test set
-  en: Because scikit-learn forbids calling `fit` on the test set
+- [ ] uk: Бо test set зазвичай найменший, і модель на ньому нічого корисного не навчиться
+  en: Because the test set is usually the smallest and the model cannot learn anything useful from it
+- [ ] uk: Бо scikit-learn забороняє викликати `fit` на test set і піднімає помилку
+  en: Because scikit-learn forbids calling `fit` on the test set and raises an error
 - [x] uk: Бо тоді оцінка на ньому стане оптимістичною: ви підігнали модель під ці дані
   en: Because its score becomes optimistic: you have tuned the model to that data
-- [ ] uk: Бо гіперпараметри не впливають на якість на test set
-  en: Because hyperparameters do not affect test set quality
+- [ ] uk: Бо гіперпараметри не впливають на якість на test set, лише на швидкість навчання моделі
+  en: Because hyperparameters do not affect test set quality, only how fast the model trains
 
 why.uk: Test set має імітувати нові дані, яких модель і ви не бачили. Для підбору використовують validation set або cross-validation на train.
 why.en: The test set must mimic new data that neither the model nor you have seen. Tune on a validation set or with cross-validation on train.
@@ -1345,12 +1345,12 @@ en: Train accuracy is 99% and validation accuracy is 70%. What does this most li
 
 - [x] uk: Overfitting: модель запамʼятала тренувальні дані й погано узагальнює
   en: Overfitting: the model memorized the training data and generalizes poorly
-- [ ] uk: Underfitting: модель занадто проста для задачі
-  en: Underfitting: the model is too simple for the task
-- [ ] uk: Validation set занадто великий
-  en: The validation set is too large
-- [ ] uk: Learning rate занадто малий
-  en: The learning rate is too small
+- [ ] uk: Underfitting: модель занадто проста, щоб вловити справжні закономірності в даних
+  en: Underfitting: the model is too simple to capture the real patterns in the data
+- [ ] uk: Validation set занадто великий, тож у ньому більше складних прикладів, ніж у train
+  en: The validation set is too large, so it contains harder examples than the training set
+- [ ] uk: Learning rate занадто малий, тож навчання зупинилося раніше, ніж модель дійшла до якості на validation
+  en: The learning rate is too small, so training stopped before the model reached validation quality
 
 why.uk: Великий розрив між train і validation — класична ознака overfitting. Допомагають регуляризація, простіша модель, більше даних або рання зупинка.
 why.en: A large gap between train and validation is the classic sign of overfitting. Regularization, a simpler model, more data or early stopping help.
@@ -1360,12 +1360,12 @@ why.en: A large gap between train and validation is the classic sign of overfitt
 uk: У датасеті 95% нормальних транзакцій і 5% шахрайських. Модель має accuracy 95%. Що найімовірніше?
 en: A dataset has 95% normal transactions and 5% fraud. The model has 95% accuracy. What is most likely?
 
-- [ ] uk: Модель відмінна, бо 95% — високий результат
-  en: The model is excellent, because 95% is a high score
-- [ ] uk: Модель перенавчена на шахрайських транзакціях
-  en: The model is overfitted on the fraud transactions
-- [ ] uk: Модель має recall 95% для шахрайства
-  en: The model has 95% recall on fraud
+- [ ] uk: Модель відмінна, бо 95% accuracy — високий результат для будь-якого детектора шахрайства
+  en: The model is excellent, because 95% accuracy is a high score for any fraud detector
+- [ ] uk: Модель перенавчена на шахрайських транзакціях і майже ігнорує нормальні
+  en: The model is overfitted on the fraud transactions and ignores the normal ones
+- [ ] uk: Модель має recall 95% для шахрайства, бо на двох класах accuracy і recall збігаються
+  en: The model has 95% recall on fraud, since accuracy and recall match on two classes
 - [x] uk: Модель може просто завжди казати «норма» і не знаходити жодного шахрайства
   en: The model may just always say "normal" and catch no fraud at all
 
@@ -1377,12 +1377,12 @@ why.en: On imbalanced data accuracy hides failure on the minority class. Look at
 uk: Модель шукає шахрайські транзакції, а пропуск шахрайства коштує набагато дорожче за хибну тривогу. Яку метрику пріоритезувати?
 en: A model flags fraud, and missing fraud costs far more than a false alarm. Which metric do you prioritize?
 
-- [ ] uk: Precision, бо вона показує частку правильних тривог
-  en: Precision, because it shows the share of correct alarms
+- [ ] uk: Precision, бо вона показує, яка частка тривог моделі виявилася справжнім шахрайством
+  en: Precision, because it shows what share of the model's alarms turned out to be real fraud
 - [x] uk: Recall, бо вона показує, яку частку справжнього шахрайства модель знаходить
   en: Recall, because it shows what share of actual fraud the model catches
-- [ ] uk: Accuracy, бо вона враховує обидва класи
-  en: Accuracy, because it accounts for both classes
+- [ ] uk: Accuracy, бо вона враховує помилки на обох класах одночасно
+  en: Accuracy, because it accounts for errors on both classes at once
 - [ ] uk: Training loss, бо вона показує якість навчання
   en: Training loss, because it shows training quality
 
@@ -1394,14 +1394,14 @@ why.en: Recall = TP / (TP + FN), the share of positive cases found. When misses 
 uk: Під час gradient descent loss не зменшується, а скаче і зростає. Яка найімовірніша причина?
 en: During gradient descent the loss does not decrease but jumps around and grows. What is the most likely cause?
 
-- [ ] uk: Learning rate занадто малий
-  en: The learning rate is too small
-- [ ] uk: Модель занадто проста
-  en: The model is too simple
+- [ ] uk: Learning rate занадто малий, тож кожен крок недостатній і похибка накопичується
+  en: The learning rate is too small, so the steps are too short and the error accumulates
+- [ ] uk: Модель занадто проста, тож вона не може підлаштуватися під дані, і loss розходиться
+  en: The model is too simple, so it cannot fit the data and the loss diverges
 - [x] uk: Learning rate занадто великий, і кроки перестрибують мінімум
   en: The learning rate is too large, and the steps overshoot the minimum
-- [ ] uk: У датасеті занадто багато прикладів
-  en: The dataset has too many examples
+- [ ] uk: У датасеті занадто багато прикладів, тож градієнти різних батчів гасять один одного
+  en: The dataset has too many examples, so the gradients from different batches cancel each other out
 
 why.uk: Gradient descent рухається проти градієнта кроком розміру learning rate. Завеликий крок перестрибує мінімум і розганяє loss, замалий — збігається дуже повільно.
 why.en: Gradient descent steps against the gradient by the learning rate. Too large a step overshoots the minimum and makes the loss blow up; too small converges very slowly.
@@ -1411,14 +1411,14 @@ why.en: Gradient descent steps against the gradient by the learning rate. Too la
 uk: Навіщо класти `StandardScaler` або `TfidfVectorizer` всередину `Pipeline`, а не викликати `fit` на всьому датасеті заздалегідь?
 en: Why put `StandardScaler` or `TfidfVectorizer` inside a `Pipeline` instead of fitting it on the whole dataset up front?
 
-- [ ] uk: Бо так модель навчається швидше
-  en: Because the model trains faster that way
-- [ ] uk: Бо `Pipeline` автоматично підбирає гіперпараметри
-  en: Because `Pipeline` tunes hyperparameters automatically
-- [ ] uk: Бо інакше не можна зберегти модель у файл
-  en: Because otherwise the model cannot be saved to a file
-- [x] uk: Щоб перетворення навчалося лише на train і статистики validation/test не протікали в модель
-  en: So the transform is fitted only on train and validation/test statistics do not leak into the model
+- [ ] uk: Бо так модель навчається швидше: `Pipeline` один раз обчислює перетворення й кешує його
+  en: Because the model trains faster, as the `Pipeline` computes the transform once and caches it
+- [ ] uk: Бо `Pipeline` під час `fit` автоматично підбирає гіперпараметри і scaler, і моделі
+  en: Because `Pipeline` tunes the scaler's and the model's hyperparameters automatically during `fit`
+- [ ] uk: Бо інакше навчений scaler і модель не вийде серіалізувати через pickle разом в один файл
+  en: Because otherwise the fitted scaler and the model cannot be pickled together into one file
+- [x] uk: Щоб перетворення навчалося лише на train і статистики validation/test не протікали
+  en: So the transform is fitted only on train, and validation/test statistics do not leak
 
 why.uk: Fit на всіх даних — це data leakage: середні, словник чи IDF уже «бачили» test. `Pipeline` гарантує правильний порядок і в cross-validation.
 why.en: Fitting on all data is data leakage: the means, vocabulary or IDF have already "seen" the test set. A `Pipeline` keeps the right order, including in cross-validation.
@@ -1430,14 +1430,14 @@ why.en: Fitting on all data is data leakage: the means, vocabulary or IDF have a
 uk: Позитивний клас становить 0,5% даних. Модель має ROC-AUC 0,95, але на практиці більшість її тривог хибні. Як це пояснити?
 en: The positive class is 0.5% of the data. The model has a ROC-AUC of 0.95, but most of its alerts are false in practice. How do you explain this?
 
-- [ ] uk: ROC-AUC порахований неправильно, на таких даних він завжди близький до 0,5
-  en: ROC-AUC was computed wrong; on such data it is always near 0.5
+- [ ] uk: ROC-AUC порахований неправильно: на таких незбалансованих даних він завжди тримається дуже близько 0,5
+  en: ROC-AUC must have been computed wrong: on data this imbalanced it always stays very close to 0.5
 - [x] uk: ROC-AUC слабо реагує на false positives при великій кількості негативів; PR-крива і precision кажуть більше
   en: ROC-AUC barely reflects false positives when negatives dominate; the PR curve and precision tell more
 - [ ] uk: Модель перенавчена, і ROC-AUC це вже показує
   en: The model is overfitted, and ROC-AUC already shows it
-- [ ] uk: Потрібно рахувати accuracy, бо вона стійка до дисбалансу
-  en: You should use accuracy, because it is robust to imbalance
+- [ ] uk: Потрібно рахувати accuracy, бо на відміну від ROC-AUC вона стійка до дисбалансу класів
+  en: You should use accuracy instead, because unlike ROC-AUC it is robust to class imbalance
 
 why.uk: False positive rate ділиться на величезну кількість негативів, тож навіть тисячі хибних тривог дають малий FPR. Precision показує, яка частка тривог справжня.
 why.en: The false positive rate is divided by a huge number of negatives, so even thousands of false alarms give a small FPR. Precision shows what share of alerts are real.
@@ -1447,14 +1447,14 @@ why.en: The false positive rate is divided by a huge number of negatives, so eve
 uk: Модель прогнозує відтік клієнтів наступного місяця. Дані випадково перемішали і розбили на train/test, і метрики чудові, а в продакшені значно гірші. Чому?
 en: A model predicts next month's customer churn. The data was shuffled and split randomly, metrics look great, but production results are much worse. Why?
 
-- [ ] uk: Модель занадто проста для продакшен-даних
-  en: The model is too simple for production data
-- [ ] uk: У продакшені треба використовувати той самий `random_state`
-  en: Production must use the same `random_state`
+- [ ] uk: Модель занадто проста для продакшен-даних, які шумніші й різноманітніші за тренувальний набір
+  en: The model is too simple for production data, which is noisier and more varied than the training set
+- [ ] uk: У продакшені треба використовувати той самий `random_state`, інакше прогнози відрізнятимуться від тестових
+  en: Production must use the same `random_state`, otherwise predictions differ from the ones measured on test
 - [x] uk: Випадкове розбиття пустило «майбутнє» в train; для часових даних потрібен split за часом
   en: The random split leaked "future" data into train; time-dependent data needs a time-based split
-- [ ] uk: Test set був занадто великим
-  en: The test set was too large
+- [ ] uk: Test set був занадто великим, тож метрики здавалися стабільнішими й оптимістичнішими, ніж насправді
+  en: The test set was too large, which made the metrics look more stable and more optimistic than they really are
 
 why.uk: Коли train містить пізніші за test дані, модель користується інформацією, недоступною на момент прогнозу. Валідація має імітувати реальний порядок подій.
 why.en: When train contains data from after the test period, the model uses information that would not exist at prediction time. Validation must mimic the real order of events.
@@ -1464,14 +1464,14 @@ why.en: When train contains data from after the test period, the model uses info
 uk: Класифікатор повертає ймовірність, а продукт має ухвалити рішення «так/ні». Як обрати поріг?
 en: A classifier returns a probability, and the product must make a yes/no decision. How do you choose the threshold?
 
-- [ ] uk: Завжди 0,5, бо це математично правильний поріг
-  en: Always 0.5, because it is the mathematically correct threshold
-- [ ] uk: Обрати поріг, що дає найкращий F1 на test set
-  en: Pick the threshold that gives the best F1 on the test set
+- [ ] uk: Завжди 0,5, бо для каліброваної моделі це математично правильний поріг для будь-якої задачі
+  en: Always 0.5, because for a calibrated model it is the mathematically correct threshold for any task
+- [ ] uk: Обрати поріг із найкращим F1 на test set, бо F1 уже врівноважує обидва типи помилок
+  en: Pick the threshold that gives the best F1 on the test set, since F1 already balances both error types
 - [ ] uk: Обрати поріг, при якому модель найчастіше каже «так»
   en: Pick the threshold at which the model says "yes" most often
-- [x] uk: На validation set з урахуванням вартості помилок обох типів, а test лишити для фінальної перевірки
-  en: On the validation set, weighing the cost of both error types, and keep the test set for the final check
+- [x] uk: На validation set з урахуванням вартості обох типів помилок, а test лишити для фінальної перевірки
+  en: On the validation set, weighing the cost of both error types; keep the test set for the final check
 
 why.uk: Поріг — це бізнес-рішення про баланс precision і recall. Підбирати його на test означає знову підганяти модель під test.
 why.en: The threshold is a business decision about the precision/recall trade-off. Picking it on the test set means tuning to the test set again.
@@ -1481,14 +1481,14 @@ why.en: The threshold is a business decision about the precision/recall trade-of
 uk: Модель, що добре працювала на старті, за пів року помітно погіршилася, хоча код не змінювався. Що найімовірніше і що робити?
 en: A model that worked well at launch got noticeably worse six months later, though the code did not change. What is most likely and what should you do?
 
-- [x] uk: Data drift: змінився розподіл вхідних даних; моніторити розподіли й метрики на розмічених зразках і перенавчати
-  en: Data drift: the input distribution changed; monitor distributions and metrics on labeled samples and retrain
-- [ ] uk: Ваги моделі деградують із часом через округлення
-  en: The model weights degrade over time due to rounding
-- [ ] uk: Модель перенавчилася на продакшен-запитах
-  en: The model overfitted on production requests
-- [ ] uk: Треба збільшити learning rate і продовжити навчання на старих даних
-  en: Increase the learning rate and keep training on the old data
+- [x] uk: Data drift: змінився розподіл вхідних даних; моніторити розподіли й метрики на розмічених зразках, перенавчати
+  en: Data drift: the input distribution shifted; monitor distributions and labeled-sample metrics, and retrain
+- [ ] uk: Ваги моделі поступово деградують у продакшені через округлення float на кожному inference
+  en: The model weights slowly degrade in production due to floating-point rounding on every inference
+- [ ] uk: Модель продовжувала вчитися на продакшен-запитах і перенавчилася на них, як це буває після деплою
+  en: The model kept learning from production requests and overfitted on them, as models do after deployment
+- [ ] uk: Треба збільшити learning rate і продовжити навчання на старих даних, доки метрики на validation не відновляться
+  en: Increase the learning rate and keep training on the old data until validation metrics recover
 
 why.uk: Модель — це знімок світу на момент навчання. Користувачі, продукт і сезонність змінюються, тому якість треба вимірювати постійно, а не лише перед релізом.
 why.en: A model is a snapshot of the world at training time. Users, product and seasonality change, so quality must be measured continuously, not only before release.
@@ -1542,10 +1542,10 @@ en: Why do LLMs often get it wrong when counting letters in a word?
   en: Because models are trained only on numbers, not text
 - [x] uk: Бо модель бачить токени (часто частини слів), а не окремі символи
   en: Because the model sees tokens (often word pieces), not individual characters
-- [ ] uk: Бо context window занадто малий для одного слова
-  en: Because the context window is too small for a single word
-- [ ] uk: Бо temperature за замовчуванням додає випадкові літери
-  en: Because the default temperature adds random letters
+- [ ] uk: Бо context window занадто малий, щоб вмістити ціле слово по літерах
+  en: Because the context window is too small to hold a whole word letter by letter
+- [ ] uk: Бо temperature за замовчуванням додає випадкові літери в кожне прочитане слово
+  en: Because the default temperature adds random letters to every word it reads
 
 why.uk: Tokenizer розбиває текст на subword-токени, і модель працює з їхніми ідентифікаторами. Інформація про окремі літери всередині токена для неї непряма.
 why.en: The tokenizer splits text into subword tokens, and the model works with their ids. Information about individual letters inside a token is only indirect.
@@ -1555,14 +1555,14 @@ why.en: The tokenizer splits text into subword tokens, and the model works with 
 uk: Що робить параметр temperature під час генерації?
 en: What does the temperature parameter do during generation?
 
-- [ ] uk: Обмежує максимальну довжину відповіді
-  en: It limits the maximum response length
+- [ ] uk: Обмежує максимальну довжину відповіді: що вища temperature, то довшу відповідь може написати модель
+  en: It limits the maximum response length, so a higher temperature lets the model write longer, fuller answers
 - [ ] uk: Визначає, скільки документів модель читає з інтернету
   en: It sets how many documents the model reads from the internet
-- [ ] uk: Змінює ваги моделі під час інференсу
-  en: It changes the model weights during inference
-- [x] uk: Масштабує logits перед softmax: низька робить розподіл різкішим, висока — пласкішим і різноманітнішим
-  en: It scales the logits before softmax: low makes the distribution sharper, high makes it flatter and more varied
+- [ ] uk: Змінює ваги моделі під час інференсу, «розігріваючи» шари, що відповідають за рідкісні слова
+  en: It changes the model weights during inference, heating up the layers that produce rare words
+- [x] uk: Масштабує logits перед softmax: низька робить розподіл різкішим, висока — пласкішим
+  en: It scales the logits before softmax: low sharpens the distribution, high flattens it and adds variety
 
 why.uk: Модель видає розподіл ймовірностей наступного токена. Temperature змінює його форму, а ваги моделі лишаються тими самими.
 why.en: The model outputs a probability distribution over the next token. Temperature changes its shape; the model weights stay the same.
@@ -1574,12 +1574,12 @@ en: What does `top_p=0.9` (nucleus sampling) mean?
 
 - [x] uk: Вибір лише з найменшого набору токенів, сумарна ймовірність яких сягає 0,9
   en: Sampling only from the smallest set of tokens whose cumulative probability reaches 0.9
-- [ ] uk: Модель відкидає 10% найдовших токенів
-  en: The model drops the 10% longest tokens
-- [ ] uk: Генерація зупиняється, коли впевненість падає нижче 0,9
-  en: Generation stops when confidence drops below 0.9
-- [ ] uk: Береться завжди 90 найімовірніших токенів
-  en: The 90 most probable tokens are always used
+- [ ] uk: Модель відкидає 10% найдовших токенів зі словника перед семплюванням
+  en: The model drops the 10% longest tokens from the vocabulary before sampling
+- [ ] uk: Генерація зупиняється, щойно ймовірність наступного токена падає нижче 0,9
+  en: Generation stops as soon as the probability of the next token drops below 0.9
+- [ ] uk: Завжди береться 90 найімовірніших токенів, хоч би яким пласким чи різким був розподіл
+  en: The 90 most probable tokens are always kept, however flat or sharp the distribution is
 
 why.uk: Top-p відсікає «довгий хвіст» малоймовірних токенів, а розмір набору адаптується: коли модель упевнена, кандидатів мало, коли ні — більше.
 why.en: Top-p cuts off the long tail of unlikely tokens, and the set size adapts: few candidates when the model is confident, more when it is not.
@@ -1589,10 +1589,10 @@ why.en: Top-p cuts off the long tail of unlikely tokens, and the set size adapts
 uk: Як на концептуальному рівні працює self-attention?
 en: How does self-attention work at the concept level?
 
-- [ ] uk: Кожен токен обробляється окремо, а потім результати конкатенуються
-  en: Each token is processed independently and the results are concatenated
-- [ ] uk: Модель читає текст справа наліво, щоб краще запамʼятати кінець
-  en: The model reads text right to left to remember the end better
+- [ ] uk: Кожен токен обробляється окремо тим самим шаром, а наприкінці результати просто конкатенуються
+  en: Each token is processed independently by the same layer, and the results are concatenated at the end
+- [ ] uk: Модель читає текст справа наліво, тож останні токени отримують найбільшу вагу в її памʼяті
+  en: The model reads the text right to left, so the last tokens get the most weight in its memory
 - [x] uk: Кожен токен отримує зважену суміш представлень інших токенів, а ваги залежать від схожості query і key
   en: Each token gets a weighted mix of other tokens' representations, with weights from query-key similarity
 - [ ] uk: Модель шукає в словнику синоніми кожного токена
@@ -1606,14 +1606,14 @@ why.en: Each token has a query, a key and a value. Query-key similarity gives th
 uk: Cosine similarity двох embeddings дорівнює 0,95. Що це означає?
 en: The cosine similarity of two embeddings is 0.95. What does this mean?
 
-- [ ] uk: Тексти збігаються на 95% символів
-  en: The texts share 95% of their characters
-- [ ] uk: Один текст на 95% довший за інший
-  en: One text is 95% longer than the other
-- [ ] uk: Модель на 95% упевнена, що тексти правдиві
-  en: The model is 95% confident the texts are true
+- [ ] uk: Тексти збігаються на 95% символів, якщо порівнювати їх позиція за позицією після токенізації
+  en: The texts share 95% of their characters, counted position by position after tokenization
+- [ ] uk: Один текст на 95% довший за інший, якщо рахувати в токенах саме цієї embedding-моделі
+  en: One text is 95% longer than the other, measured in the tokens of this particular embedding model
+- [ ] uk: Модель на 95% упевнена, що обидва тексти фактично правдиві й узгоджені між собою
+  en: The model is 95% confident that both texts are factually true and consistent with each other
 - [x] uk: Вектори майже однаково спрямовані, тобто за цією моделлю тексти близькі за змістом
-  en: The vectors point in almost the same direction, so by this model the texts are close in meaning
+  en: The vectors point almost the same way, so for this model the texts are close in meaning
 
 why.uk: Cosine similarity вимірює кут між векторами і не залежить від їхньої довжини. Близькість «за змістом» — це те, чого навчилася конкретна embedding-модель.
 why.en: Cosine similarity measures the angle between vectors and ignores their length. "Close in meaning" is whatever the specific embedding model learned.
@@ -1623,14 +1623,14 @@ why.en: Cosine similarity measures the angle between vectors and ignores their l
 uk: Що таке context window?
 en: What is the context window?
 
-- [ ] uk: Час, протягом якого модель памʼятає попередні діалоги з користувачем
-  en: How long the model remembers previous conversations with a user
+- [ ] uk: Час, протягом якого модель памʼятає попередні діалоги з користувачем, доки вони не застаріють
+  en: How long the model remembers past conversations with a user before those conversations expire
 - [x] uk: Максимальна кількість токенів, яку модель обробляє за раз; поза нею модель нічого не памʼятає
   en: The maximum number of tokens the model processes at once; outside it the model remembers nothing
 - [ ] uk: Кількість відповідей, які модель генерує паралельно
   en: The number of responses the model generates in parallel
-- [ ] uk: Розмір навчального датасету моделі в токенах
-  en: The size of the model's training dataset in tokens
+- [ ] uk: Розмір навчального датасету моделі в токенах, який також обмежує, що вона може пригадати
+  en: The size of the model's training dataset in tokens, which also caps what it can recall
 
 why.uk: Модель не має памʼяті між запитами: усе, що вона «знає» про розмову, має бути в контексті. У ліміт зазвичай входять і вхідні токени, і згенеровані.
 why.en: The model has no memory between requests: everything it "knows" about the conversation must be in the context. The limit usually covers both input and generated tokens.
@@ -1642,14 +1642,14 @@ why.en: The model has no memory between requests: everything it "knows" about th
 uk: Асистент вигадує неіснуючі пункти внутрішньої політики компанії. Що найефективніше зменшить проблему?
 en: An assistant makes up clauses of an internal company policy that do not exist. What reduces this most effectively?
 
-- [ ] uk: Поставити `temperature=0`, бо hallucinations зʼявляються через випадковість
-  en: Set `temperature=0`, because hallucinations come from randomness
-- [ ] uk: Додати в промпт фразу «не вигадуй»
-  en: Add "do not make things up" to the prompt
-- [x] uk: Давати моделі релевантні фрагменти документів, дозволяти відповідь «не знаю» і перевіряти посилання на джерела
-  en: Give the model relevant document excerpts, allow an "I don't know" answer, and verify citations to sources
-- [ ] uk: Взяти модель з більшим context window
-  en: Use a model with a larger context window
+- [ ] uk: Поставити `temperature=0`, бо hallucinations зʼявляються через випадковість семплювання і без неї зникають
+  en: Set `temperature=0`, because hallucinations come from sampling randomness and vanish without it
+- [ ] uk: Додати в system prompt фразу «не вигадуй», бо явні правила, записані там, модель виконує надійно й завжди
+  en: Add "do not make things up" to the system prompt, since the model reliably follows explicit rules placed there
+- [x] uk: Давати моделі релевантні фрагменти документів, дозволяти «не знаю» і перевіряти посилання на джерела
+  en: Give the model relevant document excerpts, allow "I don't know", and verify source citations
+- [ ] uk: Взяти модель із більшим context window, щоб вона памʼятала більше політики з навчання
+  en: Use a model with a larger context window, so it can remember more of the policy from training
 
 why.uk: Модель навчена продовжувати текст правдоподібно, а не перевіряти факти, і внутрішньої політики вона не бачила. Grounding на джерелах і перевірка відповіді працюють; `temperature=0` лише робить ту саму вигадку стабільною.
 why.en: The model is trained to continue text plausibly, not to check facts, and it never saw the internal policy. Grounding in sources and verifying answers work; `temperature=0` only makes the same fabrication consistent.
@@ -1659,14 +1659,14 @@ why.en: The model is trained to continue text plausibly, not to check facts, and
 uk: Ви ставите питання base-моделі (без instruction tuning), а вона відповідає списком схожих питань. Чому?
 en: You ask a base model (no instruction tuning) a question, and it replies with a list of similar questions. Why?
 
-- [ ] uk: Base-моделі не вміють генерувати текст українською
-  en: Base models cannot generate text in Ukrainian
-- [x] uk: Base-модель лише продовжує текст найімовірнішим чином, а виконувати інструкції її вчать на етапі instruction tuning
-  en: A base model only continues text in the most likely way; following instructions is taught during instruction tuning
-- [ ] uk: Context window base-моделі вміщує лише одне питання
-  en: A base model's context window fits only one question
-- [ ] uk: У base-моделі завжди висока temperature
-  en: Base models always run at high temperature
+- [ ] uk: Base-моделі не вміють генерувати текст українською, тож повторюють шаблони з промпту
+  en: Base models cannot generate text in Ukrainian, so they fall back to repeating patterns from the prompt
+- [x] uk: Base-модель лише правдоподібно продовжує текст, а виконувати інструкції її вчить instruction tuning
+  en: A base model only continues text plausibly; following instructions comes from instruction tuning
+- [ ] uk: Context window base-моделі вміщує лише одне питання, тож рештою місця вона заповнює новими питаннями
+  en: A base model's context window fits only one question, so it fills the remaining space with new ones
+- [ ] uk: У base-моделі завжди висока фіксована temperature, яка штовхає її повторювати вхідний текст
+  en: Base models always run at a high fixed temperature, which pushes them toward repeating the input
 
 why.uk: Pretraining вчить передбачати наступний токен на великому корпусі, де після питання часто йде ще питання. Instruction tuning і навчання на вподобаннях роблять із моделі асистента.
 why.en: Pretraining teaches next-token prediction on a large corpus, where a question is often followed by more questions. Instruction tuning and preference training turn the model into an assistant.
@@ -1676,14 +1676,14 @@ why.en: Pretraining teaches next-token prediction on a large corpus, where a que
 uk: Команда переходить на нову embedding-модель і хоче використовувати її лише для нових документів. Що не так?
 en: A team switches to a new embedding model and wants to use it only for new documents. What is wrong?
 
-- [ ] uk: Нічого: усі embeddings однієї розмірності сумісні
-  en: Nothing: all embeddings of the same dimension are compatible
-- [ ] uk: Потрібно лише нормалізувати старі вектори
-  en: You only need to normalize the old vectors
-- [ ] uk: Нові embeddings будуть точнішими, тож старі просто трохи гірше ранжуватимуться
-  en: New embeddings are more accurate, so old ones will just rank a bit worse
+- [ ] uk: Нічого: усі embeddings однієї розмірності живуть в одному просторі й сумісні між собою
+  en: Nothing: all embeddings of the same dimension share one space and are compatible with each other
+- [ ] uk: Потрібно лише L2-нормалізувати старі вектори, щоб вони лягли на ту саму одиничну сферу, що й нові
+  en: You only need to L2-normalize the old vectors so they land on the same unit sphere as the new ones
+- [ ] uk: Нові embeddings точніші, тож старі документи просто трохи гірше ранжуватимуться, доки їх не оновлять
+  en: New embeddings are more accurate, so old documents will just rank a bit worse until they are updated
 - [x] uk: Вектори різних моделей живуть у різних просторах і не порівнюються; корпус треба переіндексувати повністю
-  en: Vectors from different models live in different spaces and cannot be compared; the whole corpus must be re-embedded
+  en: Vectors from different models live in different spaces and cannot be compared; re-embed the whole corpus
 
 why.uk: Кожна модель вчить власний простір, і координати однієї нічого не означають для іншої, навіть за однакової розмірності. Міграцію планують як повну переіндексацію.
 why.en: Each model learns its own space, and one model's coordinates mean nothing to another, even at the same dimension. Plan the migration as a full re-index.
@@ -1693,14 +1693,14 @@ why.en: Each model learns its own space, and one model's coordinates mean nothin
 uk: Чому не варто просто класти всі документи компанії в контекст моделі з великим context window?
 en: Why not just put all company documents into the context of a model with a large context window?
 
-- [x] uk: Вартість і latency ростуть з кількістю токенів, а модель гірше використовує інформацію, загублену в довгому контексті
-  en: Cost and latency grow with token count, and the model makes worse use of information buried in a long context
-- [ ] uk: Моделі з великим context window не підтримують українську
-  en: Models with a large context window do not support Ukrainian
-- [ ] uk: Великий контекст вимикає можливість використовувати temperature
-  en: A large context disables the temperature setting
-- [ ] uk: Великий контекст робить модель детермінованою
-  en: A large context makes the model deterministic
+- [x] uk: Вартість і latency ростуть із кількістю токенів, а загублене в довгому контексті модель використовує гірше
+  en: Cost and latency grow with token count, and models use information buried in long contexts worse
+- [ ] uk: Моделі з великим context window не підтримують українську, бо long-context навчання йде лише англійською
+  en: Models with a large context window do not support Ukrainian, since long-context training uses English only
+- [ ] uk: Великий контекст вимикає можливість використовувати temperature, і відповіді втрачають різноманітність
+  en: A large context disables the temperature setting, so the answers lose all of their variety
+- [ ] uk: Великий контекст робить модель детермінованою, і вона дає однакову відповідь на різні питання
+  en: A large context makes the model deterministic, so it returns the same answer to different questions
 
 why.uk: У стандартній attention обчислення ростуть квадратично з довжиною послідовності, і за кожен токен платять. Тому зазвичай спершу знаходять релевантні фрагменти (retrieval), а не дають усе.
 why.en: Standard attention compute grows quadratically with sequence length, and every token is billed. That is why you usually retrieve the relevant pieces first instead of sending everything.
