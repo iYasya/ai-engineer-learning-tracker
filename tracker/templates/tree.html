@@ -1,0 +1,21 @@
+{% extends 'base.html' %}
+{% import '_tree.html' as g with context %}
+{% block title %}{{ t('tree.title') }} · {{ ov.title }}{% endblock %}
+{% block content %}
+<h1>{{ t('tree.title') }}</h1>
+{% if not tree.skills %}
+  <p>{{ t('tree.empty') | inline }}</p>
+{% else %}
+  <section class="panel">
+    <h2>{{ t('tree.ranking') }}</h2>
+    <p class="muted small">{{ t('tree.ranking_hint') }}</p>
+    {{ g.ranking(tree) }}
+  </section>
+  <section class="panel">
+    <h2>{{ t('tree.overview') }}</h2>
+    <p class="muted small">{{ t('tree.graph_hint') }}</p>
+    {{ g.graph(graph, tree) }}
+    {{ g.legend() }}
+  </section>
+{% endif %}
+{% endblock %}

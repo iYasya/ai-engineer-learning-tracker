@@ -8,7 +8,7 @@ Personal learning tracker for the transition from **Senior Ruby Backend Develope
 
 ## Roadmap
 
-The full plan lives in [`ai_engineer_16_week_roadmap.md`](ai_engineer_16_week_roadmap.md) (written in Ukrainian). It contains the target tech stack, the hour budget, a week-by-week plan with topics, materials, practical tasks and completion criteria, checkpoints, a competency tracker, a weekly review template and the final Definition of Done.
+The full plan lives in [`ai_engineer_16_week_roadmap.md`](ai_engineer_16_week_roadmap.md) (written in Ukrainian). It contains the target tech stack, the hour budget, a week-by-week plan with topics, materials, practical tasks and completion criteria, checkpoints, a weekly review template and the final Definition of Done.
 
 | Stage | Weeks | Focus |
 | --- | --- | --- |
@@ -21,9 +21,24 @@ The full plan lives in [`ai_engineer_16_week_roadmap.md`](ai_engineer_16_week_ro
 | 7. Infrastructure & Deployment | 14 | Production infrastructure, deploying AI applications |
 | 8. Portfolio & Interview Prep | 15–16 | Portfolio projects, interview preparation, system design |
 
+## Skill tree
+
+[`skills/`](skills/) describes what an AI engineer has to be able to do, per direction (Applied LLM, RAG, agents, eval, …). `skills/core.md` is the trunk shared by every direction; every other file is one direction with its Middle and Senior targets. Each skill has a description, sources, practical tasks, a project and two multiple-choice quizzes, in Ukrainian and English. The format is in [`skills/README.md`](skills/README.md); `uv run tracker check-skills` validates it.
+
+A skill's level (0–4) comes only from evidence, strictly in order:
+
+| Level | Evidence |
+| --- | --- |
+| 1 | Basic quiz passed (≥ 80%) |
+| 2 | All practical tasks done |
+| 3 | Project done, with a link to its code |
+| 4 | Advanced quiz passed (≥ 80%) and a written explanation of at least 300 characters |
+
+Readiness for a direction is the share of its Middle and Senior target levels covered by current levels.
+
 ## Tracker app
 
-A small local web app (FastAPI, Jinja, SQLAlchemy 2.0 async, PostgreSQL) shows the plan, task progress and weekly reviews. Progress is measured by completed tasks, not by hours spent; the planned hours stay as reference.
+A small local web app (FastAPI, Jinja, SQLAlchemy 2.0 async, PostgreSQL) shows the plan, the skill tree, task progress and weekly reviews. Progress is measured by completed tasks and passed quizzes, not by hours spent; the planned hours stay as reference.
 
 ### Setup
 
@@ -33,7 +48,7 @@ Requires PostgreSQL and [uv](https://docs.astral.sh/uv/).
 createdb ai_learning_tracker
 uv sync
 uv run tracker migrate   # apply Alembic migrations
-uv run tracker import    # load the plan from ai_engineer_16_week_roadmap.md
+uv run tracker import    # load the plan and the skill tree from skills/
 uv run tracker serve     # http://127.0.0.1:8000
 ```
 
@@ -46,18 +61,19 @@ Configuration:
 
 ### Where the data lives
 
-All data is in PostgreSQL. The roadmap Markdown is only the source of the plan:
+All data is in PostgreSQL. The roadmap and `skills/` Markdown are only the source of the content:
 
-- **Plan content** (stages, weeks, sections, tasks, reference tables, competency targets) is loaded by `tracker import`.
-- **Progress** (task state, week status, competency scores, practical projects, current stage, weekly reviews) is written by the app.
+- **Plan content** (stages, weeks, sections, tasks, reference tables, directions, skills, targets, skill tasks, quiz questions) is loaded by `tracker import`.
+- **Progress** (task state, week status, skill task state, quiz attempts, skill projects and explanations, practical projects, current stage, weekly reviews) is written by the app.
 
 After pulling changes, run `uv run tracker migrate && uv run tracker import`: the import refreshes plan content such as the weekly review template.
 
-To change the plan, edit the Markdown and run `tracker import` again. The import is idempotent and keeps progress: a task keeps its state while a task with the same text exists in a section with the same title in the same week; week status, scores and tracker values are only taken from the file on the first import. It refuses to drop a week that has a review, and it fails instead of silently skipping plan content it cannot place (anything in chapter 3 outside a week's `###` subsections). A removed competency is reported as a warning together with its score.
+To change the plan, edit the Markdown and run `tracker import` again. The import is idempotent and keeps progress: a task keeps its state while a task with the same text exists in a section with the same title in the same week; week status and tracker values are only taken from the file on the first import. It refuses to drop a week that has a review, and it fails instead of silently skipping plan content it cannot place (anything in chapter 3 outside a week's `###` subsections). For the skill tree, a skill keeps its quiz results, project and explanation while its slug stays, and a skill task keeps its state while its Ukrainian text stays; a removed skill with progress is reported as a warning. Quiz question and skill task ids change on every import, so reload open pages afterwards.
 
 ### Pages
 
-- **Dashboard**: weeks done, plan task progress, current week, practical projects, current stage, Definition of Done, competency scores (0–4 against the target).
+- **Dashboard**: weeks done, plan task progress, current week, practical projects, current stage, Definition of Done, readiness per direction.
+- **Skill tree**: readiness per direction and the graph of the trunk and directions; a direction page shows its skills as a graph; a skill page shows the path to level 4 with tasks, project, explanation and quizzes.
 - **Plan**: stages and weeks with status, checkpoint, task progress and planned hours.
 - **Week**: topics, materials, practical task and completion criteria as checkboxes, week status, planned hours and the weekly review.
 - **Reference**: the rest of the roadmap (stack, hour budget, checkpoints, rules, Definition of Done).
@@ -81,6 +97,6 @@ Schema changes: edit `tracker/models.py`, then `uv run alembic revision --autoge
 1. Before each week, review its goals and plan the 40 hours.
 2. Tick tasks only after the work is actually done.
 3. At the end of the week, go through the completion criteria, set the week status and fill in the weekly review.
-4. Update competency scores after each stage.
+4. Move skills up the tree: take the quizzes, finish the tasks and projects, write the explanations.
 
 Statuses: `Not started`, `In progress`, `Blocked`, `Done`.

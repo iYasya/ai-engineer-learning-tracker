@@ -51,10 +51,6 @@
         [t('stat.projects'), ov.settings.get('tracker.projects', '')],
         [t('stat.stage'), ov.settings.get('tracker.stage', '')],
       ]) }}
-    {% elif block.kind == 'competencies' %}
-      {% set rows = [] %}
-      {% for c in ov.competencies %}{% set _ = rows.append([c.name, c.current | string, c.target | string]) %}{% endfor %}
-      {{ table([t('dashboard.competency'), t('dashboard.current'), t('dashboard.target')], rows) }}
     {% elif block.kind == 'code' %}
       <pre><code>{{ d.text }}</code></pre>
     {% elif block.kind == 'quote' %}

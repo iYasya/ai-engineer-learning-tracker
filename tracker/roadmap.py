@@ -28,11 +28,8 @@ TRACKER_STAGE = "Поточний етап"
 
 PLAN_CHAPTER_PREFIX = "3."
 DOD_CHAPTER_PREFIX = "8."
-COMPETENCY_HEADER = "Компетенція"
-SCALE_HEADER = "Бал"
 CHECKPOINT_HEADER = "Тиждень"
 REVIEW_MARKER = "Weekly Review"
-MAX_SCORE = 4
 
 
 @dataclass
@@ -72,14 +69,6 @@ class Stage:
     @property
     def total(self) -> int:
         return sum(week.total for week in self.weeks)
-
-
-@dataclass
-class Competency:
-    name: str
-    current: int
-    target: int
-    row: TableRow
 
 
 @dataclass
@@ -151,30 +140,6 @@ class Roadmap:
             for row in table.rows
             if len(row.cells) >= 2
         }
-
-    @property
-    def competency_table(self) -> Table | None:
-        return self._table(COMPETENCY_HEADER)
-
-    @property
-    def competencies(self) -> list[Competency]:
-        table = self.competency_table
-        if table is None:
-            return []
-        result = []
-        for row in table.rows:
-            try:
-                result.append(Competency(row.cells[0], int(row.cells[1]), int(row.cells[2]), row))
-            except (IndexError, ValueError):
-                continue
-        return result
-
-    @property
-    def score_scale(self) -> dict[int, str]:
-        table = self._table(SCALE_HEADER)
-        if table is None:
-            return {}
-        return {int(row.cells[0]): row.cells[1] for row in table.rows if row.cells[0].isdigit()}
 
     @property
     def checkpoints(self) -> dict[int, str]:

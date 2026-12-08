@@ -1,0 +1,42 @@
+{% extends 'base.html' %}
+{% import '_tree.html' as g with context %}
+{% block title %}{{ tr(direction.title) }} · {{ ov.title }}{% endblock %}
+{% block content %}
+<nav class="crumbs"><a href="/tree">← {{ t('tree.all') }}</a></nav>
+<h1>{{ tr(direction.title) }}</h1>
+<p class="subtitle">{{ tr(direction.summary) | inline }}</p>
+<section class="panel direction-readiness">
+  {{ g.readiness_bars(tree.readiness(direction)) }}
+</section>
+
+<section class="panel">
+  <p class="muted small">{{ t('tree.graph_hint') }}</p>
+  {{ g.graph(graph, tree, targets) }}
+  {{ g.legend() }}
+</section>
+
+<section class="panel">
+  <h2>{{ t('tree.skills') }}</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr>
+        <th>{{ t('skill.skill') }}</th><th>{{ t('skill.level') }}</th>
+        <th class="num">Middle</th><th class="num">Senior</th><th>{{ t('skill.next') }}</th>
+      </tr></thead>
+      <tbody>
+        {% for x in direction.targets %}
+          {% set skill = tree.skills | selectattr('id', 'equalto', x.skill_id) | first %}
+          {% set ev = tree.evidence[skill.id] %}
+          <tr class="{% if ev.level >= x.senior %}met-senior{% elif x.middle and ev.level >= x.middle %}met-middle{% endif %}">
+            <td><a href="/skill/{{ skill.slug }}">{{ tr(skill.title) }}</a></td>
+            <td class="nowrap">{{ g.pips(ev.level) }} L{{ ev.level }}</td>
+            <td class="num">{{ x.middle or '—' }}</td>
+            <td class="num">{{ x.senior }}</td>
+            <td class="muted small">{{ t('step.' ~ ev.next_step) if ev.next_step else t('step.max') }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

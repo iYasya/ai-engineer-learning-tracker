@@ -1,0 +1,141 @@
+{% extends 'base.html' %}
+{% import '_tree.html' as g with context %}
+{% block title %}{{ tr(skill.title) }} · {{ ov.title }}{% endblock %}
+{% block content %}
+{% set level = evidence.level %}
+<nav class="crumbs">
+  {% if owner.is_core %}<a href="/tree">← {{ tr(owner.title) }}</a>{% else %}<a href="/tree/{{ owner.slug }}">← {{ tr(owner.title) }}</a>{% endif %}
+</nav>
+<h1>{{ tr(skill.title) }}</h1>
+<p class="skill-level" data-skill="{{ skill.slug }}">
+  <span data-skill-level>{{ g.level_badge(level) }}</span>
+  <span class="muted">{{ t('level.' ~ level) }}</span>
+</p>
+
+<div class="week-layout">
+  <div class="week-main">
+    <section class="panel">
+      <h2>{{ t('skill.description') }}</h2>
+      <p>{{ tr(skill.description) | inline }}</p>
+    </section>
+
+    <section class="panel">
+      <h2>{{ t('skill.ladder') }}</h2>
+      <ol class="ladder">
+        <li class="step{% if evidence.step_done('basic_quiz') %} done{% endif %}" data-step="basic_quiz">
+          <div class="step-head"><span class="step-level">L1</span><strong>{{ t('level.1') }}</strong></div>
+          <p class="muted small">{{ t('step.basic_quiz') }} (≥ {{ PASS_PERCENT }}%)</p>
+          <p>
+            {{ t('skill.best') }}:
+            {% if evidence.basic %}<strong>{{ evidence.basic[0] }} / {{ evidence.basic[1] }}</strong>{% else %}<span class="muted">{{ t('skill.no_attempts') }}</span>{% endif %}
+            · <a href="/skill/{{ skill.slug }}/quiz/basic">{{ t('skill.start_quiz') }} →</a>
+          </p>
+        </li>
+        <li class="step{% if evidence.step_done('tasks') %} done{% endif %}" data-step="tasks">
+          <div class="step-head">
+            <span class="step-level">L2</span><strong>{{ t('level.2') }}</strong>
+            <span class="counter" data-skill-tasks>{{ evidence.tasks_done }} / {{ evidence.tasks_total }}</span>
+          </div>
+          <p class="muted small">{{ t('step.tasks') }}</p>
+          <ul class="tasks">
+            {% for task in tasks %}
+              <li class="task{% if task.done %} done{% endif %}">
+                <label>
+                  <input type="checkbox" data-skill-task="{{ task.id }}" {% if task.done %}checked{% endif %}>
+                  <span>{{ tr(task.text) | inline }}</span>
+                </label>
+              </li>
+            {% endfor %}
+          </ul>
+        </li>
+        <li class="step{% if evidence.step_done('project') %} done{% endif %}" data-step="project">
+          <div class="step-head"><span class="step-level">L3</span><strong>{{ t('level.3') }}</strong></div>
+          <p class="muted small">{{ t('step.project') }}</p>
+          <p>{{ tr(skill.project) | inline }}</p>
+          <form class="project-form" data-project="{{ skill.slug }}">
+            <label class="field">{{ t('skill.project_url') }}
+              <input type="url" name="url" value="{{ skill.project_url or '' }}" placeholder="https://github.com/…" maxlength="500">
+            </label>
+            <div class="actions">
+              {% if skill.project_done_at %}
+                <span class="badge status-done">{{ t('skill.project_done_at') }} {{ skill.project_done_at.strftime('%Y-%m-%d') }}</span>
+                <button type="submit" class="secondary" data-done="false">{{ t('skill.project_undo') }}</button>
+                <button type="submit" data-done="true">{{ t('review.save') }}</button>
+              {% else %}
+                <button type="submit" class="secondary" data-done="false">{{ t('review.save') }}</button>
+                <button type="submit" data-done="true">{{ t('skill.project_done') }}</button>
+              {% endif %}
+            </div>
+          </form>
+        </li>
+        <li class="step{% if evidence.step_done('advanced') %} done{% endif %}" data-step="advanced">
+          <div class="step-head"><span class="step-level">L4</span><strong>{{ t('level.4') }}</strong></div>
+          <p class="muted small">{{ t('step.advanced') }} (≥ {{ PASS_PERCENT }}%)</p>
+          <p>
+            {{ t('skill.best') }}:
+            {% if evidence.advanced %}<strong>{{ evidence.advanced[0] }} / {{ evidence.advanced[1] }}</strong>{% else %}<span class="muted">{{ t('skill.no_attempts') }}</span>{% endif %}
+            · <a href="/skill/{{ skill.slug }}/quiz/advanced">{{ t('skill.start_quiz') }} →</a>
+          </p>
+          <form class="explanation-form" data-explanation="{{ skill.slug }}">
+            <label class="field">{{ t('skill.explanation') }}
+              <textarea name="text" rows="8" maxlength="20000" data-min="{{ MIN_EXPLANATION }}">{{ skill.explanation or '' }}</textarea>
+            </label>
+            <p class="muted small">{{ t('skill.explanation_hint') | replace('{n}', MIN_EXPLANATION) }}
+              <span class="counter" data-chars>{{ (skill.explanation or '') | length }} / {{ MIN_EXPLANATION }}</span></p>
+            <div class="actions"><button type="submit">{{ t('review.save') }}</button></div>
+          </form>
+        </li>
+      </ol>
+    </section>
+  </div>
+
+  <aside class="week-side">
+    {% set requires = tree.requires.get(skill.slug, []) %}
+    {% if requires %}
+    <section class="panel">
+      <h2>{{ t('skill.requires') }}</h2>
+      <ul class="plain">
+        {% for slug in requires %}{% set other = tree.by_slug[slug] %}
+          <li><a href="/skill/{{ slug }}">{{ tr(other.title) }}</a> {{ g.level_badge(tree.level(other)) }}</li>
+        {% endfor %}
+      </ul>
+    </section>
+    {% endif %}
+    {% set used = tree.used_in(skill) %}
+    {% if used %}
+    <section class="panel">
+      <h2>{{ t('skill.used_in') }}</h2>
+      <table class="compact">
+        <thead><tr><th>{{ t('tree.direction') }}</th><th class="num">M</th><th class="num">S</th></tr></thead>
+        <tbody>
+          {% for direction, x in used %}
+            <tr class="{% if level >= x.senior %}met-senior{% elif x.middle and level >= x.middle %}met-middle{% endif %}">
+              <td><a href="/tree/{{ direction.slug }}">{{ tr(direction.title) }}</a></td>
+              <td class="num">{{ x.middle or '—' }}</td><td class="num">{{ x.senior }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </section>
+    {% endif %}
+    <section class="panel">
+      <h2>{{ t('skill.sources') }}</h2>
+      <ul class="plain">
+        {% for source in skill.sources %}<li><a href="{{ source.url }}">{{ source.title }}</a></li>{% endfor %}
+      </ul>
+    </section>
+    {% if attempts %}
+    <section class="panel">
+      <h2>{{ t('skill.attempts') }}</h2>
+      <table class="compact">
+        <tbody>
+          {% for a in attempts[:10] %}
+            <tr><td>{{ t('quiz.' ~ a.kind) }}</td><td class="num">{{ a.correct }} / {{ a.total }}</td><td class="muted small">{{ a.created_at.strftime('%Y-%m-%d') }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </section>
+    {% endif %}
+  </aside>
+</div>
+{% endblock %}

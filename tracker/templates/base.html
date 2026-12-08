@@ -11,8 +11,9 @@
   <header class="topbar">
     <a class="brand" href="/">{{ ov.title }}</a>
     <nav>
-      {% for href, key in [('/', 'nav.dashboard'), ('/plan', 'nav.plan'), ('/reference', 'nav.reference')] %}
-        <a href="{{ href }}" {% if path == href or (href == '/plan' and path.startswith('/week')) %}aria-current="page"{% endif %}>{{ t(key) }}</a>
+      {% for href, key in [('/', 'nav.dashboard'), ('/tree', 'nav.tree'), ('/plan', 'nav.plan'), ('/reference', 'nav.reference')] %}
+        {% set here = path == href or (href == '/plan' and path.startswith('/week')) or (href == '/tree' and (path.startswith('/tree') or path.startswith('/skill'))) %}
+        <a href="{{ href }}" {% if here %}aria-current="page"{% endif %}>{{ t(key) }}</a>
       {% endfor %}
     </nav>
     <a class="lang" href="/lang/{{ 'en' if lang == 'uk' else 'uk' }}?next={{ path | urlencode }}">{{ t('common.language') }}</a>

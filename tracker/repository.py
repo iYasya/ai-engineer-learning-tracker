@@ -37,8 +37,6 @@ class Overview:
     stages: list[m.Stage]
     weeks: list[m.Week]
     progress: dict[str, tuple[int, int]]
-    competencies: list[m.Competency]
-    score_levels: list[m.ScoreLevel]
     _by_number: dict[int, m.Week] = field(init=False, repr=False)
 
     def __post_init__(self) -> None:
@@ -132,12 +130,6 @@ async def load_overview(session: AsyncSession) -> Overview:
         stages=stages,
         weeks=weeks,
         progress=await load_progress(session, weeks, stages),
-        competencies=list(
-            (await session.scalars(select(m.Competency).order_by(m.Competency.position))).all()
-        ),
-        score_levels=list(
-            (await session.scalars(select(m.ScoreLevel).order_by(m.ScoreLevel.level))).all()
-        ),
     )
 
 
@@ -197,15 +189,6 @@ async def set_week_status(session: AsyncSession, number: int, status: str) -> No
     if week.status != status:
         week.status = status
         week.status_changed_at = datetime.now(UTC)
-
-
-async def set_competency(session: AsyncSession, competency_id: int, score: int) -> None:
-    if not 0 <= score <= m.MAX_SCORE:
-        raise InvalidInput(f"score must be between 0 and {m.MAX_SCORE}")
-    competency = await session.get(m.Competency, competency_id)
-    if competency is None:
-        raise NotFound(f"competency {competency_id} does not exist")
-    competency.current = score
 
 
 async def set_setting(session: AsyncSession, key: str, value: str) -> None:

@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+{% block title %}{{ t('quiz.' ~ kind) }}: {{ tr(skill.title) }} · {{ ov.title }}{% endblock %}
+{% block content %}
+<nav class="crumbs"><a href="/skill/{{ skill.slug }}">← {{ t('quiz.back') }}</a></nav>
+<h1>{{ t('quiz.' ~ kind) }}: {{ tr(skill.title) }}</h1>
+<p class="muted">{{ t('quiz.hint') | replace('{p}', PASS_PERCENT) }}</p>
+
+<form class="quiz" data-quiz="/api/skill/{{ skill.slug }}/quiz/{{ kind }}"
+      data-passed="{{ t('quiz.passed') }}" data-failed="{{ t('quiz.failed') | replace('{p}', PASS_PERCENT) }}"
+      data-answer-all="{{ t('quiz.answer_all') }}">
+  {% for q in questions %}
+    <fieldset class="panel question" data-question="{{ q.id }}">
+      <legend><span class="muted">{{ loop.index }}.</span> {{ tr(q.text) | inline }}</legend>
+      {% for index in orders[q.id] %}
+        <label class="option" data-option="{{ index }}">
+          <input type="radio" name="q{{ q.id }}" value="{{ index }}">
+          <span>{{ tr(q.options[index].text) | inline }}</span>
+        </label>
+      {% endfor %}
+      <p class="why" hidden></p>
+    </fieldset>
+  {% endfor %}
+  <div class="quiz-result panel" hidden></div>
+  <div class="actions">
+    <button type="submit">{{ t('quiz.submit') }}</button>
+    <a class="button secondary" href="/skill/{{ skill.slug }}/quiz/{{ kind }}">{{ t('quiz.again') }}</a>
+  </div>
+</form>
+{% endblock %}
