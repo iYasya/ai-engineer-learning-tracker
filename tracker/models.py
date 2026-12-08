@@ -1,9 +1,10 @@
 """Database schema.
 
 Plan content (stages, weeks, sections, blocks, tasks, reference tables) is
-loaded from the roadmap Markdown by the importer. Progress (task state, week
-status, competency scores, tracker values, reviews) is written by the app and
-survives re-imports.
+loaded from the roadmap Markdown, the skill tree (directions, skills, targets,
+skill tasks, quiz questions) from skills/*.md. Progress (task state, week
+status, tracker values, reviews, quiz attempts, skill projects and
+explanations) is written by the app and survives re-imports.
 """
 
 from __future__ import annotations
@@ -12,6 +13,7 @@ from datetime import datetime
 from typing import Any
 
 from sqlalchemy import (
+    Boolean,
     CheckConstraint,
     DateTime,
     ForeignKey,
@@ -26,13 +28,14 @@ from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 STATUSES = ("Not started", "In progress", "Blocked", "Done")
-MAX_SCORE = 4
+MAX_LEVEL = 4
+QUIZ_KINDS = ("basic", "advanced")
 
 # Section roles that the app looks up.
 ROLE_DOD = "dod"
 
-# Block kinds. "tracker" and "competencies" are placeholders rendered from live data.
-BLOCK_KINDS = ("paragraph", "list", "tasks", "table", "code", "quote", "tracker", "competencies")
+# Block kinds. "tracker" is a placeholder rendered from live data.
+BLOCK_KINDS = ("paragraph", "list", "tasks", "table", "code", "quote", "tracker")
 
 # Keys of the settings table.
 SETTING_TITLE = "title"
@@ -150,27 +153,6 @@ class Task(Base):
     block: Mapped[Block] = relationship(back_populates="tasks", lazy="raise")
 
 
-class Competency(Base):
-    __tablename__ = "competencies"
-    __table_args__ = (
-        CheckConstraint(f"current BETWEEN 0 AND {MAX_SCORE}", name="current_range"),
-        CheckConstraint(f"target BETWEEN 0 AND {MAX_SCORE}", name="target_range"),
-    )
-
-    id: Mapped[int] = mapped_column(primary_key=True)
-    name: Mapped[str] = mapped_column(Text, unique=True)
-    current: Mapped[int] = mapped_column(SmallInteger)
-    target: Mapped[int] = mapped_column(SmallInteger)
-    position: Mapped[int] = mapped_column(Integer)
-
-
-class ScoreLevel(Base):
-    __tablename__ = "score_levels"
-
-    level: Mapped[int] = mapped_column(SmallInteger, primary_key=True, autoincrement=False)
-    meaning: Mapped[str] = mapped_column(Text)
-
-
 class Review(Base):
     __tablename__ = "reviews"
 
@@ -181,3 +163,136 @@ class Review(Base):
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
     )
+
+
+# --- skill tree ------------------------------------------------------------------
+
+# A bilingual text: {"uk": ..., "en": ...}.
+I18n = dict[str, str]
+
+
+class Direction(Base):
+    """A group of skills from one skills/*.md file; the core trunk is the one with is_core."""
+
+    __tablename__ = "directions"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    slug: Mapped[str] = mapped_column(Text, unique=True)
+    title: Mapped[I18n] = mapped_column(JSONB)
+    summary: Mapped[I18n | None] = mapped_column(JSONB)
+    is_core: Mapped[bool] = mapped_column(Boolean)
+    position: Mapped[int] = mapped_column(Integer)
+
+    targets: Mapped[list[DirectionTarget]] = relationship(
+        back_populates="direction",
+        order_by="DirectionTarget.position",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+        lazy="raise",
+    )
+
+
+class Skill(Base):
+    __tablename__ = "skills"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    slug: Mapped[str] = mapped_column(Text, unique=True)
+    direction_id: Mapped[int] = mapped_column(
+        ForeignKey("directions.id", ondelete="RESTRICT"), index=True
+    )
+    title: Mapped[I18n] = mapped_column(JSONB)
+    description: Mapped[I18n] = mapped_column(JSONB)
+    project: Mapped[I18n] = mapped_column(JSONB)
+    sources: Mapped[list[dict[str, str]]] = mapped_column(JSONB)
+    position: Mapped[int] = mapped_column(Integer)
+    # Progress.
+    project_url: Mapped[str | None] = mapped_column(Text)
+    project_done_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    explanation: Mapped[str | None] = mapped_column(Text)
+    explanation_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    direction: Mapped[Direction] = relationship(lazy="raise")
+    tasks: Mapped[list[SkillTask]] = relationship(
+        back_populates="skill",
+        order_by="SkillTask.position",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+        lazy="raise",
+    )
+
+
+class SkillPrerequisite(Base):
+    __tablename__ = "skill_prerequisites"
+    __table_args__ = (CheckConstraint("skill_id <> requires_id", name="not_self"),)
+
+    skill_id: Mapped[int] = mapped_column(
+        ForeignKey("skills.id", ondelete="CASCADE"), primary_key=True
+    )
+    requires_id: Mapped[int] = mapped_column(
+        ForeignKey("skills.id", ondelete="CASCADE"), primary_key=True, index=True
+    )
+    position: Mapped[int] = mapped_column(Integer)
+
+
+class DirectionTarget(Base):
+    __tablename__ = "direction_targets"
+    __table_args__ = (
+        CheckConstraint(
+            f"middle >= 0 AND middle <= senior AND senior BETWEEN 1 AND {MAX_LEVEL}",
+            name="levels_valid",
+        ),
+    )
+
+    direction_id: Mapped[int] = mapped_column(
+        ForeignKey("directions.id", ondelete="CASCADE"), primary_key=True
+    )
+    skill_id: Mapped[int] = mapped_column(
+        ForeignKey("skills.id", ondelete="CASCADE"), primary_key=True, index=True
+    )
+    middle: Mapped[int] = mapped_column(SmallInteger)
+    senior: Mapped[int] = mapped_column(SmallInteger)
+    position: Mapped[int] = mapped_column(Integer)
+
+    direction: Mapped[Direction] = relationship(back_populates="targets", lazy="raise")
+
+
+class SkillTask(Base):
+    __tablename__ = "skill_tasks"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    skill_id: Mapped[int] = mapped_column(ForeignKey("skills.id", ondelete="CASCADE"), index=True)
+    position: Mapped[int] = mapped_column(Integer)
+    text: Mapped[I18n] = mapped_column(JSONB)
+    done: Mapped[bool] = mapped_column(default=False, server_default=false())
+    done_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    skill: Mapped[Skill] = relationship(back_populates="tasks", lazy="raise")
+
+
+class QuizQuestion(Base):
+    __tablename__ = "quiz_questions"
+    __table_args__ = (CheckConstraint(f"kind IN {_in(QUIZ_KINDS)}", name="kind_valid"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    skill_id: Mapped[int] = mapped_column(ForeignKey("skills.id", ondelete="CASCADE"), index=True)
+    kind: Mapped[str] = mapped_column(Text)
+    position: Mapped[int] = mapped_column(Integer)
+    text: Mapped[I18n] = mapped_column(JSONB)
+    # [{"text": {"uk": ..., "en": ...}, "correct": bool}, ...]
+    options: Mapped[list[dict[str, Any]]] = mapped_column(JSONB)
+    why: Mapped[I18n | None] = mapped_column(JSONB)
+
+
+class QuizAttempt(Base):
+    __tablename__ = "quiz_attempts"
+    __table_args__ = (
+        CheckConstraint(f"kind IN {_in(QUIZ_KINDS)}", name="kind_valid"),
+        CheckConstraint("correct BETWEEN 0 AND total AND total > 0", name="score_valid"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    skill_id: Mapped[int] = mapped_column(ForeignKey("skills.id", ondelete="CASCADE"), index=True)
+    kind: Mapped[str] = mapped_column(Text)
+    correct: Mapped[int] = mapped_column(SmallInteger)
+    total: Mapped[int] = mapped_column(SmallInteger)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

@@ -1,0 +1,94 @@
+{% macro pips(level) -%}
+  <span class="pips" aria-label="{{ t('skill.level') }} {{ level }}">{% for i in range(1, 5) %}<span class="pip{% if i <= level %} on{% endif %}"></span>{% endfor %}</span>
+{%- endmacro %}
+
+{% macro level_badge(level) -%}
+  <span class="badge level-badge lvl-{{ level }}" title="{{ t('level.' ~ level) }}">L{{ level }}</span>
+{%- endmacro %}
+
+{% macro readiness_bars(r) -%}
+  <div class="readiness">
+    <span class="readiness-label">Middle</span>
+    <div class="bar"><span style="width: {{ r.middle }}%"></span></div>
+    <span class="readiness-value">{{ r.middle }}%</span>
+    <span class="readiness-label">Senior</span>
+    <div class="bar senior"><span style="width: {{ r.senior }}%"></span></div>
+    <span class="readiness-value">{{ r.senior }}%</span>
+  </div>
+{%- endmacro %}
+
+{% macro ranking(tree) -%}
+  <ol class="ranking">
+    {% for direction, r in tree.ranked() %}
+      <li>
+        <a class="ranking-title" href="/tree/{{ direction.slug }}">{{ tr(direction.title) }}</a>
+        {{ readiness_bars(r) }}
+      </li>
+    {% endfor %}
+  </ol>
+{%- endmacro %}
+
+{% macro legend() -%}
+  <div class="legend">
+    <strong>{{ t('tree.legend') }}:</strong>
+    {% for level in range(0, 5) %}
+      <span class="legend-item"><span class="swatch lvl-{{ level }}"></span>L{{ level }} — {{ t('level.' ~ level) }}</span>
+    {% endfor %}
+    <span class="legend-item"><span class="swatch met-middle"></span>{{ t('tree.middle_met') }}</span>
+    <span class="legend-item"><span class="swatch met-senior"></span>{{ t('tree.senior_met') }}</span>
+  </div>
+{%- endmacro %}
+
+{% macro skill_node(tree, node, layout, targets) -%}
+  {% set skill = tree.by_slug[node.key] %}
+  {% set level = tree.level(skill) %}
+  {% set target = targets.get(node.key) if targets else none %}
+  {% set cls = 'node lvl-' ~ level %}
+  {% if target and level >= target.senior %}{% set cls = cls ~ ' met-senior' %}{% elif target and target.middle and level >= target.middle %}{% set cls = cls ~ ' met-middle' %}{% endif %}
+  {% if targets and not target %}{% set cls = cls ~ ' implied' %}{% endif %}
+  <a href="/skill/{{ skill.slug }}" class="{{ cls }}" data-node="{{ skill.slug }}">
+    <title>{{ tr(skill.title) }} — L{{ level }}: {{ t('level.' ~ level) }}</title>
+    <rect x="{{ node.x }}" y="{{ node.y }}" width="{{ layout.node_w }}" height="{{ layout.node_h }}" rx="9"></rect>
+    {% set lines = wrap(tr(skill.title)) %}
+    {% for line in lines %}
+      <text class="node-title" x="{{ node.x + 10 }}" y="{{ node.y + 18 + loop.index0 * 16 }}">{{ line }}</text>
+    {% endfor %}
+    <text class="node-meta" x="{{ node.x + 10 }}" y="{{ node.y + layout.node_h - 8 }}">L{{ level }}{% if target %} · M{{ target.middle }} · S{{ target.senior }}{% endif %}</text>
+    {% for i in range(1, 5) %}
+      <rect class="node-pip{% if i <= level %} on{% endif %}" x="{{ node.x + layout.node_w - 58 + (i - 1) * 12 }}" y="{{ node.y + layout.node_h - 16 }}" width="9" height="6" rx="2"></rect>
+    {% endfor %}
+  </a>
+{%- endmacro %}
+
+{% macro direction_node(tree, node, layout) -%}
+  {% set direction = tree.direction(node.key[DIRECTION_KEY | length:]) %}
+  {% set r = tree.readiness(direction) %}
+  <a href="/tree/{{ direction.slug }}" class="node direction-node" data-node="{{ node.key }}">
+    <title>{{ tr(direction.title) }} — Middle {{ r.middle }}%, Senior {{ r.senior }}%</title>
+    <rect x="{{ node.x }}" y="{{ node.y }}" width="{{ layout.node_w }}" height="{{ layout.node_h }}" rx="9"></rect>
+    {% for line in wrap(tr(direction.title)) %}
+      <text class="node-title" x="{{ node.x + 10 }}" y="{{ node.y + 18 + loop.index0 * 16 }}">{{ line }}</text>
+    {% endfor %}
+    <text class="node-meta" x="{{ node.x + 10 }}" y="{{ node.y + layout.node_h - 8 }}">M {{ r.middle }}% · S {{ r.senior }}%</text>
+    <rect class="node-track" x="{{ node.x + layout.node_w - 58 }}" y="{{ node.y + layout.node_h - 16 }}" width="46" height="6" rx="3"></rect>
+    <rect class="node-fill" x="{{ node.x + layout.node_w - 58 }}" y="{{ node.y + layout.node_h - 16 }}" width="{{ (46 * r.middle / 100) | round(1) }}" height="6" rx="3"></rect>
+  </a>
+{%- endmacro %}
+
+{% macro graph(layout, tree, targets=none) -%}
+  <div class="graph-wrap">
+    <svg class="graph" viewBox="0 0 {{ layout.width }} {{ layout.height }}" width="{{ layout.width }}" height="{{ layout.height }}" role="img" aria-label="{{ t('tree.title') }}">
+      <defs>
+        <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0,0 L10,5 L0,10 z"></path>
+        </marker>
+      </defs>
+      {% for edge in layout.edges %}
+        <path class="edge" d="{{ edge.path }}" marker-end="url(#arrow)" data-edge="{{ edge.source }}>{{ edge.target }}"></path>
+      {% endfor %}
+      {% for key, node in layout.nodes.items() %}
+        {% if key.startswith(DIRECTION_KEY) %}{{ direction_node(tree, node, layout) }}{% else %}{{ skill_node(tree, node, layout, targets) }}{% endif %}
+      {% endfor %}
+    </svg>
+  </div>
+{%- endmacro %}

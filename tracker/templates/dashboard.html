@@ -1,5 +1,6 @@
 {% extends 'base.html' %}
 {% import '_macros.html' as m with context %}
+{% import '_tree.html' as g with context %}
 {% block content %}
 <section class="hero">
   <h1>{{ ov.title }}</h1>
@@ -41,32 +42,8 @@
 </section>
 
 <section class="panel">
-  <h2>{{ t('dashboard.competencies') }}</h2>
-  <div class="competencies">
-    {% for c in ov.competencies %}
-      <div class="competency">
-        <div class="competency-name">{{ c.name }}</div>
-        <div class="score-scale" aria-hidden="true">
-          {% for level in range(1, 5) %}
-            <span class="score-cell{% if level <= c.current %} filled{% endif %}{% if level == c.target %} target{% endif %}"></span>
-          {% endfor %}
-        </div>
-        <select data-competency="{{ c.id }}" aria-label="{{ c.name }}">
-          {% for level in range(0, 5) %}
-            <option value="{{ level }}" {% if level == c.current %}selected{% endif %}>{{ level }}</option>
-          {% endfor %}
-        </select>
-        <span class="muted">{{ t('dashboard.target') }} {{ c.target }}</span>
-      </div>
-    {% endfor %}
-  </div>
-  <details class="scale">
-    <summary>{{ t('dashboard.scale') }}</summary>
-    <dl>
-      {% for s in ov.score_levels %}
-        <dt>{{ s.level }}</dt><dd>{{ s.meaning }}</dd>
-      {% endfor %}
-    </dl>
-  </details>
+  <h2 class="section-title"><span>{{ t('tree.ranking') }}</span><a class="small" href="/tree">{{ t('tree.title') }} →</a></h2>
+  <p class="muted small">{{ t('tree.ranking_hint') }}</p>
+  {% if tree.skills %}{{ g.ranking(tree) }}{% else %}<p>{{ t('tree.empty') | inline }}</p>{% endif %}
 </section>
 {% endblock %}

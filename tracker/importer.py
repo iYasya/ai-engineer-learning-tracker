@@ -2,10 +2,10 @@
 
 The import is idempotent. Plan content is replaced on every run, progress is
 kept: a task keeps its state when a task with the same text still exists in a
-section with the same title of the same week, and week status, competency
-scores and tracker values are only taken from the file when the database has
-none yet. The import refuses to drop a week that has a review, and to silently
-lose plan content it does not know where to store.
+section with the same title of the same week, and week status and tracker
+values are only taken from the file when the database has none yet. The
+import refuses to drop a week that has a review, and to silently lose plan
+content it does not know where to store.
 """
 
 from __future__ import annotations
@@ -22,7 +22,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from tracker import markdown as md
 from tracker import models as m
 from tracker.roadmap import (
-    COMPETENCY_HEADER,
     DOD_CHAPTER_PREFIX,
     PLAN_CHAPTER_PREFIX,
     TRACKER_PROJECTS,
@@ -71,8 +70,6 @@ def _block_rows(
     if isinstance(block, md.Table):
         if section_title == TRACKER_SECTION:
             return "tracker", {}, []
-        if block.header and block.header[0] == COMPETENCY_HEADER:
-            return "competencies", {}, []
         return "table", {"header": block.header, "rows": [r.cells for r in block.rows]}, []
     if isinstance(block, md.CodeBlock):
         return "code", {"lang": block.lang, "text": block.text}, []
@@ -188,25 +185,6 @@ async def import_roadmap(session: AsyncSession, path: Path) -> ImportSummary:
             raise ImportFailed(f"week {number} was removed but has a review")
         await session.delete(week)
     await session.flush()
-
-    # Competencies: the score is progress, the target is plan content.
-    competencies = {c.name: c for c in (await session.scalars(select(m.Competency))).all()}
-    for position, parsed in enumerate(roadmap.competencies):
-        competency = competencies.get(parsed.name)
-        if competency is None:
-            competency = competencies[parsed.name] = m.Competency(
-                name=parsed.name, current=parsed.current
-            )
-            session.add(competency)
-        competency.target = parsed.target
-        competency.position = position
-    for name in sorted(set(competencies) - {c.name for c in roadmap.competencies}):
-        removed = competencies.pop(name)
-        warnings.append(f"competency {name!r} was removed; its score was {removed.current}")
-        await session.delete(removed)
-
-    await session.execute(delete(m.ScoreLevel))
-    session.add_all(m.ScoreLevel(level=k, meaning=v) for k, v in roadmap.score_scale.items())
 
     # Content: rebuilt from scratch, task state carried over by key.
     states = await _existing_task_states(session)

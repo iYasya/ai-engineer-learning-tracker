@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 import os
 from collections.abc import Iterator
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -15,6 +16,9 @@ from tracker.app import create_app
 from tracker.cli import DEFAULT_ROADMAP, migrate
 from tracker.db import database_url, make_engine, make_sessionmaker
 from tracker.importer import import_roadmap
+from tracker.skill_importer import import_skills
+
+FIXTURE_SKILLS = Path(__file__).parent / "fixtures" / "skills"
 
 TEST_DATABASE_URL = database_url(
     os.environ.get(
@@ -52,12 +56,13 @@ def schema() -> None:
 
 @pytest.fixture
 def db() -> str:
-    """An empty database with the real roadmap imported."""
+    """An empty database with the real roadmap and the fixture skill tree imported."""
     tables = ", ".join(t.name for t in m.Base.metadata.sorted_tables)
 
     async def reset(session: Any) -> None:
         await session.execute(text(f"TRUNCATE {tables} RESTART IDENTITY CASCADE"))
         await import_roadmap(session, DEFAULT_ROADMAP)
+        await import_skills(session, FIXTURE_SKILLS)
 
     run_in_db(reset)
     return TEST_DATABASE_URL
