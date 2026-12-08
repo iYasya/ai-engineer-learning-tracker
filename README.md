@@ -25,6 +25,26 @@ The full plan lives in [`ai_engineer_16_week_roadmap.md`](ai_engineer_16_week_ro
 
 [`skills/`](skills/) describes what an AI engineer has to be able to do, per direction (Applied LLM, RAG, agents, eval, …). `skills/core.md` is the trunk shared by every direction; every other file is one direction with its Middle and Senior targets. Each skill has a description, sources, practical tasks, a project and two multiple-choice quizzes, in Ukrainian and English. The format is in [`skills/README.md`](skills/README.md); `uv run tracker check-skills` validates it.
 
+| File | Direction | Own skills |
+| --- | --- | --- |
+| `core.md` | Core (trunk) | python, async-python, testing, backend-api, sql-postgres, docker-ci, ml-basics, llm-basics |
+| `applied-llm.md` | Applied LLM / GenAI Engineer | llm-apis, prompt-engineering, structured-output, tool-calling, llm-reliability, llm-cost-latency |
+| `rag.md` | RAG Engineer | embeddings, vector-search, chunking-ingestion, retrieval-quality, rag-pipelines |
+| `agents.md` | AI Agents Engineer | agent-architecture, agent-memory, mcp, multi-agent |
+| `eval.md` | LLM Evaluation Engineer | eval-design, llm-as-judge, eval-pipelines, online-eval |
+| `ai-security.md` | AI Security Engineer | prompt-injection, guardrails, llm-data-privacy, red-teaming |
+| `llmops.md` | LLMOps / AI Platform Engineer | llm-observability, llm-gateway, llm-release-management, kubernetes |
+| `inference.md` | Inference / Model Serving Engineer | gpu-fundamentals, model-serving, quantization, inference-optimization |
+| `fine-tuning.md` | Fine-tuning Engineer | hf-transformers, fine-tuning-data, peft-lora, preference-tuning |
+| `ml-engineer.md` | ML Engineer | pytorch, classical-ml, experiment-tracking, ml-pipelines, model-monitoring |
+| `data-for-ai.md` | Data Engineer for AI | data-pipelines, document-parsing, data-quality, synthetic-data |
+| `multimodal.md` | Multimodal AI Engineer | computer-vision-basics, vision-language-models, image-generation, multimodal-retrieval |
+| `voice.md` | Voice AI Engineer | audio-basics, speech-to-text, text-to-speech, realtime-voice |
+| `ai-product.md` | AI Product Engineer | ai-product-discovery, ai-ux, ai-product-metrics, ai-unit-economics |
+| `ai-solutions.md` | AI Solutions Engineer / Architect | requirements-scoping, ai-solution-architecture, enterprise-integration, ai-governance |
+
+A direction's targets also name skills owned by other files (for example, the AI Security Engineer targets `tool-calling` and `eval-design`), so progress on one skill counts towards every direction that needs it.
+
 A skill's level (0–4) comes only from evidence, strictly in order:
 
 | Level | Evidence |
