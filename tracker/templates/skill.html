@@ -1,6 +1,6 @@
 {% extends 'base.html' %}
 {% import '_tree.html' as g with context %}
-{% block title %}{{ tr(skill.title) }} · {{ ov.title }}{% endblock %}
+{% block title %}{{ tr(skill.title) }} · {{ t('app.title') }}{% endblock %}
 {% block content %}
 {% set level = evidence.level %}
 <nav class="crumbs">
@@ -60,9 +60,9 @@
               {% if skill.project_done_at %}
                 <span class="badge status-done">{{ t('skill.project_done_at') }} {{ skill.project_done_at.strftime('%Y-%m-%d') }}</span>
                 <button type="submit" class="secondary" data-done="false">{{ t('skill.project_undo') }}</button>
-                <button type="submit" data-done="true">{{ t('review.save') }}</button>
+                <button type="submit" data-done="true">{{ t('common.save') }}</button>
               {% else %}
-                <button type="submit" class="secondary" data-done="false">{{ t('review.save') }}</button>
+                <button type="submit" class="secondary" data-done="false">{{ t('common.save') }}</button>
                 <button type="submit" data-done="true">{{ t('skill.project_done') }}</button>
               {% endif %}
             </div>
@@ -82,7 +82,7 @@
             </label>
             <p class="muted small">{{ t('skill.explanation_hint') | replace('{n}', MIN_EXPLANATION) }}
               <span class="counter" data-chars>{{ (skill.explanation or '') | length }} / {{ MIN_EXPLANATION }}</span></p>
-            <div class="actions"><button type="submit">{{ t('review.save') }}</button></div>
+            <div class="actions"><button type="submit">{{ t('common.save') }}</button></div>
           </form>
         </li>
       </ol>

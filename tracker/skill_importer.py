@@ -1,10 +1,11 @@
 """Load the skill tree (skills/*.md) into the database.
 
-Idempotent like the roadmap import: content (directions, targets, prerequisites,
+Idempotent: content (directions, targets, prerequisites,
 tasks, quiz questions) is replaced on every run, progress is kept. A skill keeps
 its quiz attempts, project and explanation while its slug stays; a skill task
 keeps its state while a task with the same Ukrainian text stays in the same
-skill. Removing a skill that has progress is reported as a warning.
+skill. Removing a skill that has progress is reported as a warning, and a level
+the import moves (added or removed tasks) is written to the journal.
 """
 
 from __future__ import annotations
@@ -17,7 +18,9 @@ from typing import Any
 from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from tracker import journal
 from tracker import models as m
+from tracker.skill_repository import levels
 from tracker.skills import SkillTree, load_tree
 
 TaskKey = tuple[str, str, int]  # skill slug, Ukrainian text, occurrence
@@ -86,6 +89,8 @@ async def import_tree(session: AsyncSession, tree: SkillTree) -> SkillImportSumm
 
     states = await _task_states(session)
     skills = {s.slug: s for s in (await session.scalars(select(m.Skill))).all()}
+    # Added or removed tasks can move a level; the journal records it like any other change.
+    before = await levels(session, list(skills.values()))
     position = 0
     for group in tree.groups:
         for parsed in group.skills:
@@ -165,6 +170,13 @@ async def import_tree(session: AsyncSession, tree: SkillTree) -> SkillImportSumm
                     position=index,
                 )
             )
+    await session.flush()
+    existing = {s.id: s for s in skills.values() if s.id in before}
+    for skill_id, after in (await levels(session, list(existing.values()))).items():
+        if after != before[skill_id]:
+            skill = existing[skill_id]
+            levels_moved = {"from": before[skill_id], "to": after}
+            journal.log(session, m.ACT_LEVEL, skill.title, skill_id=skill_id, **levels_moved)
     await session.flush()
     return SkillImportSummary(
         directions=len(tree.directions),

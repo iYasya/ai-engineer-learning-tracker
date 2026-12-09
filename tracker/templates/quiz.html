@@ -1,5 +1,5 @@
 {% extends 'base.html' %}
-{% block title %}{{ t('quiz.' ~ kind) }}: {{ tr(skill.title) }} · {{ ov.title }}{% endblock %}
+{% block title %}{{ t('quiz.' ~ kind) }}: {{ tr(skill.title) }} · {{ t('app.title') }}{% endblock %}
 {% block content %}
 <nav class="crumbs"><a href="/skill/{{ skill.slug }}">← {{ t('quiz.back') }}</a></nav>
 <h1>{{ t('quiz.' ~ kind) }}: {{ tr(skill.title) }}</h1>

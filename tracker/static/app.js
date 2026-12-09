@@ -1,10 +1,10 @@
 "use strict";
 
-async function api(url, body) {
+async function api(url, body, method = "POST") {
   const response = await fetch(url, {
-    method: "POST",
+    method,
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
+    body: body === undefined ? undefined : JSON.stringify(body),
   });
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
@@ -37,53 +37,39 @@ function applyProgress(progress) {
   }
 }
 
-// A select whose change failed to save goes back to the value the page was rendered with.
-async function revertOnError(select, save) {
+// A checkbox in a .task row: toggle at once, undo when saving fails.
+async function toggleTask(el, save) {
+  const item = el.closest(".task");
+  item.classList.toggle("done", el.checked);
   try {
     await save();
   } catch (error) {
-    select.value = [...select.options].find((option) => option.defaultSelected)?.value ?? select.value;
+    el.checked = !el.checked;
+    item.classList.toggle("done", el.checked);
     throw error;
   }
 }
 
-async function saveAndConfirm(url, body) {
-  await api(url, body);
-  toast(document.body.dataset.saved);
+function noteBody(form) {
+  return {
+    text: form.elements.text.value,
+    skills: [...form.elements.skills.selectedOptions].map((option) => option.value),
+  };
 }
 
 document.addEventListener("change", async (event) => {
   const el = event.target;
   try {
-    if (el.matches("input[data-task]")) {
-      const item = el.closest(".task");
-      item.classList.toggle("done", el.checked);
-      try {
-        const data = await api("/api/task", { id: Number(el.dataset.task), done: el.checked });
+    if (el.matches("input[data-portfolio-item]")) {
+      await toggleTask(el, async () => {
+        const data = await api("/api/portfolio-item", { id: Number(el.dataset.portfolioItem), done: el.checked });
         applyProgress(data.progress);
-      } catch (error) {
-        el.checked = !el.checked;
-        item.classList.toggle("done", el.checked);
-        throw error;
-      }
-    } else if (el.matches("select[data-week-status]")) {
-      await revertOnError(el, () =>
-        api(`/api/week/${el.dataset.weekStatus}/status`, { status: el.value }),
-      );
-      location.reload();
+      });
     } else if (el.matches("input[data-skill-task]")) {
-      const item = el.closest(".task");
-      item.classList.toggle("done", el.checked);
-      try {
+      await toggleTask(el, async () => {
         const data = await api("/api/skill-task", { id: Number(el.dataset.skillTask), done: el.checked });
         applySkillState(data);
-      } catch (error) {
-        el.checked = !el.checked;
-        item.classList.toggle("done", el.checked);
-        throw error;
-      }
-    } else if (el.matches("input[data-setting]")) {
-      await saveAndConfirm("/api/setting", { key: el.dataset.setting, value: el.value });
+      });
     }
   } catch (error) {
     fail(error);
@@ -171,11 +157,26 @@ document.addEventListener("submit", async (event) => {
     } catch (error) {
       fail(error);
     }
-  } else if (form.matches(".review-form")) {
+  } else if (form.matches("[data-repo]")) {
     event.preventDefault();
-    const panel = form.closest("[data-review]");
     try {
-      await api(`/api/review/${panel.dataset.review}`, { text: form.elements.text.value });
+      await api(`/api/portfolio/${form.dataset.repo}/repo`, { url: form.elements.url.value });
+      location.reload();
+    } catch (error) {
+      fail(error);
+    }
+  } else if (form.matches("[data-note-create]")) {
+    event.preventDefault();
+    try {
+      await api("/api/journal", noteBody(form));
+      location.reload();
+    } catch (error) {
+      fail(error);
+    }
+  } else if (form.matches("[data-note-update]")) {
+    event.preventDefault();
+    try {
+      await api(`/api/journal/${form.dataset.noteUpdate}`, noteBody(form));
       location.reload();
     } catch (error) {
       fail(error);
@@ -186,12 +187,26 @@ document.addEventListener("submit", async (event) => {
 document.addEventListener("click", async (event) => {
   const el = event.target.closest("button");
   if (!el) return;
-  if (el.matches("[data-review-edit]") || el.matches("[data-review-cancel]")) {
-    const panel = el.closest("[data-review]");
-    const editing = el.matches("[data-review-edit]");
-    panel.querySelector(".review-view").hidden = editing;
-    panel.querySelector(".review-form").hidden = !editing;
-    if (editing) panel.querySelector("textarea").focus();
+  const note = el.closest("[data-note]");
+  if (!note) return;
+  if (el.matches("[data-note-edit]") || el.matches("[data-note-cancel]")) {
+    const editing = el.matches("[data-note-edit]");
+    note.querySelector(".note-view").hidden = editing;
+    note.querySelector("[data-note-update]").hidden = !editing;
+    if (editing) note.querySelector("textarea").focus();
+  } else if (el.matches("[data-note-delete]")) {
+    // First click arms the button, the second one deletes.
+    if (!el.dataset.armed) {
+      el.dataset.armed = "1";
+      el.textContent = el.dataset.confirm;
+      return;
+    }
+    try {
+      await api(`/api/journal/${note.dataset.note}`, undefined, "DELETE");
+      location.reload();
+    } catch (error) {
+      fail(error);
+    }
   }
 });
 

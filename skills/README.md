@@ -5,7 +5,7 @@ Every `*.md` file in this folder (except this README) is one group of skills:
 - `core.md` — the trunk: skills every direction builds on. It has no targets.
 - any other file — a direction (a specialisation of the AI engineer role). The file name is its slug, e.g. `applied-llm.md`.
 
-`uv run tracker import` loads the files into PostgreSQL; the app renders the tree only from the database. `uv run tracker check-skills` validates the files without a database.
+`uv run tracker import` loads the files into PostgreSQL; the app renders the tree only from the database. `uv run tracker check-skills` validates the files without a database. Portfolio projects live in `../portfolio.md` and may list the skills they use by slug.
 
 Content is bilingual: every text has a `uk:` line and an `en:` line. Technical terms and product names stay in English in both. A line without a `uk:`/`en:` prefix (allowed for list items and quiz options) is the same in both languages, e.g. `- [x] vLLM`. Inline Markdown (`code`, **bold**, links) is allowed in texts.
 

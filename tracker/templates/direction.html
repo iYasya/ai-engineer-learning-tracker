@@ -1,6 +1,6 @@
 {% extends 'base.html' %}
 {% import '_tree.html' as g with context %}
-{% block title %}{{ tr(direction.title) }} · {{ ov.title }}{% endblock %}
+{% block title %}{{ tr(direction.title) }} · {{ t('app.title') }}{% endblock %}
 {% block content %}
 <nav class="crumbs"><a href="/tree">← {{ t('tree.all') }}</a></nav>
 <h1>{{ tr(direction.title) }}</h1>

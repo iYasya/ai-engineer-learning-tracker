@@ -39,8 +39,8 @@ requires: llm-apis, testing
 
 ### Description
 
-uk: Як перетворити «відповідь має бути хорошою» на вимірювані критерії: error analysis реальних виходів, таксономія типів помилок, golden set з тегами сегментів і версією, вибір метрик (exact match, F1, перевірки кодом, людська розмітка). Статистика evals: розмір вибірки, confidence intervals, парне порівняння, узгодженість анотаторів і витік eval-даних у prompt.
-en: How to turn "the answer should be good" into measurable criteria: error analysis of real outputs, a taxonomy of failure modes, a golden set with segment tags and a version, and metric choice (exact match, F1, code-based checks, human labels). Eval statistics: sample size, confidence intervals, paired comparison, inter-annotator agreement and leakage of eval data into the prompt.
+uk: Як перетворити «відповідь має бути хорошою» на вимірювані критерії: error analysis реальних виходів, таксономія типів помилок, golden set з тегами сегментів і версією, вибір метрик (exact match, F1, перевірки кодом, людська розмітка). Статистика evals: розмір вибірки, confidence intervals, парне порівняння, узгодженість анотаторів і витік eval-даних у prompt. Для RAG — ground truth з очікуваною відповіддю, релевантними джерелами й негативними питаннями та окремі метрики для retrieval і генерації.
+en: How to turn "the answer should be good" into measurable criteria: error analysis of real outputs, a taxonomy of failure modes, a golden set with segment tags and a version, and metric choice (exact match, F1, code-based checks, human labels). Eval statistics: sample size, confidence intervals, paired comparison, inter-annotator agreement and leakage of eval data into the prompt. For RAG: ground truth with an expected answer, relevant sources and negative questions, and separate metrics for retrieval and generation.
 
 ### Sources
 
@@ -64,6 +64,8 @@ en: How to turn "the answer should be good" into measurable criteria: error anal
   en: Compute a 95% bootstrap confidence interval for accuracy and use a paired test on the same cases to check whether the difference between two prompt versions is significant.
 - uk: Дати двом людям незалежно розмітити 50 виходів, порахувати Cohen's kappa і уточнити інструкцію для розмітки там, де вони розійшлися.
   en: Have two people label 50 outputs independently, compute Cohen's kappa and refine the labelling guideline where they disagreed.
+- uk: Зібрати ground truth dataset для RAG: 100 питань з очікуваною відповіддю та `id` релевантних джерел, з них 15+ негативних питань, відповіді на які в документах немає.
+  en: Build a ground truth dataset for RAG: 100 questions with an expected answer and the `id`s of relevant sources, 15+ of them negative questions whose answer is not in the documents.
 
 ### Project
 
@@ -174,6 +176,23 @@ en: Why compute Cohen's kappa for agreement between two annotators instead of pl
 why.uk: Якщо 90% кейсів мають мітку «pass», два анотатори часто збігатимуться навіть навмання. Kappa враховує цей випадковий збіг і показує реальну узгодженість інструкції.
 why.en: If 90% of cases are labelled "pass", two annotators will often agree even at random. Kappa accounts for that chance agreement and shows how consistent the guideline really is.
 
+#### 7
+
+uk: Навіщо в eval set для RAG питання, відповіді на які в документах немає?
+en: Why does a RAG eval set include questions whose answer is not in the documents?
+
+- [ ] uk: Щоб перевірити, чи retriever повертає рівно k результатів
+  en: To check that the retriever returns exactly k results
+- [x] uk: Щоб виміряти, чи система чесно відмовляє, а не вигадує
+  en: To measure if the system refuses honestly instead of inventing
+- [ ] uk: Щоб збільшити розмір набору без додаткової розмітки
+  en: To grow the set without any extra labelling
+- [ ] uk: Щоб оцінити, наскільки швидко працює reranker на порожніх результатах
+  en: To estimate how fast the reranker runs on empty result sets
+
+why.uk: Без негативних питань метрики винагороджують систему, що завжди щось відповідає. Частка коректних відмов на таких питаннях прямо показує схильність до hallucinations, коли retrieval нічого не знайшов.
+why.en: Without negative questions the metrics reward a system that always answers something. The rate of correct refusals on such questions directly shows the tendency to hallucinate when retrieval found nothing.
+
 ### Quiz: advanced
 
 #### 1
@@ -244,6 +263,23 @@ en: Answers are non-deterministic, and the score on the same set moves by 2-3 po
 why.uk: Кілька семплів на кейс зменшують дисперсію оцінки й показують, наскільки стабільна поведінка. Temperature 0 не гарантує ідентичності, а видалення «нестабільних» кейсів прибирає саме найцікавіші випадки.
 why.en: Several samples per case reduce the variance of the estimate and show how stable the behaviour is. Temperature 0 does not guarantee identical output, and removing "unstable" cases removes exactly the most interesting ones.
 
+#### 5
+
+uk: RAG оцінюють лише за end-to-end correctness. Після одночасної зміни chunking і prompt вона впала на 8 пунктів. Чого бракує оцінці?
+en: A RAG system is evaluated only by end-to-end correctness. After changing chunking and the prompt together, it fell by 8 points. What is the evaluation missing?
+
+- [ ] uk: Більшого eval set, бо 8 пунктів — це завжди шум
+  en: A bigger eval set, because 8 points is always noise
+- [ ] uk: Метрик latency, бо якість відповіді залежить від швидкості
+  en: Latency metrics, because answer quality depends on response speed
+- [x] uk: Окремих метрик retrieval і генерації, щоб локалізувати причину
+  en: Separate retrieval and generation metrics to localise the cause
+- [ ] uk: Повторного запуску з іншою моделлю-генератором для порівняння
+  en: A rerun with a different generator model for comparison
+
+why.uk: End-to-end метрика каже, що стало гірше, але не де. Recall@k і context precision показують якість retrieval, а faithfulness і answer relevance — генерацію за даного контексту; до того ж змінювати дві речі одночасно — погана практика експерименту.
+why.en: An end-to-end metric says that things got worse, not where. Recall@k and context precision show retrieval quality, while faithfulness and answer relevance show generation given the context; besides, changing two things at once is poor experimental practice.
+
 ## Skill: llm-as-judge
 
 uk: LLM-as-a-judge
@@ -263,6 +299,7 @@ en: Grading outputs with another model: pointwise, pairwise and reference-based 
 - [Length-Controlled AlpacaEval (arXiv 2404.04475)](https://arxiv.org/abs/2404.04475)
 - [Hamel Husain: Using LLM-as-a-Judge](https://hamel.dev/blog/posts/llm-judge/)
 - [OpenAI: Graders](https://developers.openai.com/api/docs/guides/graders)
+- [Ragas: Faithfulness](https://docs.ragas.io/en/stable/concepts/metrics/available_metrics/faithfulness/)
 
 ### Tasks
 
@@ -278,6 +315,8 @@ en: Grading outputs with another model: pointwise, pairwise and reference-based 
   en: Build a reference-based judge that compares an answer with the golden-set reference, and compare its agreement with humans against a reference-free variant.
 - uk: Скоригувати сирий pass rate від judge на його помилки за виміряними TPR і TNR (`(p + TNR - 1) / (TPR + TNR - 1)`) і додати bootstrap confidence interval.
   en: Correct the raw judge pass rate for judge error using the measured TPR and TNR (`(p + TNR - 1) / (TPR + TNR - 1)`) and add a bootstrap confidence interval.
+- uk: Реалізувати faithfulness-judge для RAG: розбити відповідь на окремі твердження й перевірити, чи підтверджує контекст кожне з них; score — частка підтверджених тверджень. Звірити його з людською розміткою 30 відповідей.
+  en: Implement a faithfulness judge for RAG: split the answer into individual claims and check whether the context supports each one; the score is the share of supported claims. Compare it with human labels on 30 answers.
 
 ### Project
 
@@ -388,6 +427,23 @@ en: Why is a binary pass/fail per criterion usually recommended for a judge inst
 why.uk: Різницю між 6 і 7 важко визначити однаково як людям, так і моделям, тож такі оцінки шумні й дрейфують. Бінарний вердикт з чітким визначенням легко калібрувати та агрегувати в частку.
 why.en: The difference between 6 and 7 is hard to define consistently for people and models alike, so such scores are noisy and drift. A binary verdict with a clear definition is easy to calibrate and aggregate into a rate.
 
+#### 7
+
+uk: Як faithfulness-judge на кшталт метрики Ragas оцінює відповідь RAG?
+en: How does a faithfulness judge such as the Ragas metric grade a RAG answer?
+
+- [ ] uk: Порівнює embedding відповіді з embedding еталонної відповіді
+  en: Compares the answer's embedding with the reference answer's embedding
+- [x] uk: Ділить відповідь на твердження й перевіряє кожне за контекстом
+  en: Splits the answer into claims and checks each against the context
+- [ ] uk: Питає модель, наскільки вона впевнена у власній відповіді
+  en: Asks the model how confident it is in its own answer
+- [ ] uk: Рахує частку слів відповіді, які трапляються в питанні
+  en: Counts the share of answer words that appear in the question
+
+why.uk: Faithfulness — це частка тверджень відповіді, які можна вивести з переданого контексту. Схожість з еталоном міряє правильність, а не обґрунтованість, а самооцінка впевненості моделі погано калібрована.
+why.en: Faithfulness is the share of the answer's claims that can be inferred from the given context. Similarity to a reference measures correctness, not groundedness, and the model's self-reported confidence is poorly calibrated.
+
 ### Quiz: advanced
 
 #### 1
@@ -466,8 +522,8 @@ requires: eval-design, docker-ci
 
 ### Description
 
-uk: Evals як код: фреймворки (Inspect, promptfoo, OpenAI Evals API, власний runner на pytest), smoke-набір на PR і повний набір за розкладом, пороги та gates, кеш відповідей моделі, бюджет часу й вартості. Версіонування датасетів, prompts, моделей і суддів, збереження результатів кожного запуску з git sha, diff з baseline і відокремлення інфраструктурних помилок від провалених кейсів.
-en: Evals as code: frameworks (Inspect, promptfoo, the OpenAI Evals API, a custom pytest-based runner), a smoke set on PRs and a full set on a schedule, thresholds and gates, model response caching, time and cost budgets. Versioning of datasets, prompts, models and judges, storing every run's results with the git sha, diffs against a baseline, and separating infrastructure errors from failed cases.
+uk: Evals як код: фреймворки (Inspect, promptfoo, OpenAI Evals API, власний runner на pytest), smoke-набір на PR і повний набір за розкладом, пороги та gates, кеш відповідей моделі, бюджет часу й вартості. Версіонування датасетів, prompts, моделей і суддів, збереження результатів кожного запуску з git sha, diff з baseline і відокремлення інфраструктурних помилок від провалених кейсів. Для RAG — автоматичний прогін ground truth з Recall@k, context precision, faithfulness, answer relevance, вартістю й latency на запит, trace для кожного кейсу та порівняння двох версій пайплайна.
+en: Evals as code: frameworks (Inspect, promptfoo, the OpenAI Evals API, a custom pytest-based runner), a smoke set on PRs and a full set on a schedule, thresholds and gates, model response caching, time and cost budgets. Versioning of datasets, prompts, models and judges, storing every run's results with the git sha, diffs against a baseline, and separating infrastructure errors from failed cases. For RAG: an automated run over the ground truth with Recall@k, context precision, faithfulness, answer relevance, cost and latency per query, a trace for every case, and a comparison of two pipeline versions.
 
 ### Sources
 
@@ -477,6 +533,8 @@ en: Evals as code: frameworks (Inspect, promptfoo, the OpenAI Evals API, a custo
 - [OpenAI: Evals API](https://developers.openai.com/api/docs/guides/evals)
 - [EleutherAI lm-evaluation-harness](https://github.com/EleutherAI/lm-evaluation-harness)
 - [GitHub Actions: Workflow commands (job summaries)](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-commands)
+- [Ragas documentation](https://docs.ragas.io/en/stable/)
+- [Langfuse: Datasets](https://langfuse.com/docs/evaluation/dataset-runs/datasets)
 
 ### Tasks
 
@@ -492,11 +550,15 @@ en: Evals as code: frameworks (Inspect, promptfoo, the OpenAI Evals API, a custo
   en: Generate a diff report of the PR run against the `main` baseline, with metric deltas and intervals and a list of cases that went from pass to fail, and write it to `$GITHUB_STEP_SUMMARY`.
 - uk: Додати gate, що валить job при падінні метрики нижче абсолютного порогу або нижче baseline більше ніж на margin шуму, і продемонструвати його навмисно зламаним prompt.
   en: Add a gate that fails the job when a metric drops below an absolute floor or below the baseline by more than the noise margin, and demonstrate it with a deliberately broken prompt.
+- uk: Для RAG-пайплайна рахувати в одному прогоні Recall@5 за релевантними джерелами, context precision, faithfulness і answer relevance (Ragas або власні scorers), а також вартість і latency на запит.
+  en: For a RAG pipeline compute in one run Recall@5 against the relevant sources, context precision, faithfulness and answer relevance (Ragas or custom scorers), plus cost and latency per query.
+- uk: Зберігати trace кожного eval-кейсу (Langfuse або аналог) з id прогону, щоб з будь-якого проваленого кейсу відкривалися retrieval і генерація, і порівняти дві версії RAG (наприклад, dense проти hybrid) на одному dataset пліч-о-пліч.
+  en: Store a trace for every eval case (Langfuse or similar) with the run id, so any failed case opens its retrieval and generation, and compare two RAG versions (for example, dense versus hybrid) side by side on the same dataset.
 
 ### Project
 
-uk: Регресійний eval pipeline для LLM-фічі: (1) одна команда запускає набір локально і в CI з однаковими результатами завдяки кешу відповідей; (2) PR зі змінами prompts, конфігу моделі чи eval-даних запускають smoke-набір, а повний набір іде щоночі; (3) кожен запуск збережено з git sha і версіями датасету, prompt, моделі та судді, а PR отримує summary з дельтами проти `main` і списком кейсів, що зламалися; (4) у демо-PR навмисно погіршений prompt не проходить gate, а косметична зміна проходить.
-en: A regression eval pipeline for an LLM feature: (1) one command runs the suite locally and in CI with identical results thanks to the response cache; (2) PRs that change prompts, model config or eval data trigger the smoke set, and the full set runs nightly; (3) every run is stored with the git sha and dataset, prompt, model and judge versions, and the PR gets a summary with deltas against `main` and a list of cases that broke; (4) in a demo PR a deliberately degraded prompt fails the gate, while a cosmetic change passes.
+uk: RAG Evaluation Pipeline: (1) версійований dataset зі 100 питань з очікуваними відповідями, релевантними джерелами та негативними питаннями, відповіді на які в документах немає; (2) кожен прогін вимірює Retrieval Recall@5, context precision, faithfulness, answer relevance, частку коректних відмов, вартість запиту й latency, а результати зберігаються з git sha і версіями dataset, prompt, моделі та judge; (3) evaluation запускається автоматично в CI: smoke set на PR, що змінюють prompts, retrieval чи дані, і повний набір щоночі, з кешем відповідей моделі; (4) звіт порівнює дві версії RAG з дельтами метрик і списком кейсів, що зламалися, а gate валить PR, коли зміна retrieval strategy погіршує метрики понад поріг шуму; (5) trace кожного кейсу збережено, а error analysis провалених кейсів класифікує причини (retrieval, chunking, генерація, відмова).
+en: A RAG Evaluation Pipeline: (1) a versioned dataset of 100 questions with expected answers, relevant sources and negative questions whose answer is not in the documents; (2) every run measures Retrieval Recall@5, context precision, faithfulness, answer relevance, the rate of correct refusals, cost per query and latency, and results are stored with the git sha and the dataset, prompt, model and judge versions; (3) evaluation runs automatically in CI: a smoke set on PRs that change prompts, retrieval or data, and the full set nightly, with a model response cache; (4) a report compares two RAG versions with metric deltas and a list of cases that broke, and a gate fails the PR when a retrieval strategy change worsens the metrics beyond the noise margin; (5) the trace of every case is stored, and an error analysis of failed cases classifies the causes (retrieval, chunking, generation, refusal).
 
 ### Quiz: basic
 
@@ -598,6 +660,23 @@ en: An eval job on the same commit sometimes passes and sometimes fails. What is
 why.uk: Бал коливається між запусками, і якщо поріг лежить у межах цього шуму, gate стає flaky. Допомагають кеш, кілька семплів на кейс і поріг з урахуванням шуму.
 why.en: The score fluctuates between runs, and if the threshold sits within that noise the gate becomes flaky. A cache, several samples per case and a noise-aware threshold help.
 
+#### 7
+
+uk: Що вимірює context precision у RAG-оцінці?
+en: What does context precision measure in RAG evaluation?
+
+- [ ] uk: Чи всі потрібні для відповіді факти є в переданому контексті
+  en: Whether all facts needed for the answer are in the given context
+- [x] uk: Частку релевантних чанків у контексті з урахуванням їхніх позицій
+  en: The share of relevant chunks in the context, weighted by rank
+- [ ] uk: Чи твердження відповіді підтверджені переданим контекстом
+  en: Whether the answer's claims are backed by the given context
+- [ ] uk: Наскільки точно відповідь збігається з еталоном за словами
+  en: How closely the answer matches the reference word for word
+
+why.uk: Context precision показує, наскільки контекст вільний від шуму і чи релевантні чанки стоять угорі. Повноту потрібних фактів міряє context recall, а підтвердженість тверджень — faithfulness.
+why.en: Context precision shows how free of noise the context is and whether the relevant chunks are at the top. The completeness of needed facts is measured by context recall, and support for the claims by faithfulness.
+
 ### Quiz: advanced
 
 #### 1
@@ -676,8 +755,8 @@ requires: eval-design, sql-postgres
 
 ### Description
 
-uk: Вимірювання якості на живому трафіку: явний і неявний feedback користувачів (оцінки, редагування, regenerate, ескалації), семплінг production-трас для людського review і online judge, бізнесові та guardrail-метрики. A/B-тести для prompts і моделей (одиниця рандомізації, розмір вибірки, sample ratio mismatch, peeking, novelty effect) і повернення production-провалів в офлайн golden set.
-en: Measuring quality on live traffic: explicit and implicit user feedback (ratings, edits, regenerations, escalations), sampling production traces for human review and an online judge, business and guardrail metrics. A/B tests for prompts and models (randomisation unit, sample size, sample ratio mismatch, peeking, novelty effect) and feeding production failures back into the offline golden set.
+uk: Вимірювання якості на живому трафіку: явний і неявний feedback користувачів (оцінки, редагування, regenerate, ескалації), семплінг production-трас для людського review і online judge, бізнесові та guardrail-метрики. A/B-тести для prompts і моделей (одиниця рандомізації, розмір вибірки, sample ratio mismatch, peeking, novelty effect) і повернення production-провалів в офлайн golden set. Оцінка агентів у production за trajectories (вибір tools, зайві кроки, спроби недозволених дій) і human evaluation як еталон для автоматичних оцінок.
+en: Measuring quality on live traffic: explicit and implicit user feedback (ratings, edits, regenerations, escalations), sampling production traces for human review and an online judge, business and guardrail metrics. A/B tests for prompts and models (randomisation unit, sample size, sample ratio mismatch, peeking, novelty effect) and feeding production failures back into the offline golden set. Evaluating agents in production by trajectories (tool choice, redundant steps, attempts at unauthorised actions), and human evaluation as the reference for automated grading.
 
 ### Sources
 
@@ -702,6 +781,8 @@ en: Measuring quality on live traffic: explicit and implicit user feedback (rati
   en: Before launch, write up an A/B test of a prompt change: the primary metric, guardrail metrics (latency, cost, complaint rate), the randomisation unit, the sample size from a power analysis, and the duration.
 - uk: Реалізувати детерміноване призначення варіанта через хеш `user_id` і назви експерименту та перевірку sample ratio mismatch тестом chi-square на кількостях у групах.
   en: Implement deterministic variant assignment from a hash of `user_id` and the experiment name, and a sample ratio mismatch check with a chi-square test on the group counts.
+- uk: Оцінювати trajectories агента на вибірці production traces: правильність вибору tools, зайві кроки, повторні виклики й спроби дій без дозволу; порахувати частку проблемних runs для кожної версії агента.
+  en: Evaluate agent trajectories on a sample of production traces: correct tool choice, redundant steps, repeated calls and attempts at unauthorised actions; compute the share of problematic runs per agent version.
 
 ### Project
 
@@ -811,6 +892,23 @@ en: Why add random traces to the review queue, not only those with negative feed
 
 why.uk: Негативний feedback показує лише ті проблеми, які користувач помітив і про які повідомив. Випадкова вибірка дає незміщену оцінку якості й виявляє помилки, яких користувачі не помітили, наприклад вигадані факти.
 why.en: Negative feedback shows only problems the user noticed and reported. A random sample gives an unbiased quality estimate and reveals errors users did not notice, such as made-up facts.
+
+#### 7
+
+uk: Навіщо оцінювати trajectory агента, а не лише фінальну відповідь?
+en: Why evaluate an agent's trajectory and not only its final answer?
+
+- [ ] uk: Бо фінальну відповідь агента неможливо оцінити автоматично
+  en: Because an agent's final answer cannot be evaluated automatically
+- [x] uk: Правильна відповідь може приховувати зайві чи небезпечні кроки
+  en: A correct answer can hide redundant or unsafe steps
+- [ ] uk: Бо trajectory коротша за відповідь і дешевша для judge
+  en: Because the trajectory is shorter than the answer and cheaper to judge
+- [ ] uk: Бо користувачі оцінюють лише кількість кроків агента
+  en: Because users rate only the number of steps an agent took
+
+why.uk: Агент може дійти до правильного результату через десять зайвих викликів, повторний платіж чи спробу дії без підтвердження. Оцінка trajectory ловить такі проблеми вартості й безпеки, яких не видно у фінальному тексті.
+why.en: An agent can reach the right result through ten redundant calls, a duplicate payment or an attempt at an action without approval. Trajectory evaluation catches such cost and safety problems that are invisible in the final text.
 
 ### Quiz: advanced
 

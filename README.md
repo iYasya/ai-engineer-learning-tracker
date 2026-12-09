@@ -2,24 +2,8 @@
 
 Personal learning tracker for the transition from **Senior Ruby Backend Developer** to **Middle Applied AI / LLM Engineer**.
 
-- **Duration:** 16 weeks
-- **Load:** 40 hours per week (640 hours total)
 - **Goal:** prepare for Middle Applied AI / LLM Engineer interviews and build a portfolio of production-oriented AI projects.
-
-## Roadmap
-
-The full plan lives in [`ai_engineer_16_week_roadmap.md`](ai_engineer_16_week_roadmap.md) (written in Ukrainian). It contains the target tech stack, the hour budget, a week-by-week plan with topics, materials, practical tasks and completion criteria, checkpoints, a weekly review template and the final Definition of Done.
-
-| Stage | Weeks | Focus |
-| --- | --- | --- |
-| 1. Python for Backend Engineers | 1–2 | Python language, typing, asyncio, Python backend and architecture |
-| 2. ML & LLM Fundamentals | 3–4 | Machine learning, neural networks, transformers, embeddings |
-| 3. LLM Engineering | 5–6 | LLM APIs, prompt engineering, function calling, LLM integration |
-| 4. RAG Engineering | 7–9 | Basic and advanced RAG, RAG evaluation, production RAG |
-| 5. AI Agents & MCP | 10–12 | LangGraph agents, Model Context Protocol, multi-agent systems |
-| 6. Evaluation, Security & Reliability | 13 | Production AI quality, security audit, reliability |
-| 7. Infrastructure & Deployment | 14 | Production infrastructure, deploying AI applications |
-| 8. Portfolio & Interview Prep | 15–16 | Portfolio projects, interview preparation, system design |
+- **Pace:** not tied to weeks or hours. Progress is the evidence of work done: quizzes passed, tasks, projects and explanations.
 
 ## Skill tree
 
@@ -27,7 +11,7 @@ The full plan lives in [`ai_engineer_16_week_roadmap.md`](ai_engineer_16_week_ro
 
 | File | Direction | Own skills |
 | --- | --- | --- |
-| `core.md` | Core (trunk) | python, async-python, testing, backend-api, sql-postgres, docker-ci, ml-basics, llm-basics |
+| `core.md` | Core (trunk) | python, async-python, testing, backend-api, sql-postgres, docker-ci, ml-basics, llm-basics, ai-system-design |
 | `applied-llm.md` | Applied LLM / GenAI Engineer | llm-apis, prompt-engineering, structured-output, tool-calling, llm-reliability, llm-cost-latency |
 | `rag.md` | RAG Engineer | embeddings, vector-search, chunking-ingestion, retrieval-quality, rag-pipelines |
 | `agents.md` | AI Agents Engineer | agent-architecture, agent-memory, mcp, multi-agent |
@@ -56,9 +40,28 @@ A skill's level (0–4) comes only from evidence, strictly in order:
 
 Readiness for a direction is the share of its Middle and Senior target levels covered by current levels.
 
+## Portfolio
+
+[`portfolio.md`](portfolio.md) lists the portfolio projects, the requirements every project shares (README, architecture diagram, Docker Compose, tests, …) and the job search checklist (CV, GitHub profile, mock interviews, applications). A project is complete when every item of its checklist is done and its repository is linked. The format is described at the top of [`tracker/portfolio.py`](tracker/portfolio.py); `uv run tracker check-skills` validates it together with the skill tree.
+
+Ready for a Middle position means the Middle targets of the chosen direction are met and the portfolio projects are complete.
+
+## Rules of learning
+
+1. Practice matters more than the number of courses watched; a topic is not done after only watching a course.
+2. Every big block ends with a working result, kept in GitHub with code, experiments and a README.
+3. Use official documentation as the main source.
+4. Do not copy tutorial projects without understanding their architecture.
+5. Document the trade-offs of every AI decision.
+6. Measure quality, latency and cost instead of judging AI output by feel.
+7. Do not build a multi-agent architecture where a simple workflow is enough.
+8. Never keep secrets or API keys in Git.
+9. Write READMEs and technical documentation in English.
+10. Start watching Middle AI Engineer openings once there is something to show.
+
 ## Tracker app
 
-A small local web app (FastAPI, Jinja, SQLAlchemy 2.0 async, PostgreSQL) shows the plan, the skill tree, task progress and weekly reviews. Progress is measured by completed tasks and passed quizzes, not by hours spent; the planned hours stay as reference.
+A small local web app (FastAPI, Jinja, SQLAlchemy 2.0 async, PostgreSQL) shows the skill tree, the portfolio and a journal of the work done. Progress is measured by evidence (passed quizzes, completed tasks and projects), not by time spent.
 
 ### Setup
 
@@ -68,7 +71,7 @@ Requires PostgreSQL and [uv](https://docs.astral.sh/uv/).
 createdb ai_learning_tracker
 uv sync
 uv run tracker migrate   # apply Alembic migrations
-uv run tracker import    # load the plan and the skill tree from skills/
+uv run tracker import    # load the skill tree from skills/ and portfolio.md
 uv run tracker serve     # http://127.0.0.1:8000
 ```
 
@@ -81,24 +84,23 @@ Configuration:
 
 ### Where the data lives
 
-All data is in PostgreSQL. The roadmap and `skills/` Markdown are only the source of the content:
+All data is in PostgreSQL. The `skills/` Markdown and `portfolio.md` are only the source of the content:
 
-- **Plan content** (stages, weeks, sections, tasks, reference tables, directions, skills, targets, skill tasks, quiz questions) is loaded by `tracker import`.
-- **Progress** (task state, week status, skill task state, quiz attempts, skill projects and explanations, practical projects, current stage, weekly reviews) is written by the app.
+- **Content** (directions, skills, targets, skill tasks, quiz questions, portfolio projects and their checklists) is loaded by `tracker import`.
+- **Progress** (skill task state, quiz attempts, skill projects and explanations, portfolio checklist state and repository links, the activity log and journal notes) is written by the app.
 
-After pulling changes, run `uv run tracker migrate && uv run tracker import`: the import refreshes plan content such as the weekly review template.
+After pulling changes, run `uv run tracker migrate && uv run tracker import`.
 
-To change the plan, edit the Markdown and run `tracker import` again. The import is idempotent and keeps progress: a task keeps its state while a task with the same text exists in a section with the same title in the same week; week status and tracker values are only taken from the file on the first import. It refuses to drop a week that has a review, and it fails instead of silently skipping plan content it cannot place (anything in chapter 3 outside a week's `###` subsections). For the skill tree, a skill keeps its quiz results, project and explanation while its slug stays, and a skill task keeps its state while its Ukrainian text stays; a removed skill with progress is reported as a warning. Quiz question and skill task ids change on every import, so reload open pages afterwards.
+To change the content, edit the Markdown and run `tracker import` again. The import is idempotent and keeps progress: a skill keeps its quiz results, project and explanation while its slug stays, and a skill task keeps its state while its Ukrainian text stays; a portfolio project keeps its repository link while its slug stays, and a checklist item keeps its state while its Ukrainian text stays. A removed skill or project with progress is reported as a warning. Quiz question, skill task and checklist item ids change on every import, so reload open pages afterwards.
 
 ### Pages
 
-- **Dashboard**: weeks done, plan task progress, current week, practical projects, current stage, Definition of Done, readiness per direction.
+- **Dashboard**: levels, streak, this week's activity, portfolio progress, the next skills to take up (untouched skills whose prerequisites are at level 2 or higher), the next steps of skills in progress, readiness per direction and the latest activity.
 - **Skill tree**: readiness per direction and the graph of the trunk and directions; a direction page shows its skills as a graph; a skill page shows the path to level 4 with tasks, project, explanation and quizzes.
-- **Plan**: stages and weeks with status, checkpoint, task progress and planned hours.
-- **Week**: topics, materials, practical task and completion criteria as checkboxes, week status, planned hours and the weekly review.
-- **Reference**: the rest of the roadmap (stack, hour budget, checkpoints, rules, Definition of Done).
+- **Portfolio**: each project with its requirements, the common requirements and the repository link; the job search checklist.
+- **Journal**: statistics (streaks, activity heatmap, last 30 days, quiz results, most active directions), Markdown notes optionally tagged with skills, and the feed of everything done, written automatically.
 
-The interface is available in Ukrainian and English; the roadmap content stays in Ukrainian.
+The interface and the content are available in Ukrainian and English.
 
 ### Development
 
@@ -112,11 +114,11 @@ uv run ruff check . && uv run ruff format --check .
 
 Schema changes: edit `tracker/models.py`, then `uv run alembic revision --autogenerate -m "..."` and review the generated migration.
 
-## How to use the plan
+## How to use the tracker
 
-1. Before each week, review its goals and plan the 40 hours.
-2. Tick tasks only after the work is actually done.
-3. At the end of the week, go through the completion criteria, set the week status and fill in the weekly review.
-4. Move skills up the tree: take the quizzes, finish the tasks and projects, write the explanations.
-
-Statuses: `Not started`, `In progress`, `Blocked`, `Done`.
+1. Pick a skill from the dashboard's next skills, or the next step of a skill in progress.
+2. Read the description and sources, then pass the basic quiz.
+3. Tick tasks only after the work is actually done; build the project and link its code.
+4. Pass the advanced quiz and write the explanation of the architecture and trade-offs.
+5. Work on the portfolio projects in parallel, as the skills they need reach level 2–3.
+6. Write a journal note after a session: what you learned, what was hard, open questions.

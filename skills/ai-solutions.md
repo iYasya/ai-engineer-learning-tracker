@@ -29,6 +29,7 @@ en: Works with customers: uncovers the business problem, qualifies use cases and
 | ai-solution-architecture | 3 | 4 |
 | enterprise-integration | 3 | 4 |
 | ai-governance | 2 | 4 |
+| ai-system-design | 3 | 4 |
 
 ## Skill: requirements-scoping
 

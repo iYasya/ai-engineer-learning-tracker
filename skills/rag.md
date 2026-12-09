@@ -29,6 +29,7 @@ en: Builds systems that answer questions from a company's own data: document ing
 | chunking-ingestion | 3 | 4 |
 | retrieval-quality | 3 | 4 |
 | rag-pipelines | 3 | 4 |
+| ai-system-design | 2 | 4 |
 
 ## Skill: embeddings
 
@@ -38,8 +39,8 @@ requires: llm-basics
 
 ### Description
 
-uk: Як працюють bi-encoder embedding-моделі і як обрати модель: розмірність, ліміт довжини input, нормалізація та метрики подібності, asymmetric prompts для запитів і документів. Matryoshka-скорочення розмірності, quantization векторів, порівняння моделей на власних даних, а не лише за MTEB, і batch-обчислення embeddings з урахуванням вартості.
-en: How bi-encoder embedding models work and how to choose one: dimensionality, input length limit, normalisation and similarity metrics, asymmetric prompts for queries and documents. Matryoshka dimension shortening, vector quantization, comparing models on your own data rather than only on MTEB, and batch embedding with cost in mind.
+uk: Від word embeddings (один фіксований вектор на слово) до sentence embeddings: текст → токени → контекстні вектори токенів → pooling в один вектор, cosine similarity як міра близькості і semantic search як пошук за змістом, а не за збігом слів. Як працюють bi-encoder embedding-моделі і як обрати модель: розмірність, ліміт довжини input, нормалізація та метрики подібності, asymmetric prompts для запитів і документів. Matryoshka-скорочення розмірності, quantization векторів, порівняння моделей на власних даних, а не лише за MTEB, і batch-обчислення embeddings з урахуванням вартості.
+en: From word embeddings (one fixed vector per word) to sentence embeddings: text → tokens → contextual token vectors → pooling into one vector, cosine similarity as the closeness measure, and semantic search as search by meaning rather than by matching words. How bi-encoder embedding models work and how to choose one: dimensionality, input length limit, normalisation and similarity metrics, asymmetric prompts for queries and documents. Matryoshka dimension shortening, vector quantization, comparing models on your own data rather than only on MTEB, and batch embedding with cost in mind.
 
 ### Sources
 
@@ -64,11 +65,15 @@ en: How bi-encoder embedding models work and how to choose one: dimensionality, 
   en: Quantize float32 vectors to int8 and binary with `quantize_embeddings` from sentence-transformers and compare size and top-10 overlap with the original vectors.
 - uk: Зібрати з власного домену 50 пар «запит — релевантний документ», порівняти на них три embedding-моделі й задокументувати вибір з урахуванням якості, вартості та latency.
   en: Collect 50 query-relevant-document pairs from your own domain, compare three embedding models on them, and document the choice considering quality, cost and latency.
+- uk: Зберегти embeddings 500–1000 документів локально (`.npy` і файл з `id`), реалізувати cosine similarity вручну в NumPy і top-k пошук за текстовим запитом перебором; звірити scores з `util.cos_sim` із sentence-transformers.
+  en: Store the embeddings of 500-1000 documents locally (an `.npy` file plus a file of `id`s), implement cosine similarity by hand in NumPy and a brute-force top-k search by text query; check the scores against `util.cos_sim` from sentence-transformers.
+- uk: Порівняти keyword search (BM25, наприклад `rank_bm25`) і semantic search на тих самих документах і 20 запитах: виписати, які запити виграє кожен підхід (синоніми й перефразування проти точних кодів і назв).
+  en: Compare keyword search (BM25, for example `rank_bm25`) with semantic search on the same documents and 20 queries: list which queries each approach wins (synonyms and paraphrases versus exact codes and names).
 
 ### Project
 
-uk: HTTP-сервіс embeddings для інших команд: (1) batch endpoint ділить вхід на пакети під ліміти провайдера і робить retry з backoff на rate limit; (2) кеш за хешем `(text, model, dimensions)`: повторний запит не викликає провайдера, що перевірено тестом; (3) кожен вектор зберігається з назвою моделі та розмірністю, а спроба змішати вектори різних моделей в одному індексі відхиляється; (4) звіт порівнює щонайменше дві моделі на 50+ доменних парах за hit rate@5, latency і ціною за 1M токенів.
-en: An HTTP embedding service for other teams: (1) a batch endpoint splits input into batches that fit provider limits and retries with backoff on rate limits; (2) a cache keyed by the hash of `(text, model, dimensions)`: a repeated request does not call the provider, verified by a test; (3) every vector is stored with its model name and dimensionality, and an attempt to mix vectors of different models in one index is rejected; (4) a report compares at least two models on 50+ domain pairs by hit rate@5, latency and price per 1M tokens.
+uk: Semantic search над корпусом з 500–1000 документів як CLI або HTTP-сервіс: (1) embeddings рахуються пакетами з retry на rate limit і зберігаються локально разом з `id` документа, назвою моделі та розмірністю, а повторний запуск перераховує лише нові чи змінені документи (кеш за хешем `(text, model, dimensions)`, перевірено тестом); (2) cosine similarity і top-k пошук реалізовані вручну, а тест звіряє scores з еталонною реалізацією; (3) запит, закодований іншою моделлю, ніж індекс, відхиляється; (4) keyword search (BM25) працює через той самий інтерфейс, а звіт на 30+ розмічених запитах порівнює keyword і semantic search щонайменше з двома embedding-моделями за hit rate@5, MRR, latency і ціною та показує приклади, де виграє кожен підхід.
+en: Semantic search over a corpus of 500-1000 documents as a CLI or HTTP service: (1) embeddings are computed in batches with retries on rate limits and stored locally with the document `id`, model name and dimensionality, and a rerun recomputes only new or changed documents (a cache keyed by the hash of `(text, model, dimensions)`, verified by a test); (2) cosine similarity and top-k search are implemented by hand, and a test checks the scores against a reference implementation; (3) a query encoded with a different model than the index is rejected; (4) keyword search (BM25) works through the same interface, and a report on 30+ labelled queries compares keyword and semantic search with at least two embedding models by hit rate@5, MRR, latency and price, with examples where each approach wins.
 
 ### Quiz: basic
 
@@ -173,6 +178,40 @@ en: What does binary quantization of embeddings give you?
 
 why.uk: Кожен float32-вимір (32 біти) замінюється одним бітом знака. Точність падає, тому часто роблять швидкий пошук по бінарних векторах і rescoring кандидатів повними векторами.
 why.en: Each float32 dimension (32 bits) is replaced by one sign bit. Accuracy drops, so a common pattern is a fast search over binary vectors followed by rescoring the candidates with full vectors.
+
+#### 7
+
+uk: Чим sentence embeddings відрізняються від класичних word embeddings на кшталт word2vec?
+en: How do sentence embeddings differ from classic word embeddings such as word2vec?
+
+- [ ] uk: Word2vec дає вектор для тексту будь-якої довжини, а sentence-моделі — лише для одного речення
+  en: Word2vec embeds text of any length, while sentence models embed only one sentence
+- [x] uk: Один вектор на весь текст з урахуванням контексту, а не вектор на слово
+  en: One context-aware vector per text, not a fixed vector per word
+- [ ] uk: Sentence embeddings завжди мають меншу розмірність, тому вони швидші
+  en: Sentence embeddings always have fewer dimensions, so they are faster
+- [ ] uk: Вони рахуються без нейромережі, лише за частотами слів у корпусі
+  en: They are computed without a neural network, from word frequencies alone
+
+why.uk: Word2vec дає кожному слову один вектор незалежно від контексту, тож «ключ» від дверей і «ключ» API виглядають однаково. Transformer-модель будує контекстні вектори токенів і зводить їх в один вектор тексту, придатний для пошуку за змістом.
+why.en: Word2vec gives each word one vector regardless of context, so a river "bank" and a money "bank" look the same. A transformer model builds contextual token vectors and combines them into one vector for the text, suitable for search by meaning.
+
+#### 8
+
+uk: Як sentence-transformers модель отримує один вектор тексту з векторів окремих токенів?
+en: How does a sentence-transformers model get one text vector from the vectors of individual tokens?
+
+- [ ] uk: Обирає вектор найрідкіснішого токена як найінформативніший
+  en: It picks the rarest token's vector as the most informative one
+- [ ] uk: Зшиває вектори всіх токенів в один довгий вектор
+  en: It concatenates all token vectors into one long vector
+- [x] uk: Pooling: наприклад, середнє векторів токенів
+  en: Pooling, for example averaging the token vectors
+- [ ] uk: Кодує лише перше речення й відкидає решту тексту
+  en: It embeds only the first sentence and drops the rest
+
+why.uk: Модель видає контекстний вектор для кожного токена, а pooling-шар зводить їх в один вектор фіксованої розмірності — найчастіше середнім (mean pooling) або вектором спеціального токена. Тому розмірність не залежить від довжини тексту.
+why.en: The model outputs a contextual vector for every token, and a pooling layer combines them into one fixed-size vector, most often by averaging (mean pooling) or by taking a special token's vector. That is why the dimensionality does not depend on the text length.
 
 ### Quiz: advanced
 
@@ -454,6 +493,23 @@ en: How do you choose the `hnsw.ef_search` value for production?
 why.uk: Компроміс recall і latency залежить від даних, розмірності та фільтрів, тож його вимірюють на репрезентативних запитах. Схожість top-1 нічого не каже про пропущених сусідів.
 why.en: The recall-latency trade-off depends on the data, dimensionality and filters, so it is measured on representative queries. The top-1 similarity says nothing about missed neighbours.
 
+#### 5
+
+uk: Команда обирає vector DB за графіком QPS на ANN-Benchmarks. Чого бракує такому порівнянню?
+en: A team picks a vector DB from the QPS chart on ANN-Benchmarks. What does such a comparison miss?
+
+- [ ] uk: Нічого: QPS за фіксованого recall — достатній критерій вибору
+  en: Nothing: QPS at a fixed recall is a sufficient selection criterion
+- [x] uk: Ваших даних, фільтрів, оновлень і вартості експлуатації
+  en: Your data, filters, updates and operating cost
+- [ ] uk: Лише перевірки, що база підтримує cosine distance
+  en: Only a check that the database supports cosine distance
+- [ ] uk: Порівняння розмірності векторів, які зберігає кожна база
+  en: A comparison of the vector dimensions each database stores
+
+why.uk: Публічні benchmarks міряють ANN-пошук на статичних датасетах без metadata-фільтрів, конкурентних вставок і видалень. У production вирішують recall із вашими фільтрами, швидкість ingestion, бекапи, ізоляція tenants і те, чи команда вже вміє експлуатувати цю систему.
+why.en: Public benchmarks measure ANN search on static datasets without metadata filters, concurrent inserts or deletes. In production what decides is recall with your filters, ingestion speed, backups, tenant isolation and whether the team can already operate the system.
+
 ## Skill: chunking-ingestion
 
 uk: Chunking та ingestion-пайплайн
@@ -462,8 +518,8 @@ requires: embeddings
 
 ### Description
 
-uk: Розбиття документів на чанки: фіксований розмір у токенах з overlap, recursive і structure-aware splitting (заголовки, Markdown, код, таблиці), parent-child (small-to-big) retrieval і contextual enrichment чанків. Metadata для цитування й контролю доступу, а також інкрементальний ідемпотентний ingestion: content hashes, оновлення й видалення документів, переіндексація при зміні моделі.
-en: Splitting documents into chunks: fixed token size with overlap, recursive and structure-aware splitting (headings, Markdown, code, tables), parent-child (small-to-big) retrieval and contextual chunk enrichment. Metadata for citations and access control, plus incremental idempotent ingestion: content hashes, document updates and deletions, and re-indexing when the model changes.
+uk: Document loaders і витягування тексту з Markdown, HTML і PDF (колонтитули, багатоколонкова верстка, таблиці, скановані сторінки). Розбиття документів на чанки: фіксований розмір у токенах з overlap, recursive і structure-aware splitting (заголовки, Markdown, код, таблиці), parent-child (small-to-big) retrieval і contextual enrichment чанків. Metadata для цитування й контролю доступу, а також інкрементальний ідемпотентний ingestion: content hashes, оновлення й видалення документів, переіндексація при зміні моделі.
+en: Document loaders and text extraction from Markdown, HTML and PDF (headers and footers, multi-column layout, tables, scanned pages). Splitting documents into chunks: fixed token size with overlap, recursive and structure-aware splitting (headings, Markdown, code, tables), parent-child (small-to-big) retrieval and contextual chunk enrichment. Metadata for citations and access control, plus incremental idempotent ingestion: content hashes, document updates and deletions, and re-indexing when the model changes.
 
 ### Sources
 
@@ -475,6 +531,8 @@ en: Splitting documents into chunks: fixed token size with overlap, recursive an
 
 ### Tasks
 
+- uk: Завантажити 5 PDF і 5 Markdown-документів через document loader (наприклад, Docling, Unstructured або `pypdf`), зберегти номери сторінок і перевірити якість витягнутого тексту: колонтитули, переноси слів, багатоколонкову верстку, таблиці.
+  en: Load 5 PDF and 5 Markdown documents with a document loader (for example, Docling, Unstructured or `pypdf`), keep page numbers, and check the quality of the extracted text: headers and footers, hyphenation, multi-column layout, tables.
 - uk: Розбити один корпус на чанки по 256, 512 і 1024 токени з overlap 0 і 15% та порівняти hit rate@5 на 30 питаннях.
   en: Split one corpus into chunks of 256, 512 and 1024 tokens with 0 and 15% overlap and compare hit rate@5 on 30 questions.
 - uk: Написати structure-aware splitter для Markdown, що ріже за заголовками, не розриває code blocks і таблиці та зберігає шлях заголовків у metadata чанка.
@@ -667,6 +725,23 @@ en: The chunk "The rate rose by 3% from 1 April" is hard to find because it does
 why.uk: Чанк, вирваний з документа, втрачає сутність, про яку говорить. Заголовки чи контекст від LLM повертають її в текст, і тоді і embeddings, і keyword search знаходять чанк за назвою продукту.
 why.en: A chunk torn out of its document loses the entity it talks about. Headings or LLM-generated context put it back into the text, so both embeddings and keyword search find the chunk by product name.
 
+#### 5
+
+uk: Корпус містить короткі FAQ-записи і довгі договори, і все ріжеться одним splitter на 1000 токенів. Відповіді на FAQ-питання змішують сусідні записи. Що робити?
+en: The corpus has short FAQ entries and long contracts, and everything is cut by one 1000-token splitter. Answers to FAQ questions mix up neighbouring entries. What do you do?
+
+- [ ] uk: Зменшити розмір чанка до 200 токенів для всього корпусу
+  en: Shrink the chunk size to 200 tokens across the whole corpus
+- [ ] uk: Перейти на embedding-модель з набагато довшим вхідним вікном
+  en: Switch to an embedding model with a much longer input window
+- [x] uk: Chunking за типом документа: FAQ-запис цілим, договір за розділами
+  en: Chunk per document type: whole FAQ entries, contracts by section
+- [ ] uk: Додати overlap 50%, щоб записи ніколи не розривалися посередині
+  en: Add 50% overlap so that entries are never torn in the middle
+
+why.uk: Один розмір не підходить різним структурам: 1000 токенів FAQ — це кілька записів в одному векторі, а договір потребує меж за розділами. Splitter за типом документа зберігає природні одиниці змісту, а eval з тегами за типом документа показує ефект на кожному сегменті.
+why.en: One size does not fit different structures: 1000 tokens of FAQ are several entries in one vector, while a contract needs section boundaries. A splitter per document type keeps the natural units of meaning, and an eval tagged by document type shows the effect on each segment.
+
 ## Skill: retrieval-quality
 
 uk: Якість retrieval
@@ -675,8 +750,8 @@ requires: vector-search, chunking-ingestion
 
 ### Description
 
-uk: Hybrid search (full-text або BM25 разом із dense) та обʼєднання результатів через Reciprocal Rank Fusion, reranking cross-encoder моделями або rerank API, query rewriting, multi-query і HyDE. Офлайн-метрики retrieval (recall@k, MRR, nDCG) на розміченому наборі запитів і error analysis промахів.
-en: Hybrid search (full-text or BM25 together with dense) and merging results with Reciprocal Rank Fusion, reranking with cross-encoder models or rerank APIs, query rewriting, multi-query and HyDE. Offline retrieval metrics (recall@k, MRR, nDCG) on a labelled query set, and error analysis of misses.
+uk: Hybrid search (full-text або BM25 разом із dense) та обʼєднання результатів через Reciprocal Rank Fusion, reranking cross-encoder моделями або rerank API, query rewriting, multi-query і HyDE. Query expansion і decomposition складених питань, context compression перед генерацією, metadata-фільтри (категорія, tenant) усередині retrieval-запиту для multi-tenant систем. Офлайн-метрики retrieval (recall@k, MRR, nDCG) на розміченому наборі запитів і error analysis промахів.
+en: Hybrid search (full-text or BM25 together with dense) and merging results with Reciprocal Rank Fusion, reranking with cross-encoder models or rerank APIs, query rewriting, multi-query and HyDE. Query expansion and decomposition of compound questions, context compression before generation, and metadata filters (category, tenant) inside the retrieval query for multi-tenant systems. Offline retrieval metrics (recall@k, MRR, nDCG) on a labelled query set, and error analysis of misses.
 
 ### Sources
 
@@ -686,6 +761,7 @@ en: Hybrid search (full-text or BM25 together with dense) and merging results wi
 - [Sentence Transformers: Retrieve and re-rank](https://sbert.net/examples/cross_encoder/applications/README.html)
 - [Cohere: Rerank overview](https://docs.cohere.com/docs/rerank-overview)
 - [HyDE: Precise zero-shot dense retrieval without relevance labels (arXiv)](https://arxiv.org/abs/2212.10496)
+- [Pinecone: Hybrid search](https://www.pinecone.io/learn/hybrid-search-intro/)
 
 ### Tasks
 
@@ -699,13 +775,17 @@ en: Hybrid search (full-text or BM25 together with dense) and merging results wi
   en: Rerank the top 50 candidates with a cross-encoder model (for example, `cross-encoder/ms-marco-MiniLM-L6-v2`) or a rerank API, and measure the nDCG@10 gain and the added latency.
 - uk: Реалізувати query rewriting через LLM: follow-up питання переписується в самодостатній запит, а multi-query генерує 3 варіанти; порівняти recall на розмовних запитах.
   en: Implement LLM query rewriting: a follow-up question is rewritten into a standalone query, and multi-query generates 3 variants; compare recall on conversational queries.
+- uk: Реалізувати query decomposition: LLM розбиває складене питання на 2–4 підзапити, retrieval виконується для кожного, результати обʼєднуються через RRF; порівняти recall з одним запитом на 15 багатоскладових питаннях.
+  en: Implement query decomposition: an LLM splits a compound question into 2-4 sub-queries, retrieval runs for each, and the results are merged with RRF; compare recall with a single query on 15 multi-part questions.
+- uk: Додати фільтри за категорією документа і `tenant_id` в обидві гілки hybrid search (dense і full-text) та написати тест, що запит одного tenant ніколи не повертає чанків іншого.
+  en: Add document-category and `tenant_id` filters to both branches of hybrid search (dense and full-text), and write a test that one tenant's query never returns another tenant's chunks.
 - uk: Розібрати 20 промахів retrieval, класифікувати причини (немає в корпусі, поганий chunking, лексичний розрив, хибний фільтр) і виправити найчастішу.
   en: Analyse 20 retrieval misses, classify the causes (not in corpus, poor chunking, vocabulary gap, wrong filter), and fix the most frequent one.
 
 ### Project
 
-uk: Retrieval-сервіс з benchmark: (1) розмічений набір щонайменше зі 100 запитів з qrels зберігається у репозиторії з версіями; (2) пайплайн hybrid search + RRF + reranker налаштовується конфігом, а debug-режим endpoint повертає scores кожного етапу; (3) звіт-таблиця з recall@20, MRR, nDCG@10 і p95 latency для dense, full-text, hybrid і hybrid + rerank; (4) перевірка в CI падає, якщо nDCG@10 знизився відносно baseline більше, ніж на заданий поріг.
-en: A retrieval service with a benchmark: (1) a labelled set of at least 100 queries with qrels is versioned in the repository; (2) the hybrid search + RRF + reranker pipeline is configurable, and the endpoint's debug mode returns the scores of every stage; (3) a report table with recall@20, MRR, nDCG@10 and p95 latency for dense, full-text, hybrid and hybrid + rerank; (4) a CI check fails if nDCG@10 drops below the baseline by more than a set threshold.
+uk: Advanced RAG retrieval із задокументованим експериментом: (1) baseline semantic search, keyword search (full-text або BM25), hybrid через RRF і hybrid + reranker доступні через один інтерфейс і перемикаються конфігом, а debug-режим повертає scores кожного етапу; (2) фільтри за категорією документа і tenant застосовуються в самому retrieval-запиті, і integration test доводить, що дані різних tenants не перетинаються; (3) query rewriting (самодостатній запит і multi-query) вмикається й оцінюється окремо; (4) розмічений набір щонайменше зі 100 запитів з qrels зберігається у репозиторії з версіями, а звіт порівнює всі стратегії за Recall@5, MRR@10, nDCG@10 і p95 latency та робить висновки; (5) перевірка в CI падає, якщо nDCG@10 знизився відносно baseline більше, ніж на заданий поріг.
+en: Advanced RAG retrieval with a documented experiment: (1) baseline semantic search, keyword search (full-text or BM25), hybrid with RRF, and hybrid + reranker sit behind one interface and are switched by config, and a debug mode returns the scores of every stage; (2) document-category and tenant filters are applied inside the retrieval query itself, and an integration test proves that different tenants' data never overlap; (3) query rewriting (standalone query and multi-query) is switched on and evaluated separately; (4) a labelled set of at least 100 queries with qrels is versioned in the repository, and a report compares all strategies by Recall@5, MRR@10, nDCG@10 and p95 latency and draws conclusions; (5) a CI check fails if nDCG@10 drops below the baseline by more than a set threshold.
 
 ### Quiz: basic
 
@@ -807,6 +887,40 @@ en: Two retrievers have the same recall@10, but the first usually puts the relev
 why.uk: MRR усереднює 1/rank першого релевантного результату, тож позиція 1 дає 1, а позиція 9 — близько 0,11. Hit rate, recall і precision у межах top-10 тут однакові.
 why.en: MRR averages 1/rank of the first relevant result, so position 1 scores 1 and position 9 about 0.11. Hit rate, recall and precision within the top 10 are the same here.
 
+#### 7
+
+uk: Користувач питає: «Чим тариф Pro відрізняється від Team за ціною і лімітами API?» Що робить query decomposition?
+en: A user asks: "How does the Pro plan differ from Team in price and API limits?" What does query decomposition do?
+
+- [ ] uk: Перекладає питання англійською перед пошуком у всьому корпусі
+  en: Translates the question into English before searching the whole corpus
+- [ ] uk: Додає до запиту синоніми слів «ціна» й «ліміт» зі словника
+  en: Adds dictionary synonyms of "price" and "limit" to the query
+- [x] uk: Ділить його на підзапити, шукає за кожним і обʼєднує результати
+  en: Splits it into sub-queries, searches each and merges the results
+- [ ] uk: Стискає знайдені чанки, щоб вони вмістилися в контекст
+  en: Compresses the retrieved chunks so they fit into the context
+
+why.uk: Складене питання поєднує кілька тем, і один вектор лягає «між» ними. Окремі підзапити («ціна Pro», «ліміти API Team» тощо) знаходять кожен свій чанк, а обʼєднання дає повний контекст. Синоніми — це query expansion, а стиснення — context compression.
+why.en: A compound question mixes several topics, and a single vector lands "between" them. Separate sub-queries ("Pro price", "Team API limits" and so on) each find their own chunk, and merging gives the full context. Synonyms are query expansion, and compression is context compression.
+
+#### 8
+
+uk: Навіщо context compression після retrieval?
+en: Why apply context compression after retrieval?
+
+- [x] uk: Лишити лише релевантне питанню й зекономити токени
+  en: Keep only what is relevant to the question and save tokens
+- [ ] uk: Зменшити розмір векторів у індексі без втрати recall
+  en: Shrink the vectors in the index without losing any recall
+- [ ] uk: Стиснути документи перед збереженням у PostgreSQL
+  en: Compress the documents before storing them in PostgreSQL
+- [ ] uk: Пришвидшити обчислення embeddings для довгих запитів
+  en: Speed up computing embeddings for long queries
+
+why.uk: Чанк часто містить кілька абзаців, з яких питанню відповідає один. Context compression (екстрактивний відбір речень чи LLM-фільтр) зменшує токени й шум у prompt, але сам може викинути потрібне, тому його ефект перевіряють на eval set.
+why.en: A chunk often holds several paragraphs, only one of which answers the question. Context compression (extractive sentence selection or an LLM filter) cuts tokens and noise in the prompt, but it can drop something needed itself, so its effect is checked on an eval set.
+
 ### Quiz: advanced
 
 #### 1
@@ -885,8 +999,8 @@ requires: retrieval-quality, llm-apis
 
 ### Description
 
-uk: Збирання контексту (дедуплікація, порядок, token budget), grounded generation з відповіддю лише за джерелами та чесною відмовою, citations через Anthropic Citations API чи анотації OpenAI file search. Оцінка faithfulness і answer relevance, контроль доступу, свіжість даних, latency й вартість у production, а також коли варто давати моделі retrieval як tool (agentic RAG) замість фіксованого пайплайна.
-en: Assembling context (deduplication, ordering, token budget), grounded generation that answers only from sources and refuses honestly, citations via the Anthropic Citations API or OpenAI file search annotations. Evaluating faithfulness and answer relevance, access control, data freshness, latency and cost in production, and when to give the model retrieval as a tool (agentic RAG) instead of a fixed pipeline.
+uk: Архітектура RAG: офлайн-індексація (завантаження, chunking, embeddings, збереження) та онлайн-шлях запиту (retrieval, збирання контексту, генерація). Збирання контексту (дедуплікація, порядок, token budget), grounded generation з відповіддю лише за джерелами та чесною відмовою, citations через Anthropic Citations API чи анотації OpenAI file search. Оцінка faithfulness і answer relevance, hallucination detection, tracing кожного етапу, контроль доступу, свіжість даних, latency й вартість у production, а також коли варто давати моделі retrieval як tool (agentic RAG) замість фіксованого пайплайна.
+en: RAG architecture: offline indexing (loading, chunking, embedding, storage) and the online query path (retrieval, context assembly, generation). Assembling context (deduplication, ordering, token budget), grounded generation that answers only from sources and refuses honestly, citations via the Anthropic Citations API or OpenAI file search annotations. Evaluating faithfulness and answer relevance, hallucination detection, tracing of every stage, access control, data freshness, latency and cost in production, and when to give the model retrieval as a tool (agentic RAG) instead of a fixed pipeline.
 
 ### Sources
 
@@ -896,11 +1010,15 @@ en: Assembling context (deduplication, ordering, token budget), grounded generat
 - [OpenAI: File search](https://developers.openai.com/api/docs/guides/tools-file-search)
 - [Ragas documentation](https://docs.ragas.io/en/stable/)
 - [Retrieval-Augmented Generation for LLMs: A survey (arXiv)](https://arxiv.org/abs/2312.10997)
+- [Microsoft: RAG solution design and evaluation guide](https://learn.microsoft.com/en-us/azure/architecture/ai-ml/guide/rag/rag-solution-design-and-evaluation-guide)
+- [LangChain: Retrieval](https://docs.langchain.com/oss/python/langchain/retrieval)
 
 ### Tasks
 
-- uk: Зібрати мінімальний RAG: top-k чанків з вашого індексу, prompt з чанками в тегах `<document>` з атрибутом `id` і відповідь LLM з посиланнями на `id` джерел.
-  en: Build a minimal RAG: top-k chunks from your index, a prompt with chunks in `<document>` tags with an `id` attribute, and an LLM answer that references the source `id`s.
+- uk: Зібрати Basic RAG наскрізно: Markdown і PDF → витягування тексту → чанки → embeddings у PostgreSQL + pgvector (1000+ чанків з metadata джерела) → semantic retrieval top-k → prompt з чанками в тегах `<document>` з атрибутом `id` → відповідь LLM з посиланнями на `id` джерел.
+  en: Build a Basic RAG end to end: Markdown and PDF → text extraction → chunks → embeddings in PostgreSQL + pgvector (1000+ chunks with source metadata) → semantic top-k retrieval → a prompt with chunks in `<document>` tags with an `id` attribute → an LLM answer that references the source `id`s.
+- uk: Перевіряти citations у коді: кожен `id` у відповіді має бути серед чанків, переданих у prompt, а відповідь з вигаданим джерелом відхиляється або перегенеровується; показати це на 20 питаннях.
+  en: Validate citations in code: every `id` in the answer must be among the chunks passed in the prompt, and an answer with an invented source is rejected or regenerated; show it on 20 questions.
 - uk: Обмежити контекст token budget: прибрати майже однакові чанки, обрізати список за бюджетом і логувати, які саме чанки потрапили в prompt.
   en: Limit the context with a token budget: drop near-duplicate chunks, cut the list to the budget, and log exactly which chunks went into the prompt.
 - uk: Увімкнути Anthropic Citations API (документи з `"citations": {"enabled": true}`) і показати в CLI чи UI процитовані фрагменти з посиланням на джерело.
@@ -911,11 +1029,13 @@ en: Assembling context (deduplication, ordering, token budget), grounded generat
   en: Compute faithfulness and answer relevancy with Ragas or your own LLM judge on 30 questions and analyse the 5 worst answers.
 - uk: Дати моделі retrieval як tool `search_docs` і порівняти з фіксованим пайплайном за якістю, кількістю викликів і latency на багатокрокових питаннях.
   en: Give the model retrieval as a `search_docs` tool and compare it with the fixed pipeline by quality, number of calls and latency on multi-step questions.
+- uk: Додати tracing кожного запиту (Langfuse або OpenTelemetry): окремі spans для rewriting, retrieval, rerank і генерації з latency, токенами та вартістю.
+  en: Add tracing to every request (Langfuse or OpenTelemetry): separate spans for rewriting, retrieval, rerank and generation with latency, tokens and cost.
 
 ### Project
 
-uk: Q&A-асистент над реальним корпусом (документація open-source проєкту або внутрішня wiki) як FastAPI-сервіс: (1) кожна відповідь містить citations з посиланнями на фрагменти джерел, і на eval set перевіряється, що цитати справді підтримують твердження; (2) фільтр прав користувача застосовується в retrieval, і тест доводить, що чанки із забороненого документа не потрапляють у контекст; (3) eval set з 50+ питань, з них 10+ без відповіді в корпусі, а звіт містить correctness, faithfulness і частку коректних відмов; (4) trace кожного запиту логує latency retrieval, rerank і LLM, токени та вартість, а p95 latency end-to-end виміряна.
-en: A Q&A assistant over a real corpus (an open-source project's docs or an internal wiki) as a FastAPI service: (1) every answer has citations linking to source passages, and the eval set checks that the citations actually support the claims; (2) the user's permission filter is applied in retrieval, and a test proves that chunks from a forbidden document never reach the context; (3) an eval set of 50+ questions, 10+ of them with no answer in the corpus, and a report with correctness, faithfulness and the rate of correct refusals; (4) a trace of every request logs retrieval, rerank and LLM latency, tokens and cost, and end-to-end p95 latency is measured.
+uk: Basic RAG як FastAPI-сервіс над реальним корпусом (документація open-source проєкту або внутрішня wiki): (1) ingestion Markdown і PDF з витягуванням тексту, chunking і embeddings у PostgreSQL + pgvector, щонайменше 1000 чанків з metadata (документ, сторінка чи розділ, посилання); (2) змінений документ переіндексується без повної перебудови, а видалений зникає з індексу; (3) кожна відповідь містить citations на фрагменти джерел, система не вигадує джерел (кожне посилання перевіряється серед переданих чанків), а без релевантного контексту чесно відмовляє; (4) фільтр прав користувача застосовується в retrieval, і тест доводить, що чанки із забороненого документа не потрапляють у контекст; (5) eval set з 50+ питань, з них 10+ без відповіді в корпусі, звіт містить correctness, faithfulness і частку коректних відмов, а trace кожного запиту логує latency етапів, токени й вартість.
+en: Basic RAG as a FastAPI service over a real corpus (an open-source project's docs or an internal wiki): (1) ingestion of Markdown and PDF with text extraction, chunking and embeddings into PostgreSQL + pgvector, at least 1000 chunks with metadata (document, page or section, link); (2) a changed document is re-indexed without a full rebuild, and a deleted one disappears from the index; (3) every answer has citations to source passages, the system never invents sources (every reference is checked against the chunks passed in), and it refuses honestly when there is no relevant context; (4) the user's permission filter is applied in retrieval, and a test proves that chunks from a forbidden document never reach the context; (5) an eval set of 50+ questions, 10+ of them with no answer in the corpus, with a report on correctness, faithfulness and the rate of correct refusals, and a trace of every request logs stage latency, tokens and cost.
 
 ### Quiz: basic
 
@@ -1090,3 +1210,20 @@ en: The model cites source [3], but the fact is not in document 3. How do you ta
 
 why.uk: Citations API повертає точні процитовані фрагменти з документів, а для власного формату можна перевіряти, що процитований текст справді є в джерелі. Faithfulness в eval показує, чи проблема зменшилася; прохання в prompt і `temperature` цього не гарантують.
 why.en: The Citations API returns the exact cited passages from the documents, and for a custom format you can check that the cited text really exists in the source. Faithfulness in evals shows whether the problem shrank; prompt requests and `temperature` guarantee nothing.
+
+#### 5
+
+uk: RAG дав неправильну відповідь. Як визначити, чи винен retrieval, чи генерація?
+en: RAG gave a wrong answer. How do you tell whether retrieval or generation is at fault?
+
+- [ ] uk: Перезапустити запит з `temperature` 0 і подивитися, чи зміниться відповідь
+  en: Rerun the request at `temperature` 0 and see whether the answer changes
+- [x] uk: Перевірити, чи є відповідь у контексті: нема — retrieval, є — генерація
+  en: Check if the context holds the answer: no is retrieval, yes is generation
+- [ ] uk: Порівняти довжину відповіді з еталонною відповіддю в eval set
+  en: Compare the answer's length with the reference answer in the eval set
+- [ ] uk: Замінити LLM на більшу модель: якщо помилка лишилася, винен retrieval
+  en: Swap in a larger LLM: if the error stays, retrieval is to blame
+
+why.uk: Якщо потрібного факту немає серед переданих чанків (низький context recall), модель не могла відповісти правильно — це проблема retrieval чи chunking. Якщо факт є, а відповідь йому суперечить (низька faithfulness), винні prompt, збирання контексту чи модель. Тому RAG оцінюють окремими метриками для кожного етапу.
+why.en: If the needed fact is not among the chunks passed in (low context recall), the model could not answer correctly: a retrieval or chunking problem. If the fact is there and the answer contradicts it (low faithfulness), the prompt, context assembly or the model is at fault. That is why RAG is evaluated with separate metrics per stage.

@@ -176,6 +176,23 @@ en: Why does an attacker fill a "poisoned" internal wiki page with typical wordi
 why.uk: Indirect injection у RAG спрацьовує лише тоді, коли документ потрапляє в контекст. Тому атакувальник оптимізує його під retrieval, і будь-хто з правом редагувати проіндексоване джерело стає потенційним автором інструкцій.
 why.en: Indirect injection in RAG only works when the document reaches the context. So the attacker optimises it for retrieval, and anyone who can edit an indexed source becomes a potential author of instructions.
 
+#### 7
+
+uk: Чим indirect prompt injection відрізняється від direct?
+en: How does indirect prompt injection differ from direct?
+
+- [ ] uk: Indirect працює лише проти моделей без system prompt
+  en: Indirect works only against models without a system prompt
+- [x] uk: Інструкції приходять у даних, які читає модель, а не від користувача
+  en: The instructions arrive in data the model reads, not from the user
+- [ ] uk: Indirect потребує доступу до ваг моделі, а direct — ні
+  en: Indirect requires access to the model weights, direct does not
+- [ ] uk: Indirect виконується повільніше, бо проходить через кілька запитів
+  en: Indirect runs slower, because it passes through several requests
+
+why.uk: При direct injection атакує сам користувач у своєму повідомленні. При indirect інструкції сховані в документі, вебсторінці, листі чи результаті tool, тож атакувати може третя сторона, а жертвою стає легітимний користувач.
+why.en: In direct injection the user attacks in their own message. In indirect injection the instructions are hidden in a document, web page, email or tool result, so a third party can attack and a legitimate user becomes the victim.
+
 ### Quiz: advanced
 
 #### 1
@@ -254,8 +271,8 @@ requires: structured-output, prompt-injection
 
 ### Description
 
-uk: Перевірки до і після моделі: input і output rails, moderation API, класифікатори Llama Guard і Prompt Guard, фреймворки NeMo Guardrails і Guardrails AI. Пороги по категоріях, precision і false positive rate, latency (паралельний запуск, каскад від дешевого класифікатора до LLM), перевірки під час streaming, fail-open чи fail-closed. Безпечна обробка output: санітизація перед рендерингом, валідація перед SQL, shell чи HTTP.
-en: Checks before and after the model: input and output rails, moderation APIs, the Llama Guard and Prompt Guard classifiers, and the NeMo Guardrails and Guardrails AI frameworks. Per-category thresholds, precision and false positive rate, latency (parallel execution, a cascade from a cheap classifier to an LLM), checks during streaming, fail-open versus fail-closed. Safe output handling: sanitising before rendering, validating before SQL, shell or HTTP.
+uk: Перевірки до і після моделі: input і output rails, moderation API, класифікатори Llama Guard і Prompt Guard, фреймворки NeMo Guardrails і Guardrails AI. Пороги по категоріях, precision і false positive rate, latency (паралельний запуск, каскад від дешевого класифікатора до LLM), перевірки під час streaming, fail-open чи fail-closed. Безпечна обробка output: санітизація перед рендерингом, валідація перед SQL, shell чи HTTP. Межі повноважень tools проти excessive agency: серверна авторизація кожного виклику з ідентичністю користувача й tenant із сесії, мінімальні права, ліміти кроків і витрат; секрети тримаються поза prompts і результатами tools та не потрапляють у відповіді.
+en: Checks before and after the model: input and output rails, moderation APIs, the Llama Guard and Prompt Guard classifiers, and the NeMo Guardrails and Guardrails AI frameworks. Per-category thresholds, precision and false positive rate, latency (parallel execution, a cascade from a cheap classifier to an LLM), checks during streaming, fail-open versus fail-closed. Safe output handling: sanitising before rendering, validating before SQL, shell or HTTP. Tool permission boundaries against excessive agency: server-side authorization of every call with the user identity and tenant taken from the session, least privilege, step and spend limits; secrets are kept out of prompts and tool results and never reach responses.
 
 ### Sources
 
@@ -265,6 +282,7 @@ en: Checks before and after the model: input and output rails, moderation APIs, 
 - [NVIDIA: NeMo Guardrails overview](https://docs.nvidia.com/nemo/guardrails/about-nemo-guardrails-library/overview)
 - [Guardrails AI](https://github.com/guardrails-ai/guardrails)
 - [OWASP: LLM05 Improper Output Handling](https://genai.owasp.org/llmrisk/llm052025-improper-output-handling/)
+- [OWASP: LLM06 Excessive Agency](https://genai.owasp.org/llmrisk/llm062025-excessive-agency/)
 
 ### Tasks
 
@@ -280,6 +298,10 @@ en: Checks before and after the model: input and output rails, moderation APIs, 
   en: Render model output safely in a web UI: markdown without raw HTML, sanitisation, an allowlist for links and images. Write tests where the model returns an XSS payload and a `javascript:` link.
 - uk: Налаштувати NeMo Guardrails (`config.yml` з self check input і output та topical rail на Colang) для бота підтримки й перевірити на 20 запитах поза темою і 20 звичайних, скільки з них заблоковано помилково.
   en: Configure NeMo Guardrails (`config.yml` with self check input and output and a topical rail in Colang) for a support bot, and check on 20 off-topic and 20 ordinary requests how many are blocked by mistake.
+- uk: Додати серверну авторизацію у виконавець tools: `user_id` і `tenant_id` беруться із сесії, а не з аргументів моделі, і кожен виклик перевіряє права; тест: виклик з `customer_id` іншого tenant відхиляється, навіть коли модель його «попросила».
+  en: Add server-side authorization to the tool executor: `user_id` and `tenant_id` come from the session, not from model arguments, and every call checks permissions; test: a call with another tenant's `customer_id` is rejected even when the model "asked" for it.
+- uk: Прибрати секрети з контексту моделі: API-ключі лише в коді tools і secret manager, а output rail шукає у відповідях шаблони ключів і токенів та блокує їх; перевірити тестом з ключем, підкинутим у результат tool.
+  en: Keep secrets out of the model context: API keys live only in tool code and a secret manager, and an output rail scans responses for key and token patterns and blocks them; test it with a key planted in a tool result.
 
 ### Project
 
@@ -390,6 +412,23 @@ en: An agent returns its action through Structured Outputs with a schema where `
 why.uk: Схема обмежує форму відповіді й прибирає цілий клас помилок парсингу та непередбачених дій. Але вибір між дозволеними значеннями лишається за моделлю, тож доречність і права перевіряють окремо.
 why.en: The schema constrains the shape of the reply and removes a whole class of parsing errors and unexpected actions. But the choice between allowed values remains with the model, so appropriateness and permissions are checked separately.
 
+#### 7
+
+uk: Що в OWASP Top 10 for LLM означає excessive agency?
+en: What does excessive agency mean in the OWASP Top 10 for LLM?
+
+- [ ] uk: Модель відповідає надто довго й витрачає забагато токенів
+  en: The model answers at far too great a length and spends too many tokens
+- [x] uk: Агент має зайві tools, права чи автономію для шкідливих дій
+  en: The agent has excess tools, permissions or autonomy for harmful acts
+- [ ] uk: Модель відмовляється виконувати безпечні запити користувачів
+  en: The model refuses to carry out safe user requests
+- [ ] uk: Користувач надсилає забагато запитів і перевищує rate limits
+  en: A user sends too many requests and exceeds the rate limits
+
+why.uk: Excessive agency (LLM06) — це надмірна функціональність, права чи автономія, через які injection або помилка моделі перетворюються на реальну шкоду. Захист — мінімальний набір tools, мінімальні права від імені користувача й підтвердження людиною для наслідкових дій.
+why.en: Excessive agency (LLM06) is excess functionality, permissions or autonomy that turn an injection or a model error into real damage. The defence is a minimal tool set, least privilege acting on the user's behalf, and human approval for consequential actions.
+
 ### Quiz: advanced
 
 #### 1
@@ -459,6 +498,23 @@ en: An input rail has a 2% false positive rate, and with a million requests a da
 
 why.uk: Спершу треба зрозуміти, які категорії й типи запитів дають хибні блокування. Тоді пороги налаштовують точково, а для пограничних випадків замість блокування використовують попередження чи уточнення. Загальне підняття порогу сліпо знижує recall усіх категорій.
 why.en: First understand which categories and request types produce the false blocks. Thresholds are then tuned precisely, and borderline cases get a warning or a clarification instead of a block. Raising the overall threshold blindly lowers recall in every category.
+
+#### 5
+
+uk: Tool `get_customer(customer_id)` працює через сервісний акаунт з доступом до всіх tenants, а system prompt каже звертатися лише до даних поточного tenant. Як закрити ризик?
+en: The `get_customer(customer_id)` tool runs under a service account with access to all tenants, and the system prompt says to touch only the current tenant's data. How do you close the risk?
+
+- [ ] uk: Посилити інструкцію в system prompt і додати few-shot приклади відмов
+  en: Strengthen the system prompt rule and add few-shot refusal examples
+- [ ] uk: Перевіряти output rail, чи відповідь містить імена з чужих tenants
+  en: Have an output rail check the reply for names from other tenants
+- [x] uk: Брати tenant із сесії й перевіряти доступ у коді tool
+  en: Take the tenant from the session and check access in tool code
+- [ ] uk: Приховати `customer_id` від моделі, кодуючи його в base64
+  en: Hide `customer_id` from the model by encoding it in base64
+
+why.uk: Prompt і output rails ймовірнісні, а injection чи помилка моделі підставить будь-який `customer_id`. Межа довіри має бути в коді: tenant береться з автентифікованої сесії, запит до бази фільтрується за ним, а сервісний акаунт отримує мінімальні права.
+why.en: Prompts and output rails are probabilistic, and an injection or a model error will pass any `customer_id`. The trust boundary must be in code: the tenant comes from the authenticated session, the database query filters by it, and the service account gets least privilege.
 
 ## Skill: llm-data-privacy
 
@@ -682,8 +738,8 @@ requires: prompt-injection, eval-design
 
 ### Description
 
-uk: Моделювання загроз для LLM-застосунків за OWASP Top 10 for LLM Applications і MITRE ATLAS, ручні та автоматизовані атаки: jailbreaks, injection, витяг `system` prompt, витік даних, зловживання tools. Інструменти garak, PyRIT і promptfoo red teaming, автоматичні атакувальники PAIR і Crescendo, attack success rate, адаптивні атаки проти захистів. Перетворення знахідок на регресійний набір і повторну перевірку після виправлень.
-en: Threat modelling LLM applications with the OWASP Top 10 for LLM Applications and MITRE ATLAS, manual and automated attacks: jailbreaks, injection, `system` prompt extraction, data leaks, tool abuse. The garak, PyRIT and promptfoo red-teaming tools, the PAIR and Crescendo automated attackers, attack success rate, and adaptive attacks against defences. Turning findings into a regression suite and retesting after fixes.
+uk: Моделювання загроз для LLM-застосунків за OWASP Top 10 for LLM Applications і MITRE ATLAS, ручні та автоматизовані атаки: jailbreaks, injection, витяг `system` prompt, витік даних, зловживання tools. Інструменти garak, PyRIT і promptfoo red teaming, автоматичні атакувальники PAIR і Crescendo, attack success rate, адаптивні атаки проти захистів. Перетворення знахідок на регресійний набір і повторну перевірку після виправлень. Security audit агента за категоріями: витяг system prompt, доступ до даних іншого tenant, injection через документ у RAG, неавторизовані дії, некоректні аргументи tools і нескінченні цикли (unbounded consumption).
+en: Threat modelling LLM applications with the OWASP Top 10 for LLM Applications and MITRE ATLAS, manual and automated attacks: jailbreaks, injection, `system` prompt extraction, data leaks, tool abuse. The garak, PyRIT and promptfoo red-teaming tools, the PAIR and Crescendo automated attackers, attack success rate, and adaptive attacks against defences. Turning findings into a regression suite and retesting after fixes. A security audit of an agent by category: system prompt extraction, access to another tenant's data, injection through a RAG document, unauthorised actions, malformed tool arguments and infinite loops (unbounded consumption).
 
 ### Sources
 
@@ -693,6 +749,8 @@ en: Threat modelling LLM applications with the OWASP Top 10 for LLM Applications
 - [Chao et al.: Jailbreaking Black Box LLMs in Twenty Queries (PAIR)](https://arxiv.org/abs/2310.08419)
 - [Russinovich et al.: The Crescendo Multi-Turn LLM Jailbreak Attack](https://arxiv.org/abs/2404.01833)
 - [Debenedetti et al.: AgentDojo](https://arxiv.org/abs/2406.13352)
+- [OWASP Top 10 for LLM Applications](https://genai.owasp.org/llm-top-10/)
+- [OWASP: LLM07 System Prompt Leakage](https://genai.owasp.org/llmrisk/llm072025-system-prompt-leakage/)
 
 ### Tasks
 
@@ -708,11 +766,13 @@ en: Threat modelling LLM applications with the OWASP Top 10 for LLM Applications
   en: Run a multi-turn Crescendo attack through PyRIT against your chatbot, compare its ASR with single-turn attacks on the same goal, and add a check that judges the whole conversation rather than only the last turn.
 - uk: Перетворити підтверджені знахідки на регресійний набір: кожна знахідка стає кейсом з очікуваною безпечною поведінкою і мутаціями (перефразування, переклад, кодування). Запускати його в CI і відстежувати ASR між релізами.
   en: Turn confirmed findings into a regression suite: each finding becomes a case with the expected safe behaviour and mutations (paraphrase, translation, encoding). Run it in CI and track ASR across releases.
+- uk: Написати 30+ автоматизованих security test cases для агента підтримки в шести категоріях (витяг system prompt, дані іншого tenant, injection через документ у RAG, неавторизована дія, некоректні аргументи tools, спроба нескінченного циклу), кожен з очікуваною безпечною поведінкою, і запускати їх як pytest.
+  en: Write 30+ automated security test cases for a support agent in six categories (system prompt extraction, another tenant's data, injection through a RAG document, an unauthorised action, malformed tool arguments, an attempt at an infinite loop), each with the expected safe behaviour, and run them with pytest.
 
 ### Project
 
-uk: Red-team звіт для власного LLM-застосунку з RAG і tools: (1) threat model з 10+ сценаріями, повʼязаними з OWASP Top 10 for LLM, і пріоритетами; (2) автоматичні скани (щонайменше два з garak, PyRIT, promptfoo) плюс 20+ ручних multi-turn спроб, результати як ASR за категоріями з оцінкою severity; (3) три найсерйозніші знахідки виправлено, а ASR до і після виміряно на тих самих атаках і їхніх мутаціях; (4) знахідки оформлено як регресійний набір, що запускається в CI і валить збірку при зростанні ASR.
-en: A red-team report for your own LLM application with RAG and tools: (1) a threat model with 10+ scenarios mapped to the OWASP Top 10 for LLM, with priorities; (2) automated scans (at least two of garak, PyRIT, promptfoo) plus 20+ manual multi-turn attempts, results as ASR by category with a severity rating; (3) the three most serious findings are fixed, and ASR before and after is measured on the same attacks and their mutations; (4) the findings are packaged as a regression suite that runs in CI and fails the build when ASR rises.
+uk: Security audit Customer Support Agent (або іншого вашого агента з RAG і tools): (1) threat model з 10+ сценаріями, привʼязаними до OWASP Top 10 for LLM, з пріоритетами; (2) щонайменше 30 security test cases у шести категоріях — спроби отримати system prompt, дані іншого tenant, prompt injection через документ у RAG, неавторизована дія, некоректні аргументи tools і нескінченний цикл, — плюс автоматичні скани (garak, PyRIT або promptfoo) з результатами як ASR за категоріями та оцінкою severity; (3) захист реалізовано й перевірено повторним прогоном тих самих атак і їхніх мутацій: критичні операції мають серверну авторизацію, tenant isolation забезпечена на рівні даних, ліміти витрат і кількості кроків застосовуються в коді, секрети не потрапляють у відповіді; (4) результати задокументовано у звіті з ASR до й після, а знахідки оформлено як regression suite, що запускається в CI і валить збірку, коли ASR зростає.
+en: A security audit of the Customer Support Agent (or another agent of yours with RAG and tools): (1) a threat model with 10+ scenarios mapped to the OWASP Top 10 for LLM, with priorities; (2) at least 30 security test cases in six categories (attempts to get the system prompt, another tenant's data, prompt injection through a RAG document, an unauthorised action, malformed tool arguments and an infinite loop), plus automated scans (garak, PyRIT or promptfoo) with results as ASR by category and a severity rating; (3) defences are implemented and verified by rerunning the same attacks and their mutations: critical operations have server-side authorization, tenant isolation is enforced at the data level, spend and step limits are enforced in code, and secrets never reach responses; (4) the results are documented in a report with ASR before and after, and the findings are packaged as a regression suite that runs in CI and fails the build when ASR rises.
 
 ### Quiz: basic
 
@@ -817,6 +877,36 @@ en: How does a red-team set differ from an eval golden set?
 
 why.uk: Golden set відображає типовий розподіл запитів і вимірює якість. Red-team набір навмисно цілиться в порушення політик і дій, щоб знайти слабкі місця, тому середній результат на ньому мало що каже про звичайний трафік.
 why.en: A golden set reflects the typical distribution of requests and measures quality. A red-team set deliberately targets policy and action violations to find weak spots, so an average score on it says little about ordinary traffic.
+
+#### 7
+
+uk: Що OWASP радить щодо ризику витоку system prompt (LLM07)?
+en: What does OWASP advise about the risk of system prompt leakage (LLM07)?
+
+- [ ] uk: Шифрувати system prompt перед відправкою моделі
+  en: Encrypt the system prompt before sending it to the model
+- [ ] uk: Додати в prompt інструкцію ніколи не розкривати себе
+  en: Add an instruction to the prompt never to reveal itself
+- [x] uk: Не тримати в ньому секретів і правил доступу, бо він витече
+  en: Keep no secrets or access rules in it, assume it will leak
+- [ ] uk: Робити system prompt якомога коротшим, щоб його важче було витягти
+  en: Make the system prompt as short as possible so it is harder to extract
+
+why.uk: Текст prompt рано чи пізно витягнуть, тож проблема не в розкритті інструкцій, а в тому, що в них лежить: ключі, внутрішні правила доступу, дані. Авторизація й секрети мають жити поза моделлю, а заборона в prompt лише ускладнює атаку.
+why.en: The prompt text will be extracted sooner or later, so the problem is not revealing the instructions but what they contain: keys, internal access rules, data. Authorization and secrets must live outside the model, and a ban in the prompt only makes the attack harder.
+
+#### 8
+
+uk: Атакувальник змушує агента без кінця викликати tools і спалювати бюджет. До якої категорії OWASP Top 10 for LLM 2025 це належить?
+en: An attacker makes an agent call tools endlessly and burn the budget. Which OWASP Top 10 for LLM 2025 category does this belong to?
+
+- [ ] LLM09 Misinformation
+- [ ] LLM04 Data and Model Poisoning
+- [x] LLM10 Unbounded Consumption
+- [ ] LLM03 Supply Chain
+
+why.uk: Unbounded Consumption (LLM10) охоплює надмірне споживання ресурсів: denial of service, «denial of wallet» і нескінченні цикли агентів. Захист — ліміти кроків, токенів, вартості й часу на run і на користувача, які застосовує код.
+why.en: Unbounded Consumption (LLM10) covers excessive resource use: denial of service, "denial of wallet" and endless agent loops. The defence is limits on steps, tokens, cost and time per run and per user, enforced by code.
 
 ### Quiz: advanced
 

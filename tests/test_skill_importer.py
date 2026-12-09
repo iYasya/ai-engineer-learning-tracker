@@ -105,3 +105,24 @@ def test_skill_moved_to_another_file_keeps_progress(db: str, tmp_path: Path) -> 
         "SELECT count(*) FROM skill_tasks t JOIN skills s ON s.id = t.skill_id "
         "WHERE s.slug = 'llm-apis' AND t.done"
     ) == [(2,)]
+
+
+def test_reimport_logs_level_changes(db: str, tmp_path: Path) -> None:
+    # python at L2: basic quiz passed and both tasks done.
+    sql(
+        "INSERT INTO quiz_attempts (skill_id, kind, correct, total) "
+        "SELECT id, 'basic', 5, 5 FROM skills WHERE slug = 'python'"
+    )
+    sql(
+        "UPDATE skill_tasks SET done = true, done_at = now() "
+        "WHERE skill_id = (SELECT id FROM skills WHERE slug = 'python')"
+    )
+    added = _copy(
+        tmp_path,
+        ("core.md", "- Second task python.\n", "- Second task python.\n- Third task python.\n"),
+    )
+    run_in_db(lambda session: import_skills(session, added))
+    assert sql("SELECT kind, data FROM activity") == [("level", {"from": 2, "to": 1})]
+    # An unchanged re-import logs nothing.
+    run_in_db(lambda session: import_skills(session, added))
+    assert sql("SELECT count(*) FROM activity") == [(1,)]
