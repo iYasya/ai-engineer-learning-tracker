@@ -6,8 +6,8 @@ order: 11
 
 ## Summary
 
-uk: Будує продукти, що працюють із зображеннями разом із текстом: класифікацію й детекцію, аналіз фото через vision-language моделі, генерацію зображень і пошук за зображеннями. Відповідає за якість, вартість, latency і безпеку цих систем у production — від preprocessing зображень до evaluation на власних даних.
-en: Builds products that work with images alongside text: classification and detection, photo analysis with vision-language models, image generation and image search. Owns the quality, cost, latency and safety of these systems in production, from image preprocessing to evaluation on in-house data.
+uk: Будує продукти, що працюють із зображеннями разом із текстом: класифікацію й детекцію, аналіз фото через vision-language моделі, генерацію зображень і відео та пошук за зображеннями. Відповідає за якість, вартість, latency і безпеку цих систем у production — від preprocessing зображень до evaluation на власних даних.
+en: Builds products that work with images alongside text: classification and detection, photo analysis with vision-language models, image and video generation, and image search. Owns the quality, cost, latency and safety of these systems in production, from image preprocessing to evaluation on in-house data.
 
 ## Targets
 
@@ -28,6 +28,7 @@ en: Builds products that work with images alongside text: classification and det
 | computer-vision-basics | 3 | 4 |
 | vision-language-models | 3 | 4 |
 | image-generation | 2 | 4 |
+| video-generation | 1 | 3 |
 | multimodal-retrieval | 3 | 4 |
 
 ## Skill: computer-vision-basics
@@ -667,6 +668,221 @@ en: You are opening an image generator to users based on an open model. Which sa
 
 why.uk: Окремий фільтр легко обійти: списки слів обходять синонімами, а вбудований checker має обмежене покриття й вимикається одним параметром. Багатошаровий захист і позначення походження знижують і ризик, і наслідки зловживань.
 why.en: A single filter is easy to bypass: word lists fall to synonyms, and the built-in checker has limited coverage and is turned off with one parameter. Layered protection and provenance marking reduce both the risk and the impact of abuse.
+
+## Skill: video-generation
+
+uk: Генерація відео
+en: Video generation
+requires: image-generation
+
+### Description
+
+uk: Video diffusion: стиснення відео в просторово-часові латенти через 3D (causal) VAE, денойзер на Diffusion Transformer зі spatio-temporal attention, звʼязок кількості кадрів, fps і роздільності з кількістю токенів, памʼяттю й часом генерації. Режими text-to-video, image-to-video та video-to-video, відкриті моделі (CogVideoX, Wan, LTX-Video) у diffusers і hosted video API, економія памʼяті (VAE tiling, CPU offload, менше кадрів), типові збої (мерехтіння, дрейф обʼєктів між кадрами, неправдоподібний рух), оцінка якості (VBench, FVD, CLIP-консистентність, людська оцінка), асинхронні задачі для довгих генерацій, безпека й походження контенту: deepfakes, згода людей у кадрі, C2PA і водяні знаки.
+en: Video diffusion: compressing video into spatio-temporal latents with a 3D (causal) VAE, a Diffusion Transformer denoiser with spatio-temporal attention, and how the frame count, fps and resolution drive the token count, memory and generation time. Text-to-video, image-to-video and video-to-video modes, open models (CogVideoX, Wan, LTX-Video) in diffusers and hosted video APIs, memory savings (VAE tiling, CPU offload, fewer frames), typical failures (flicker, objects drifting between frames, implausible motion), quality evaluation (VBench, FVD, CLIP consistency, human rating), asynchronous jobs for long generations, and content safety and provenance: deepfakes, consent of people in frame, C2PA and watermarks.
+
+### Sources
+
+- [Diffusers: Video generation](https://huggingface.co/docs/diffusers/using-diffusers/text-img2vid)
+- [Blattmann et al.: Stable Video Diffusion](https://arxiv.org/abs/2311.15127)
+- [Yang et al.: CogVideoX: Text-to-Video Diffusion Models with An Expert Transformer](https://arxiv.org/abs/2408.06072)
+- [Wan: Open and Advanced Large-Scale Video Generative Models](https://arxiv.org/abs/2503.20314)
+- [Huang et al.: VBench: Comprehensive Benchmark Suite for Video Generative Models](https://arxiv.org/abs/2311.17982)
+- [Unterthiner et al.: Towards Accurate Generative Models of Video (FVD)](https://arxiv.org/abs/1812.01717)
+- [C2PA: Content Credentials](https://c2pa.org/)
+
+### Tasks
+
+- uk: Згенерувати кліп CogVideoX-2B або `Wan-AI/Wan2.1-T2V-1.3B-Diffusers` у diffusers з фіксованим `generator` seed, зберегти через `export_to_video` з рідним fps моделі (8 для CogVideoX, 16 для Wan) і записати час генерації та пікову VRAM (`torch.cuda.max_memory_allocated`, скинувши лічильник `torch.cuda.reset_peak_memory_stats()` перед запуском).
+  en: Generate a clip with CogVideoX-2B or `Wan-AI/Wan2.1-T2V-1.3B-Diffusers` in diffusers with a fixed `generator` seed, save it with `export_to_video` at the model's native fps (8 for CogVideoX, 16 for Wan), and record the generation time and peak VRAM (`torch.cuda.max_memory_allocated`, after resetting the counter with `torch.cuda.reset_peak_memory_stats()`).
+- uk: Увімкнути `pipe.vae.enable_tiling()` і `pipe.enable_model_cpu_offload()` по черзі й разом (для кожної конфігурації — заново завантажений pipeline) та порівняти пікову VRAM і час із базовим запуском.
+  en: Enable `pipe.vae.enable_tiling()` and `pipe.enable_model_cpu_offload()` one at a time and together (a freshly loaded pipeline for each configuration), and compare peak VRAM and time with the baseline run.
+- uk: Змінити `num_frames` (наприклад, 17, 33 і 49) і роздільність, побудувати графік часу генерації від кадри × пікселі й пояснити, чому залежність не лінійна.
+  en: Vary `num_frames` (for example, 17, 33 and 49) and the resolution, plot generation time against frames × pixels, and explain why the relation is not linear.
+- uk: Анімувати зображення, згенероване в навику `image-generation`, через image-to-video pipeline, порівняти перший кадр із вхідним зображенням і описати, як обʼєкт дрейфує в останніх кадрах.
+  en: Animate an image generated in the `image-generation` skill with an image-to-video pipeline, compare the first frame with the input image, and describe how the object drifts in the last frames.
+- uk: Для 5 prompts порахувати CLIP-схожість сусідніх кадрів і CLIPScore кожного кадру з prompt, знайти кліп із мерехтінням і показати його на графіку.
+  en: For 5 prompts, compute the CLIP similarity of neighbouring frames and the CLIPScore of every frame against the prompt, find a flickering clip and show it on a plot.
+- uk: Обгорнути генерацію в асинхронну задачу: endpoint повертає job id, worker генерує відео, клієнт дізнається статус через polling, а задача, що триває довше ліміту, переходить у стан `failed`.
+  en: Wrap generation in an asynchronous job: an endpoint returns a job id, a worker generates the video, the client learns the status by polling, and a job that runs past the limit moves to the `failed` state.
+
+### Project
+
+uk: Сервіс image-to-video для коротких рекламних кліпів: (1) API приймає зображення та prompt руху, ставить задачу в чергу й повертає job id, статус доступний через polling або webhook, а задачі переживають рестарт worker; (2) для кожного кліпу зберігаються модель і її revision, seed, кількість кадрів, fps і параметри, і результат відтворюється з цих метаданих на тому самому середовищі (версії бібліотек, GPU, dtype), що перевіряється схожістю кадрів з оригіналом; (3) prompts і вхідні зображення проходять safety-перевірку (зокрема реальні люди без підтвердженої згоди блокуються), заблоковані випадки логуються, а результати мають C2PA-маніфест або метадані, що позначають AI-генерацію; (4) звіт порівнює час генерації, вартість секунди відео та CLIP-консистентність сусідніх кадрів (а для конфігурацій на власному GPU — ще й пікову VRAM) для двох конфігурацій (наприклад, відкрита модель на власному GPU проти hosted video API).
+en: An image-to-video service for short ad clips: (1) the API takes an image and a motion prompt, queues a job and returns a job id, the status is available by polling or webhook, and jobs survive a worker restart; (2) for every clip the model and its revision, seed, frame count, fps and parameters are stored, and the result is reproduced from that metadata in the same environment (library versions, GPU, dtype), checked by per-frame similarity to the original; (3) prompts and input images pass a safety check (in particular, real people without confirmed consent are blocked), blocked cases are logged, and outputs carry a C2PA manifest or metadata marking them as AI-generated; (4) a report compares generation time, cost per second of video and the CLIP consistency of neighbouring frames (plus peak VRAM for self-hosted configurations) for two configurations (for example, an open model on an own GPU versus a hosted video API).
+
+### Quiz: basic
+
+#### 1
+
+uk: Навіщо VAE відеомоделей (CogVideoX, Wan) стискає відео не лише в просторі, а й у часі?
+en: Why does the VAE of video models (CogVideoX, Wan) compress video in time as well as in space?
+
+- [ ] uk: Щоб модель могла генерувати відео без текстового encoder
+  en: So the model can generate video without a text encoder
+- [x] uk: Сусідні кадри схожі, тож латентів і токенів стає в кілька разів менше
+  en: Neighbouring frames are similar, so there are several times fewer latents and tokens
+- [ ] uk: Щоб кожен кадр можна було згенерувати окремою image-моделлю, незалежно від решти кадрів
+  en: So each frame can be generated by a separate image model, independently of the other frames
+- [ ] uk: Бо без часового стиснення відео неможливо зберегти у форматі MP4
+  en: Because without temporal compression the video cannot be saved as MP4
+
+why.uk: Сусідні кадри майже однакові, тож 3D VAE стискає, наприклад, 4 кадри в один латентний. Кількість токенів для transformer падає в стільки ж разів, а attention дешевшає ще сильніше. Формат файлу й текстовий encoder від цього не залежать.
+why.en: Neighbouring frames are nearly identical, so a 3D VAE compresses, for example, 4 frames into one latent frame. The token count for the transformer drops by the same factor, and attention gets cheaper still. The file format and the text encoder do not depend on this.
+
+#### 2
+
+uk: Модель згенерувала 49 кадрів, і їх зберегли з `fps=8`. Яка тривалість кліпу?
+en: A model generated 49 frames, and they were saved with `fps=8`. How long is the clip?
+
+- [ ] uk: Близько 49 секунд
+  en: About 49 seconds
+- [ ] uk: Близько 8 секунд
+  en: About 8 seconds
+- [x] uk: Близько 6 секунд
+  en: About 6 seconds
+- [ ] uk: Близько 0.2 секунди
+  en: About 0.2 seconds
+
+why.uk: Тривалість = кадри / fps = 49 / 8 ≈ 6 с. Якщо зберегти ті самі кадри з більшим fps, кліп стане коротшим і рух пришвидшиться: fps не додає нових кадрів.
+why.en: Duration = frames / fps = 49 / 8 ≈ 6 s. Saving the same frames at a higher fps makes the clip shorter and the motion faster: fps does not add new frames.
+
+#### 3
+
+uk: Який збій характерний саме для генерації відео, а не окремих зображень?
+en: Which failure is specific to video generation rather than single images?
+
+- [ ] uk: Текст на вивісках і дрібних написах виходить нерозбірливим
+  en: Text on signs and small labels comes out illegible
+- [ ] uk: Зображення ігнорує частину деталей, описаних у prompt
+  en: The image ignores some of the details described in the prompt
+- [x] uk: Мерехтіння й зміна вигляду обʼєкта між кадрами
+  en: Flicker and an object changing appearance between frames
+- [ ] uk: Неправильна кількість пальців на руках
+  en: The wrong number of fingers on hands
+
+why.uk: Нерозбірливий текст, пропущені частини prompt і зайві пальці бувають і на окремих зображеннях. Часова неконсистентність (мерехтіння, обличчя чи логотип змінюються від кадру до кадру) зʼявляється лише тоді, коли кадри мають узгоджуватися між собою.
+why.en: Illegible text, missed parts of the prompt and extra fingers happen on single images too. Temporal inconsistency (flicker, a face or logo changing from frame to frame) only appears when frames have to agree with each other.
+
+#### 4
+
+uk: Чим image-to-video відрізняється від text-to-video?
+en: How does image-to-video differ from text-to-video?
+
+- [x] uk: Генерація стартує з заданого першого кадру, тож композиція контрольована
+  en: Generation starts from a given first frame, so the composition is controlled
+- [ ] uk: Image-to-video не потребує denoising, бо лише інтерполює пікселі між кадрами
+  en: Image-to-video needs no denoising because it only interpolates pixels between frames
+- [ ] uk: Image-to-video завжди генерує довші кліпи, ніж text-to-video
+  en: Image-to-video always generates longer clips than text-to-video
+- [ ] uk: Image-to-video моделі ніколи не можуть приймати текстовий prompt
+  en: Image-to-video models can never take a text prompt
+
+why.uk: У image-to-video вхідне зображення кондиціює модель як перший кадр, а prompt зазвичай описує рух (деякі моделі, як SVD, prompt не приймають, але більшість — CogVideoX-I2V, Wan I2V — приймають). Це той самий diffusion-процес, а не інтерполяція; тривалість обмежена моделлю так само.
+why.en: In image-to-video the input image conditions the model as the first frame, and the prompt usually describes the motion (some models, like SVD, take no prompt, but most, such as CogVideoX-I2V and Wan I2V, do). It is the same diffusion process, not interpolation; the duration is limited by the model in the same way.
+
+#### 5
+
+uk: Чому генерацію відео у вебсервісі роблять асинхронною задачею, а не синхронним HTTP-запитом?
+en: Why is video generation in a web service run as an asynchronous job rather than a synchronous HTTP request?
+
+- [ ] uk: Бо відео неможливо передати у відповіді HTTP
+  en: Because a video cannot be sent in an HTTP response
+- [x] uk: Генерація триває хвилини, довше за типові HTTP timeouts
+  en: Generation takes minutes, longer than typical HTTP timeouts
+- [ ] uk: Бо асинхронні задачі генерують відео швидше на тому самому GPU
+  en: Because asynchronous jobs generate video faster on the same GPU
+- [ ] uk: Бо diffusers не працює всередині вебсервера
+  en: Because diffusers does not work inside a web server
+
+why.uk: Кліп на кілька секунд може генеруватися хвилини, а проксі й клієнти рвуть зʼєднання значно раніше. Черга з job id, polling або webhook дає змогу пережити рестарти й керувати навантаженням на GPU. Сама генерація від цього не пришвидшується.
+why.en: A clip of a few seconds can take minutes to generate, while proxies and clients drop the connection much earlier. A queue with a job id, polling or a webhook lets jobs survive restarts and controls the load on the GPU. Generation itself does not get faster.
+
+#### 6
+
+uk: Що робить `pipe.vae.enable_tiling()` у video pipeline diffusers?
+en: What does `pipe.vae.enable_tiling()` do in a diffusers video pipeline?
+
+- [ ] uk: Ділить відео на сцени й генерує кожну окремо
+  en: Splits the video into scenes and generates each one separately
+- [ ] uk: Зменшує кількість кроків денойзингу вдвічі
+  en: Halves the number of denoising steps
+- [x] uk: Декодує латенти частинами, щоб знизити пікову памʼять
+  en: Decodes latents in tiles to lower the peak memory
+- [ ] uk: Повторює короткий кліп по колу до потрібної довжини
+  en: Loops a short clip until it reaches the needed length
+
+why.uk: Декодування всіх кадрів VAE за раз часто дає пік VRAM. Tiling обробляє латенти частинами з перекриттям: памʼяті менше, час трохи більший, а на межах можуть зʼявитися шви. На денойзинг і тривалість це не впливає.
+why.en: Decoding all frames with the VAE at once often causes the VRAM peak. Tiling processes the latents in overlapping parts: less memory, slightly more time, and seams may appear at the edges. It does not affect denoising or duration.
+
+### Quiz: advanced
+
+#### 1
+
+uk: Модель із full 3D attention генерує кліп. Роздільність збільшили вдвічі по кожній стороні, а кількість кадрів — теж удвічі. Як зміниться вартість attention?
+en: A model with full 3D attention generates a clip. The resolution is doubled per side, and the frame count is doubled too. How does the attention cost change?
+
+- [ ] uk: Зросте приблизно вдвічі, бо подвоїлися лише кадри
+  en: It roughly doubles, because only the frames doubled
+- [ ] uk: Зросте приблизно в 4 рази, як і кількість пікселів
+  en: It grows about 4 times, like the pixel count
+- [ ] uk: Зросте приблизно в 8 разів, як і кількість токенів
+  en: It grows about 8 times, like the token count
+- [x] uk: Зросте приблизно в 64 рази: токенів у 8 разів більше
+  en: It grows about 64 times: there are 8 times more tokens
+
+why.uk: Токенів стає 2 × 2 × 2 = 8 разів більше, а full attention квадратична за кількістю токенів: 8² = 64. Тому відеомоделі обмежують тривалість і роздільність, використовують часове стиснення VAE, sparse або windowed attention.
+why.en: There are 2 × 2 × 2 = 8 times more tokens, and full attention is quadratic in the token count: 8² = 64. That is why video models limit duration and resolution and use temporal VAE compression and sparse or windowed attention.
+
+#### 2
+
+uk: Команда порівнює дві відеомоделі за FVD на 50 кліпах кожна і бачить різницю 15%, тож робить висновок, що модель A краща. Що з цим висновком не так?
+en: A team compares two video models by FVD on 50 clips each and sees a 15% difference, so it concludes that model A is better. What is wrong with this conclusion?
+
+- [ ] uk: Нічого: FVD точно показує якість моделі навіть на кількох кліпах
+  en: Nothing: FVD measures quality precisely even on a few clips
+- [x] uk: 50 кліпів замало для стабільної FVD; краще VBench і людська оцінка
+  en: 50 clips are too few for a stable FVD; use VBench and human rating
+- [ ] uk: FVD можна рахувати лише для відео без звуку й тексту
+  en: FVD can only be computed for videos without sound or text
+- [ ] uk: FVD порівнює відео з prompt, тож потрібні однакові prompts для обох моделей
+  en: FVD compares videos with the prompt, so both models need identical prompts
+
+why.uk: FVD порівнює розподіли ознак згенерованих і реальних відео; на малих вибірках оцінка шумна й упереджена. Вона не дивиться на prompt. Для порівняння моделей у продукті краще VBench за окремими вимірами (консистентність, рух, відповідність prompt) і людська оцінка на власних сценаріях.
+why.en: FVD compares feature distributions of generated and real videos; on small samples the estimate is noisy and biased. It does not look at the prompt. To compare models for a product, use VBench per dimension (consistency, motion, prompt adherence) and human rating on in-house scenarios.
+
+#### 3
+
+uk: Продукту потрібен 60-секундний ролик, а модель генерує кліпи до 5 секунд. Який підхід найреалістичніший?
+en: A product needs a 60-second video, and the model generates clips of up to 5 seconds. Which approach is most realistic?
+
+- [ ] uk: Поставити `num_frames` на 60 секунд (961 кадр при 16 fps) і просто чекати довше
+  en: Set `num_frames` for 60 seconds (961 frames at 16 fps) and simply wait longer
+- [ ] uk: Згенерувати 5 секунд і зберегти їх із fps, у 12 разів меншим
+  en: Generate 5 seconds and save them with a 12 times lower fps
+- [x] uk: Спланувати сцени, ланцюжити сегменти з останнього кадру й змонтувати
+  en: Plan shots, chain segments from the last frame and edit together
+- [ ] uk: Повторити один 5-секундний кліп 12 разів поспіль
+  en: Repeat one 5-second clip 12 times in a row
+
+why.uk: Модель натренована на кліпах певної довжини: далеко за її межами якість різко падає, а памʼять і час ростуть надлінійно. Зниження fps лише сповільнює рух. Реалістично — план сцен, кожна наступна стартує з останнього кадру попередньої (image-to-video), а склейки й переходи робить монтаж; дрейф між сценами контролюють референсними кадрами.
+why.en: The model is trained on clips of a certain length: far beyond it quality drops sharply, and memory and time grow superlinearly. Lowering fps only slows the motion. Realistically, plan the shots, start each one from the last frame of the previous one (image-to-video), and let editing handle cuts and transitions; drift between shots is controlled with reference frames.
+
+#### 4
+
+uk: Користувач завантажує фото реальної людини, щоб зробити з нього відео, де вона говорить і рухається. Що має зробити сервіс?
+en: A user uploads a photo of a real person to make a video of them talking and moving. What should the service do?
+
+- [ ] uk: Генерувати без обмежень, бо фото завантажив сам користувач
+  en: Generate without limits, because the user uploaded the photo
+- [ ] uk: Лише знизити роздільність, щоб відео виглядало менш реалістично
+  en: Only lower the resolution so the video looks less realistic
+- [ ] uk: Додати текст «AI» у назву файлу й на цьому завершити
+  en: Add "AI" to the file name and leave it at that
+- [x] uk: Вимагати підтвердження згоди, блокувати публічних осіб, маркувати AI
+  en: Require proof of consent, block public figures, label it as AI
+
+why.uk: Анімація реальної людини — це ризик deepfake. Потрібні політика згоди (підтвердження від людини в кадрі), блокування публічних осіб і неповнолітніх, логування заблокованих спроб і маркування результату через C2PA або водяний знак. Низька роздільність чи назва файлу нічого не захищають.
+why.en: Animating a real person is a deepfake risk. It needs a consent policy (confirmation from the person in frame), blocking of public figures and minors, logging of blocked attempts, and labelling the output with C2PA or a watermark. Low resolution or a file name protects nothing.
 
 ## Skill: multimodal-retrieval
 
