@@ -94,3 +94,63 @@ en: An agent that carries out multi-step business operations in a CRM: built on 
   en: Audit logging
 - uk: Cost control
   en: Cost control
+
+## Project: llm-platform-gateway
+
+uk: LLM Platform Gateway
+en: LLM Platform Gateway
+skills: llm-gateway, guardrails, prompt-injection, llm-data-privacy, eval-pipelines, llm-observability, llm-release-management, llm-cost-latency, docker-ci
+
+### Description
+
+uk: Сервіс між застосунками та LLM-провайдерами з єдиним API для різних моделей: routing і fallback між провайдерами, кешування, rate limits і бюджет на tenant, guardrails (prompt injection, PII redaction), tracing з вартістю та latency кожного запиту. Набір eval проганяється в CI при зміні prompt чи моделі й блокує реліз при регресії. Стек: Python, FastAPI, PostgreSQL, Redis, LiteLLM або власний adapter, Langfuse, GitHub Actions.
+en: A service between applications and LLM providers with one API for different models: routing and fallback between providers, caching, rate limits and a budget per tenant, guardrails (prompt injection, PII redaction), tracing with the cost and latency of every request. An eval suite runs in CI when a prompt or model changes and blocks the release on a regression. Stack: Python, FastAPI, PostgreSQL, Redis, LiteLLM or an own adapter, Langfuse, GitHub Actions.
+
+### Requirements
+
+- uk: Єдиний API для щонайменше двох LLM-провайдерів
+  en: One API for at least two LLM providers
+- uk: Routing і fallback між провайдерами
+  en: Routing and fallback between providers
+- uk: Кешування відповідей
+  en: Response caching
+- uk: Rate limits і бюджет на tenant
+  en: Rate limits and a budget per tenant
+- uk: Захист від prompt injection
+  en: Prompt injection protection
+- uk: PII redaction у запитах і логах
+  en: PII redaction in requests and logs
+- uk: Tracing з вартістю та latency кожного запиту
+  en: Tracing with the cost and latency of every request
+- uk: Eval suite у CI, що блокує реліз при регресії
+  en: An eval suite in CI that blocks the release on a regression
+
+## Project: document-intelligence-pipeline
+
+uk: Document Intelligence Pipeline
+en: Document Intelligence Pipeline
+skills: document-parsing, vision-language-models, structured-output, peft-lora, fine-tuning-data, model-serving, quantization, eval-design, data-quality
+
+### Description
+
+uk: Pipeline, що витягує поля зі сканів рахунків або договорів у structured output з валідацією. Порівнює два підходи: API-модель і власну малу модель, дотреновану через LoRA та розгорнуту на vLLM з quantization, за якістю, вартістю й latency. Має розмічений golden dataset, eval точності по кожному полю та моніторинг якості на нових документах. Стек: Python, FastAPI, PostgreSQL, Hugging Face Transformers, PEFT, vLLM, OpenAI.
+en: A pipeline that extracts fields from scanned invoices or contracts into validated structured output. It compares two approaches, an API model and an own small model fine-tuned with LoRA and served on vLLM with quantization, by quality, cost and latency. It has a labelled golden dataset, per-field accuracy eval and quality monitoring on new documents. Stack: Python, FastAPI, PostgreSQL, Hugging Face Transformers, PEFT, vLLM, OpenAI.
+
+### Requirements
+
+- uk: Парсинг сканів через OCR або VLM
+  en: Scan parsing with OCR or a VLM
+- uk: Structured output з валідацією полів
+  en: Structured output with field validation
+- uk: Розмічений golden dataset
+  en: A labelled golden dataset
+- uk: Мала модель, дотренована через LoRA
+  en: A small model fine-tuned with LoRA
+- uk: Serving на vLLM з quantization
+  en: Serving on vLLM with quantization
+- uk: Порівняння API-моделі та власної за якістю, вартістю й latency
+  en: A comparison of the API model and the own model by quality, cost and latency
+- uk: Eval точності по кожному полю
+  en: Per-field accuracy eval
+- uk: Моніторинг якості на нових документах
+  en: Quality monitoring on new documents
