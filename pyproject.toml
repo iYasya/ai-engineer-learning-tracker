@@ -1,7 +1,7 @@
 [project]
 name = "ai-engineer-learning-tracker"
 version = "0.1.0"
-description = "Local web app that shows the 16-week AI engineer roadmap, progress and time log"
+description = "Local web app that tracks AI engineer skills, portfolio and learning activity"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [

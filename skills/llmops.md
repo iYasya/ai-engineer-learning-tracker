@@ -29,6 +29,7 @@ en: Builds the platform product teams use to work with LLMs: tracing and metrics
 | llm-gateway | 3 | 4 |
 | llm-release-management | 3 | 4 |
 | kubernetes | 3 | 4 |
+| ai-system-design | 2 | 4 |
 
 ## Skill: llm-observability
 
@@ -38,8 +39,8 @@ requires: llm-apis, docker-ci
 
 ### Description
 
-uk: Traces, spans і метрики для LLM-сервісів на OpenTelemetry: SDK, OTel Collector, OTLP, GenAI semantic conventions (`gen_ai.*` атрибути, статус Development) і передача trace context між сервісами та чергами. Метрики latency, токенів і вартості з низькою cardinality, head і tail sampling, opt-in запис вмісту prompts з маскуванням, LLM-орієнтовані backends (Langfuse, Phoenix) і алерти.
-en: Traces, spans and metrics for LLM services with OpenTelemetry: the SDK, the OTel Collector, OTLP, the GenAI semantic conventions (`gen_ai.*` attributes, Development status) and trace context propagation across services and queues. Low-cardinality latency, token and cost metrics, head and tail sampling, opt-in capture of prompt content with redaction, LLM-focused backends (Langfuse, Phoenix) and alerting.
+uk: Traces, spans і метрики для LLM-сервісів на OpenTelemetry: SDK, OTel Collector, OTLP, GenAI semantic conventions (`gen_ai.*` атрибути, статус Development) і передача trace context між сервісами та чергами. Структуровані логи, повʼязані з traces, метрики latency, токенів і вартості з низькою cardinality, head і tail sampling, opt-in запис вмісту prompts з маскуванням, LLM-орієнтовані backends (Langfuse, Phoenix) і алерти.
+en: Traces, spans and metrics for LLM services with OpenTelemetry: the SDK, the OTel Collector, OTLP, the GenAI semantic conventions (`gen_ai.*` attributes, Development status) and trace context propagation across services and queues. Structured logs correlated with traces, low-cardinality latency, token and cost metrics, head and tail sampling, opt-in capture of prompt content with redaction, LLM-focused backends (Langfuse, Phoenix) and alerting.
 
 ### Sources
 
@@ -49,6 +50,7 @@ en: Traces, spans and metrics for LLM services with OpenTelemetry: the SDK, the 
 - [OpenTelemetry Collector: tail sampling processor](https://github.com/open-telemetry/opentelemetry-collector-contrib/tree/main/processor/tailsamplingprocessor)
 - [Langfuse: Observability overview](https://langfuse.com/docs/observability/overview)
 - [Arize Phoenix](https://github.com/Arize-ai/phoenix)
+- [OpenTelemetry: Python](https://opentelemetry.io/docs/languages/python/)
 
 ### Tasks
 
@@ -64,6 +66,8 @@ en: Traces, spans and metrics for LLM services with OpenTelemetry: the SDK, the 
   en: Enable capture of prompt and response content only in staging; for production add masking of emails and phone numbers in the Collector (`redaction` or `transform` processor) and confirm with a test trace that nothing reaches the backend in clear text.
 - uk: Налаштувати tail sampling у Collector: зберігати всі traces з помилками і з тривалістю понад 10 секунд та 5% решти. Під навантаженням перевірити, що жоден trace з помилкою не загубився.
   en: Configure tail sampling in the Collector: keep every trace with an error or a duration above 10 seconds, plus 5% of the rest. Under load, confirm that no trace with an error was lost.
+- uk: Налаштувати структуровані JSON-логи з `trace_id` і `span_id` у кожному записі, щоб із запису логу можна було перейти до trace у backend.
+  en: Set up structured JSON logs with `trace_id` and `span_id` on every record, so a log line leads straight to its trace in the backend.
 
 ### Project
 

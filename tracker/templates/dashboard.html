@@ -3,47 +3,77 @@
 {% import '_tree.html' as g with context %}
 {% block content %}
 <section class="hero">
-  <h1>{{ ov.title }}</h1>
-  <p class="subtitle">{{ ov.subtitle }}</p>
+  <h1>{{ t('app.title') }}</h1>
+  <p class="subtitle">{{ t('app.subtitle') }}</p>
 </section>
 
-{% set plan = progress['plan'] %}
-{% set dod = progress['dod'] %}
-{% set current = ov.current_week %}
+{% set max_levels = (tree.skills | length) * 4 %}
 <section class="tiles">
-  <div class="tile">
-    <div class="tile-label">{{ t('stat.weeks') }}</div>
-    <div class="tile-value">{{ ov.weeks_done }} <small>/ {{ ov.weeks | length }}</small></div>
-    {{ m.bar('', ov.weeks_done, ov.weeks | length) }}
-  </div>
-  <div class="tile">
-    <div class="tile-label">{{ t('stat.tasks') }}</div>
-    <div class="tile-value"><span data-percent="plan">{{ percent(plan[0], plan[1]) }}%</span> <small>{{ m.counter('plan', plan[0], plan[1]) }}</small></div>
-    {{ m.bar('plan', plan[0], plan[1]) }}
-  </div>
-  {% if current %}
-  <a class="tile tile-link" href="/week/{{ current.number }}">
-    <div class="tile-label">{{ t('stat.current_week') }}</div>
-    <div class="tile-value">{{ current.number }} <small>{{ m.status_badge(current.status, t) }}</small></div>
-    <div class="tile-note">{{ current.title | inline }}</div>
+  <a class="tile tile-link" href="/tree">
+    <div class="tile-label">{{ t('stat.skills') }}</div>
+    <div class="tile-value">{{ tree.skills_with_level }} <small>/ {{ tree.skills | length }}</small></div>
+    {{ m.bar('', tree.skills_with_level, tree.skills | length) }}
   </a>
-  {% endif %}
-  {% for key, label in [('tracker.projects', 'stat.projects'), ('tracker.stage', 'stat.stage')] %}
-  <div class="tile">
-    <div class="tile-label">{{ t(label) }}</div>
-    <input class="tile-input" data-setting="{{ key }}" value="{{ ov.settings.get(key, '') }}" aria-label="{{ t(label) }}" maxlength="80">
-  </div>
-  {% endfor %}
-  <a class="tile tile-link" href="/reference#dod">
-    <div class="tile-label">{{ t('stat.dod') }}</div>
-    <div class="tile-value">{{ m.counter('dod', dod[0], dod[1]) }}</div>
-    {{ m.bar('dod', dod[0], dod[1]) }}
+  <a class="tile tile-link" href="/tree">
+    <div class="tile-label">{{ t('stat.levels') }}</div>
+    <div class="tile-value">{{ tree.levels_total }} <small>/ {{ max_levels }}</small></div>
+    {{ m.bar('', tree.levels_total, max_levels) }}
+  </a>
+  <a class="tile tile-link" href="/journal">
+    <div class="tile-label">{{ t('stat.streak') }}</div>
+    <div class="tile-value">{{ stats.streaks.current }} <small>· {{ t('stat.longest') }} {{ stats.streaks.longest }}</small></div>
+    <div class="tile-note">{{ t('stat.this_week') }}: {{ stats.this_week }} · {{ t('stat.last_week') }}: {{ stats.last_week }}</div>
+  </a>
+  <a class="tile tile-link" href="/portfolio">
+    <div class="tile-label">{{ t('stat.portfolio') }}</div>
+    <div class="tile-value">{{ portfolio.items_done }} <small>/ {{ portfolio.items_total }}</small></div>
+    {{ m.bar('', portfolio.items_done, portfolio.items_total) }}
+    <div class="tile-note">{{ portfolio.complete }} / {{ portfolio.projects | length }} {{ t('portfolio.projects_done') }}</div>
   </a>
 </section>
+
+<div class="columns">
+  <section class="panel">
+    <h2>{{ t('dashboard.next_skills') }}</h2>
+    <p class="muted small">{{ t('dashboard.next_skills_hint') }}</p>
+    {% set next = tree.next_skills() %}
+    {% if next %}
+      <ul class="plain next-list">
+        {% for skill in next %}
+          <li data-next-skill="{{ skill.slug }}"><a href="/skill/{{ skill.slug }}">{{ tr(skill.title) }}</a> <span class="muted small">{{ tr(tree.owner(skill).title) }}</span></li>
+        {% endfor %}
+      </ul>
+    {% else %}<p class="muted">{{ t('dashboard.nothing') }}</p>{% endif %}
+  </section>
+  <section class="panel">
+    <h2>{{ t('dashboard.next_steps') }}</h2>
+    <p class="muted small">{{ t('dashboard.next_steps_hint') }}</p>
+    {% set steps = tree.next_steps() %}
+    {% if steps %}
+      <ul class="plain next-list">
+        {% for skill, step in steps %}
+          {% set level = tree.level(skill) %}
+          <li data-next-step="{{ skill.slug }}:{{ step }}">
+            {{ g.level_badge(level) }} → L{{ level + 1 }}
+            <a href="{% if step == 'basic_quiz' %}/skill/{{ skill.slug }}/quiz/basic{% else %}/skill/{{ skill.slug }}{% endif %}">{{ tr(skill.title) }}</a>
+            <div class="muted small">{{ t('step.' ~ step) }}{% if step == 'tasks' %} · {{ tree.evidence[skill.id].tasks_done }} / {{ tree.evidence[skill.id].tasks_total }}{% endif %}</div>
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}<p class="muted">{{ t('dashboard.nothing') }}</p>{% endif %}
+  </section>
+</div>
 
 <section class="panel">
   <h2 class="section-title"><span>{{ t('tree.ranking') }}</span><a class="small" href="/tree">{{ t('tree.title') }} →</a></h2>
   <p class="muted small">{{ t('tree.ranking_hint') }}</p>
   {% if tree.skills %}{{ g.ranking(tree) }}{% else %}<p>{{ t('tree.empty') | inline }}</p>{% endif %}
+</section>
+
+<section class="panel">
+  <h2 class="section-title"><span>{{ t('dashboard.recent') }}</span><a class="small" href="/journal">{{ t('journal.title') }} →</a></h2>
+  {% if feed %}
+    <ul class="feed">{% for item in feed %}{{ m.feed_item(item, tree) }}{% endfor %}</ul>
+  {% else %}<p class="muted">{{ t('journal.empty') }}</p>{% endif %}
 </section>
 {% endblock %}

@@ -8,6 +8,9 @@ from dataclasses import dataclass, field
 PASS_RATIO = 0.8
 MIN_EXPLANATION = 300  # characters
 MAX_LEVEL = 4
+# A skill can be taken up once every prerequisite reaches this level
+# ("can implement following the docs").
+AVAILABLE_FROM = 2
 
 # Steps a skill goes through, in order; each one unlocks the next level.
 STEP_BASIC_QUIZ = "basic_quiz"
@@ -40,6 +43,17 @@ class Evidence:
     tasks_total: int = 0
     project_done: bool = False
     explanation_length: int = 0
+
+    @property
+    def started(self) -> bool:
+        """Any evidence at all, even a failed quiz or one checked task."""
+        return bool(
+            self.basic
+            or self.advanced
+            or self.tasks_done
+            or self.project_done
+            or self.explanation_length
+        )
 
     @property
     def explanation_ok(self) -> bool:

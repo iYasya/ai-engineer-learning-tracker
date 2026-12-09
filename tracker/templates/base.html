@@ -3,16 +3,16 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}{{ ov.title }}{% endblock %}</title>
+  <title>{% block title %}{{ t('app.title') }}{% endblock %}</title>
   <link rel="stylesheet" href="{{ url_for('static', path='style.css') }}">
   <script src="{{ url_for('static', path='app.js') }}" defer></script>
 </head>
 <body data-error-prefix="{{ t('common.save_failed') }}" data-saved="{{ t('common.saved') }}">
   <header class="topbar">
-    <a class="brand" href="/">{{ ov.title }}</a>
+    <a class="brand" href="/">{{ t('app.title') }}</a>
     <nav>
-      {% for href, key in [('/', 'nav.dashboard'), ('/tree', 'nav.tree'), ('/plan', 'nav.plan'), ('/reference', 'nav.reference')] %}
-        {% set here = path == href or (href == '/plan' and path.startswith('/week')) or (href == '/tree' and (path.startswith('/tree') or path.startswith('/skill'))) %}
+      {% for href, key in [('/', 'nav.dashboard'), ('/tree', 'nav.tree'), ('/portfolio', 'nav.portfolio'), ('/journal', 'nav.journal')] %}
+        {% set here = path == href or (href == '/tree' and (path.startswith('/tree') or path.startswith('/skill'))) %}
         <a href="{{ href }}" {% if here %}aria-current="page"{% endif %}>{{ t(key) }}</a>
       {% endfor %}
     </nav>

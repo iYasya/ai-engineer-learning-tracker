@@ -27,6 +27,7 @@ en: Builds LLM features into products on top of provider APIs (OpenAI, Anthropic
 | tool-calling | 3 | 4 |
 | llm-reliability | 3 | 4 |
 | llm-cost-latency | 2 | 4 |
+| ai-system-design | 2 | 4 |
 
 ## Skill: llm-apis
 
@@ -36,8 +37,8 @@ requires: async-python, llm-basics
 
 ### Description
 
-uk: Виклик моделей через API та SDK провайдерів: messages і ролі, `system` prompt, параметри генерації, token usage, стан розмови та базовий multimodal input.
-en: Calling models through provider APIs and SDKs: messages and roles, the `system` prompt, generation parameters, token usage, conversation state and basic multimodal input.
+uk: Виклик моделей через API та SDK провайдерів: як працює inference, messages і ролі, `system` та user instructions, параметри генерації (temperature, sampling), context window і token usage, стан розмови, обробка помилок і rate limits, базовий multimodal input та вибір моделі під задачу за якістю, вартістю і latency.
+en: Calling models through provider APIs and SDKs: how inference works, messages and roles, `system` and user instructions, generation parameters (temperature, sampling), the context window and token usage, conversation state, error and rate-limit handling, basic multimodal input, and choosing a model for a task by quality, cost and latency.
 
 ### Sources
 
@@ -62,6 +63,8 @@ en: Calling models through provider APIs and SDKs: messages and roles, the `syst
   en: Send an image (for example, a scanned invoice) together with a text question and get a description back.
 - uk: Використати async-клієнт SDK і паралельно виконати 10 запитів через `asyncio.gather`.
   en: Use the async SDK client and run 10 requests concurrently with `asyncio.gather`.
+- uk: Прогнати однаковий eval-набір з 20 прикладів на трьох моделях різного розміру й обрати модель за якістю, вартістю та latency, задокументувавши рішення.
+  en: Run the same 20-example eval set on three models of different sizes and choose one by quality, cost and latency, documenting the decision.
 
 ### Project
 
@@ -242,6 +245,23 @@ en: The frontend team wants to call the LLM API straight from the browser to off
 why.uk: Ключ у клієнті можна витягти й використати без обмежень, а backend втрачає можливість застосувати авторизацію, ліміти на користувача, logging і серверні prompts. Тому виклики йдуть через ваш backend.
 why.en: A key on the client can be extracted and abused, and the backend loses the ability to enforce authorisation, per-user limits, logging and server-side prompts. That is why calls go through your backend.
 
+#### 5
+
+uk: Треба обрати модель для нової фічі витягу даних з договорів. Який підхід найнадійніший?
+en: You need to choose a model for a new contract data extraction feature. Which approach is most reliable?
+
+- [ ] uk: Взяти модель з першого місця публічного leaderboard, бо бенчмарки вже чесно порівняли всі моделі
+  en: Take the top model on a public leaderboard, since benchmarks have already compared all the models fairly
+- [ ] uk: Взяти найбільшу модель провайдера, бо вона дає найкращу якість на будь-якій задачі
+  en: Take the provider's largest model, since it gives the best quality on any task
+- [x] uk: Прогнати кандидатів на власному eval і взяти найдешевшу, що проходить поріг якості та latency
+  en: Run candidates on your own eval set and take the cheapest that meets the quality and latency bar
+- [ ] uk: Почати з найдешевшої моделі і перейти на більшу, коли користувачі почнуть скаржитися
+  en: Start with the cheapest model and move to a larger one once users start to complain
+
+why.uk: Публічні бенчмарки міряють інші задачі й дані, а найбільша модель часто переплачує за якість, яка не потрібна. Власний eval на реальних документах показує, яка найдешевша й найшвидша модель тримає потрібну якість, і дозволяє повторити вибір, коли виходять нові моделі.
+why.en: Public benchmarks measure other tasks and data, and the largest model often overpays for quality you do not need. Your own eval on real documents shows the cheapest and fastest model that holds the required quality, and lets you repeat the choice when new models ship.
+
 ## Skill: prompt-engineering
 
 uk: Prompt engineering
@@ -250,8 +270,8 @@ requires: llm-apis
 
 ### Description
 
-uk: Написання чітких інструкцій, few-shot прикладів і розмітки через XML tags; коли використовувати chain-of-thought та extended thinking. Prompts як версіонований код і базове розуміння prompt injection.
-en: Writing clear instructions, few-shot examples and XML-tag markup; when to use chain-of-thought and extended thinking. Prompts as versioned code and a basic understanding of prompt injection.
+uk: Написання чітких інструкцій, prompt templates зі змінними, few-shot приклади і розмітка через XML tags; коли використовувати chain-of-thought та extended thinking. Prompts як версіонований код, що перевіряється на eval при кожній зміні prompt або моделі, і базове розуміння prompt injection.
+en: Writing clear instructions, prompt templates with variables, few-shot examples and XML-tag markup; when to use chain-of-thought and extended thinking. Prompts as versioned code that is checked on evals whenever the prompt or the model changes, and a basic understanding of prompt injection.
 
 ### Sources
 
@@ -456,6 +476,23 @@ en: An assistant reads the user's inbox and has a `send_email` tool. Which defen
 why.uk: Prompt-правила й фільтри фраз зменшують ризик, але обходяться. Надійно обмежує шкоду архітектура: мінімум прав, недовіра до вмісту і людське підтвердження для незворотних дій.
 why.en: Prompt rules and phrase filters reduce risk but can be bypassed. What reliably limits damage is architecture: least privilege, distrust of content and human confirmation for irreversible actions.
 
+#### 5
+
+uk: Prompt, ретельно налаштований під одну модель, після переходу на нову версію моделі почав давати гірші результати. Що правильно зробити?
+en: A prompt carefully tuned for one model started giving worse results after a switch to a new model version. What is the right move?
+
+- [ ] uk: Назавжди закріпити стару версію моделі, бо prompts не переносяться між версіями
+  en: Pin the old model version for good, since prompts never transfer between versions
+- [x] uk: Прогнати eval на новій моделі, адаптувати prompt і порівняти версії перед релізом
+  en: Run evals on the new model, adapt the prompt and compare versions before release
+- [ ] uk: Додати більше великих літер і слів «ОБОВʼЯЗКОВО», щоб нова модель краще слухалася
+  en: Add more capitals and words like "MUST" so the new model follows instructions better
+- [ ] uk: Підняти temperature, бо новіші моделі краще працюють з більш випадковим семплінгом
+  en: Raise the temperature, since newer models work better with more random sampling
+
+why.uk: Різні моделі по-різному реагують на ті самі формулювання, тож prompt — частина конфігурації моделі. Зміну моделі перевіряють так само, як зміну prompt: eval-набір, порівняння версій, поступовий rollout. Агресивні капслоки на нових моделях часто дають перекоси, а стара версія рано чи пізно буде виведена з обігу.
+why.en: Different models react differently to the same wording, so a prompt is part of the model's configuration. A model change is checked like a prompt change: eval set, version comparison, gradual rollout. Aggressive capitals often cause overcorrection on newer models, and the old version will be retired sooner or later.
+
 ## Skill: structured-output
 
 uk: Structured output
@@ -464,8 +501,8 @@ requires: llm-apis, backend-api
 
 ### Description
 
-uk: Отримання від моделі даних, що відповідають схемі: JSON mode проти Structured Outputs з JSON Schema, Pydantic-моделі, валідація і repair. Коректна обробка відсутніх і невизначених полів.
-en: Getting schema-conforming data from a model: JSON mode versus Structured Outputs with JSON Schema, Pydantic models, validation and repair. Correct handling of missing and uncertain fields.
+uk: Отримання від моделі даних, що відповідають схемі: JSON mode проти Structured Outputs з JSON Schema, Pydantic-моделі, валідація і repair, стрімінг структурованих відповідей. Коректна обробка відсутніх і невизначених полів та облік токенів і вартості кожного витягу.
+en: Getting schema-conforming data from a model: JSON mode versus Structured Outputs with JSON Schema, Pydantic models, validation and repair, and streaming structured responses. Correct handling of missing and uncertain fields, and token and cost tracking for every extraction.
 
 ### Sources
 
@@ -490,11 +527,15 @@ en: Getting schema-conforming data from a model: JSON mode versus Structured Out
   en: Restrict the document type with `Literal`/`enum` and add a business validator (for example, line items sum to the total).
 - uk: Реалізувати repair: при помилці валідації надіслати моделі текст помилки й попросити виправити, максимум 2 спроби.
   en: Implement repair: on a validation error send the error text to the model and ask for a fix, at most 2 attempts.
+- uk: Додати streaming endpoint до екстрактора: клієнт отримує частковий JSON по мірі генерації, а Pydantic-валідація і збереження виконуються лише для завершеного обʼєкта.
+  en: Add a streaming endpoint to the extractor: the client receives partial JSON as it is generated, while Pydantic validation and storage run only on the completed object.
+- uk: Зберігати token usage і вартість кожного запиту екстрактора, прогнати 50 тестових документів і порахувати частку порушень схеми та середню вартість документа.
+  en: Store token usage and cost for every extractor request, run 50 test documents, and report the schema violation rate and the average cost per document.
 
 ### Project
 
-uk: AI Document Extractor: HTTP endpoint приймає текст документа і повертає Pydantic-валідований JSON. Критерії: (1) 50 тестових документів обробляються без порушення схеми; (2) відсутні поля повертаються як `null` з позначкою невизначеності, а не вигадуються; (3) некоректні документи дають контрольовану помилку, а не 500; (4) token usage кожного запиту зберігається.
-en: AI Document Extractor: an HTTP endpoint takes document text and returns Pydantic-validated JSON. Criteria: (1) 50 test documents are processed without schema violations; (2) missing fields come back as `null` with an uncertainty flag instead of being invented; (3) invalid documents produce a controlled error, not a 500; (4) token usage of every request is stored.
+uk: AI Document Extractor: HTTP-сервіс приймає текст документа і через Structured Outputs повертає дані за Pydantic-схемою: назву, дату, організацію, суми, контрагентів і тип документа. Відсутні або невизначені поля повертаються як `null` з позначкою невизначеності, а не вигадуються; некоректні документи дають контрольовану помилку, а не 500; є streaming endpoint; token usage і вартість кожного запиту зберігаються; 50 тестових документів обробляються без порушення схеми; unit tests з замоканою моделлю покривають схему, валідатори й обробку помилок.
+en: AI Document Extractor: an HTTP service takes document text and uses Structured Outputs to return data under a Pydantic schema: title, date, organisation, amounts, counterparties and document type. Missing or uncertain fields come back as `null` with an uncertainty flag instead of being invented; invalid documents produce a controlled error, not a 500; there is a streaming endpoint; token usage and cost of every request are stored; 50 test documents are processed without schema violations; and unit tests with a mocked model cover the schema, validators and error handling.
 
 ### Quiz: basic
 
@@ -666,6 +707,23 @@ en: A schema has `reasoning` and `answer` fields. Why does the field order matte
 why.uk: Токени генеруються зліва направо, тож поле, згенероване пізніше, «бачить» попередні. Якщо `answer` іде першим, міркування вже не впливають на відповідь, хоча токени за них ви платите.
 why.en: Tokens are generated left to right, so a later field "sees" earlier ones. If `answer` comes first, the reasoning can no longer influence it, even though you still pay for those tokens.
 
+#### 5
+
+uk: UI хоче показувати поля витягнутого документа по мірі стрімінгу відповіді зі Structured Outputs. Як це зробити правильно?
+en: The UI wants to show the extracted document's fields while a Structured Outputs response is streaming. How should this be done?
+
+- [ ] uk: Валідувати кожен чанк через `model_validate_json`, бо кожен чанк — валідний JSON за схемою
+  en: Validate every chunk with `model_validate_json`, since each chunk is valid JSON for the schema
+- [x] uk: Частковий JSON парсити толерантно для показу, валідувати Pydantic лише повний обʼєкт
+  en: Parse the partial JSON leniently for display; run Pydantic validation only on the full object
+- [ ] uk: Вимкнути Structured Outputs для стрімінгу і просити модель писати JSON у вільному тексті
+  en: Turn off Structured Outputs for streaming and ask the model to write JSON in free text
+- [ ] uk: Стрімінг несумісний зі Structured Outputs, тож треба чекати на повну відповідь
+  en: Streaming is incompatible with Structured Outputs, so you have to wait for the full reply
+
+why.uk: Під час стрімінгу приходять фрагменти, і частковий JSON невалідний, доки обʼєкт не закрито. Для показу його парсять толерантно (partial JSON parser), а гарантія схеми і бізнес-валідатори застосовуються до завершеного обʼєкта перед збереженням.
+why.en: Streaming delivers fragments, and partial JSON is invalid until the object closes. For display it is parsed leniently (a partial JSON parser), while the schema guarantee and business validators apply to the completed object before it is stored.
+
 ## Skill: tool-calling
 
 uk: Tool calling
@@ -674,8 +732,8 @@ requires: structured-output
 
 ### Description
 
-uk: Function calling: опис tools, цикл виконання tool calls, паралельні виклики та обробка помилок інструментів. Безпечне виконання: перевірка прав, валідація аргументів та idempotency.
-en: Function calling: defining tools, the tool-call execution loop, parallel calls and tool error handling. Safe execution: permission checks, argument validation and idempotency.
+uk: Function calling: опис tools і їхніх аргументів, життєвий цикл виконання tool calls, кілька викликів в одній відповіді та обробка помилок інструментів. Безпечне виконання: перевірка прав, валідація аргументів, timeouts і retry policies, idempotency та logging кожного виклику.
+en: Function calling: defining tools and their arguments, the tool-call execution lifecycle, multiple calls in one response and tool error handling. Safe execution: permission checks, argument validation, timeouts and retry policies, idempotency and logging of every call.
 
 ### Sources
 
@@ -700,11 +758,15 @@ en: Function calling: defining tools, the tool-call execution loop, parallel cal
   en: Add a step limit to the loop and log every tool call (name, arguments, duration, result).
 - uk: Зробити `create_support_ticket` idempotent через idempotency key і перевірити, що повторний виклик не створює дубліката.
   en: Make `create_support_ticket` idempotent with an idempotency key and check that a repeated call creates no duplicate.
+- uk: Передавати контекст поточного користувача у виконання tool із сесії, а не з аргументів моделі, і відхиляти `get_customer_orders` для чужого клієнта помилкою доступу як tool result.
+  en: Pass the current user's context into tool execution from the session, not from the model's arguments, and reject `get_customer_orders` for another user's customer with an access error returned as a tool result.
+- uk: Додати timeout і retry на рівні кожного tool: читання повторювати вільно, а операції із записом — лише з idempotency key.
+  en: Add a timeout and retry per tool: retry reads freely, and writes only with an idempotency key.
 
 ### Project
 
-uk: CRM Assistant з tools `find_customer`, `get_customer_orders`, `get_order_status`, `create_support_ticket`, `search_products`. Критерії: (1) виконує багатокрокові сценарії; (2) не виконує операцій без прав поточного користувача (перевірка в коді, не в prompt); (3) помилки tools не ламають діалог; (4) повторний виклик не створює дублікатів.
-en: A CRM Assistant with tools `find_customer`, `get_customer_orders`, `get_order_status`, `create_support_ticket`, `search_products`. Criteria: (1) handles multi-step scenarios; (2) performs no operation without the current user's permission (checked in code, not in the prompt); (3) tool errors do not break the conversation; (4) a repeated call creates no duplicates.
+uk: CRM Assistant з tools `find_customer`, `get_customer_orders`, `get_order_status`, `create_support_ticket` і `search_products`: аргументи кожного tool валідуються перед виконанням; права поточного користувача перевіряються в коді, а не в prompt, і без них операція не виконується; повторний виклик `create_support_ticket` не створює дубліката завдяки idempotency key; кожен tool має timeout і retry, а його помилки повертаються моделі як tool result і не ламають діалог; кожен tool call логується (назва, аргументи, тривалість, результат); асистент виконує багатокрокові сценарії (знайти клієнта → замовлення → статус → тікет), що покрито тестами з замоканою моделлю.
+en: A CRM Assistant with tools `find_customer`, `get_customer_orders`, `get_order_status`, `create_support_ticket` and `search_products`: every tool's arguments are validated before execution; the current user's permissions are checked in code, not in the prompt, and no operation runs without them; a repeated `create_support_ticket` call creates no duplicate thanks to an idempotency key; every tool has a timeout and retry, and its errors go back to the model as a tool result without breaking the conversation; every tool call is logged (name, arguments, duration, result); the assistant handles multi-step scenarios (find customer → orders → status → ticket), covered by tests with a mocked model.
 
 ### Quiz: basic
 
@@ -880,6 +942,23 @@ en: An agent got stuck calling `search_products` with the same arguments dozens 
 why.uk: Детерміновані ліміти в циклі гарантують, що зациклення не зʼїсть бюджет і час. Виявлення повторів допомагає, але кеш лише робить повтори дешевшими, а prompt не гарантує поведінку.
 why.en: Deterministic limits in the loop guarantee a runaway does not burn budget and time. Detecting repeats helps, but a cache only makes repeats cheaper and a prompt guarantees nothing.
 
+#### 5
+
+uk: `get_customer_orders` повертає моделі повний JSON на 500 замовлень з усіма полями. Відповіді стали повільними, дорогими й менш точними. Що найкраще?
+en: `get_customer_orders` returns the full JSON of 500 orders with every field to the model. Answers became slow, expensive and less accurate. What is best?
+
+- [ ] uk: Перейти на модель з більшим context window, щоб увесь результат tool гарантовано вміщався
+  en: Switch to a model with a larger context window so the whole tool result is sure to fit
+- [x] uk: Спроєктувати результат для моделі: фільтри, пагінація і лише потрібні поля
+  en: Shape the result for the model: filters, pagination and only the fields it needs
+- [ ] uk: Стиснути JSON в один рядок без пробілів, бо пробіли займають більшість токенів
+  en: Minify the JSON to one line without spaces, since whitespace takes most of the tokens
+- [ ] uk: Перенести дані замовлень у `system` prompt, щоб модель бачила їх ще до виклику tool
+  en: Move the order data into the `system` prompt so the model sees it before calling the tool
+
+why.uk: Результат tool — це контекст моделі: зайві дані коштують токенів, latency і відволікають від потрібного. Аргументи для фільтрації та пагінації, короткі поля і підсумки (наприклад, «знайдено 500, показано 20») дають моделі те, що їй треба, і лишають можливість запитати більше.
+why.en: A tool result is model context: extra data costs tokens and latency and distracts from what matters. Filter and pagination arguments, compact fields and summaries (for example, "500 found, 20 shown") give the model what it needs and still let it ask for more.
+
 ## Skill: llm-reliability
 
 uk: LLM reliability
@@ -888,8 +967,8 @@ requires: llm-apis, async-python
 
 ### Description
 
-uk: Надійні виклики LLM у production: streaming через SSE, timeouts, retries з backoff, обробка rate limits (429) і fallbacks між моделями та провайдерами. Provider abstraction і logging/tracing кожного виклику.
-en: Reliable LLM calls in production: streaming over SSE, timeouts, retries with backoff, handling rate limits (429) and fallbacks between models and providers. Provider abstraction and logging/tracing of every call.
+uk: Надійні виклики LLM у production: streaming через SSE, timeouts, retries з backoff, обробка rate limits (429) і клієнтський rate limiting, circuit breakers, fallbacks між моделями та провайдерами, idempotency повторних операцій і token budgets на запит. Provider abstraction і logging/tracing кожного виклику.
+en: Reliable LLM calls in production: streaming over SSE, timeouts, retries with backoff, handling rate limits (429) and client-side rate limiting, circuit breakers, fallbacks between models and providers, idempotency of retried operations and per-request token budgets. Provider abstraction and logging/tracing of every call.
 
 ### Sources
 
@@ -914,6 +993,10 @@ en: Reliable LLM calls in production: streaming over SSE, timeouts, retries with
   en: Log every call: model, prompt version, token usage, latency, status, the provider's request id.
 - uk: Покрити retry/fallback логіку тестами з замоканим клієнтом, що повертає 429 і 500.
   en: Cover the retry/fallback logic with tests using a mocked client that returns 429 and 500.
+- uk: Реалізувати circuit breaker для кожного провайдера (closed → open після N помилок або timeouts поспіль → half-open з пробним запитом після паузи) і покрити тестами всі переходи станів.
+  en: Implement a per-provider circuit breaker (closed → open after N consecutive errors or timeouts → half-open with a probe request after a cooldown) and cover every state transition with tests.
+- uk: Додати клієнтський rate limiter (token bucket за RPM і TPM) перед викликом провайдера, щоб запобігати 429, а не лише повторювати запит після них.
+  en: Add a client-side rate limiter (a token bucket for RPM and TPM) in front of provider calls, so 429s are prevented rather than only retried.
 
 ### Project
 
@@ -1023,6 +1106,23 @@ en: What is most useful to log for every LLM call?
 
 why.uk: Ці поля дозволяють розслідувати інциденти, рахувати вартість і повʼязувати регресії з версіями prompt. Вміст prompts з PII логують обережно: з маскуванням і обмеженим доступом.
 why.en: These fields let you investigate incidents, track cost and tie regressions to prompt versions. Prompt content with PII is logged carefully: masked and with restricted access.
+
+#### 7
+
+uk: Circuit breaker для LLM-провайдера перейшов у стан open. Що відбувається з новими запитами?
+en: The circuit breaker for an LLM provider has switched to the open state. What happens to new requests?
+
+- [x] uk: Вони одразу отримують помилку або йдуть у fallback, не чекаючи на провайдера
+  en: They fail fast or go to the fallback without waiting on the provider
+- [ ] uk: Вони стають у чергу й надсилаються провайдеру, щойно той відновиться
+  en: They are queued and sent to the provider as soon as it recovers
+- [ ] uk: Вони йдуть провайдеру з подвоєним timeout, щоб він встиг відповісти
+  en: They go to the provider with a doubled timeout so it has time to respond
+- [ ] uk: Вони йдуть провайдеру як звичайно, а breaker лише пише попередження в лог
+  en: They go to the provider as usual, and the breaker only logs a warning
+
+why.uk: У стані open breaker не пропускає виклики до провайдера на час cooldown: запити швидко отримують помилку або fallback, і воркери не висять на timeouts. Після паузи стан half-open пропускає пробний запит, щоб перевірити відновлення.
+why.en: In the open state the breaker blocks calls to the provider for a cooldown: requests fail fast or use the fallback, and workers do not hang on timeouts. After the pause the half-open state lets a probe request through to check for recovery.
 
 ### Quiz: advanced
 

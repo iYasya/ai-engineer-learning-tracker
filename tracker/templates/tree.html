@@ -1,6 +1,6 @@
 {% extends 'base.html' %}
 {% import '_tree.html' as g with context %}
-{% block title %}{{ t('tree.title') }} · {{ ov.title }}{% endblock %}
+{% block title %}{{ t('tree.title') }} · {{ t('app.title') }}{% endblock %}
 {% block content %}
 <h1>{{ t('tree.title') }}</h1>
 {% if not tree.skills %}

@@ -11,9 +11,10 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from tracker import journal
 from tracker import models as m
 from tracker import tree as t
-from tracker.repository import InvalidInput, NotFound
+from tracker.errors import InvalidInput, NotFound
 
 DIRECTION_KEY = "dir:"
 MAX_URL = 500
@@ -29,9 +30,19 @@ class TreeView:
     evidence: dict[int, t.Evidence]
     requires: dict[str, list[str]]  # skill slug -> prerequisite slugs
     by_slug: dict[str, m.Skill] = field(init=False)
+    by_id: dict[int, m.Skill] = field(init=False)
 
     def __post_init__(self) -> None:
         self.by_slug = {s.slug: s for s in self.skills}
+        self.by_id = {s.id: s for s in self.skills}
+
+    @property
+    def levels_total(self) -> int:
+        return sum(self.level(s) for s in self.skills)
+
+    @property
+    def skills_with_level(self) -> int:
+        return sum(1 for s in self.skills if self.level(s) > 0)
 
     @property
     def core(self) -> m.Direction | None:
@@ -66,6 +77,57 @@ class TreeView:
             for x in d.targets
             if x.skill_id == skill.id and not d.is_core
         ]
+
+    def owner(self, skill: m.Skill) -> m.Direction:
+        return next(d for d in self.directions if d.id == skill.direction_id)
+
+    def _priority(self) -> dict[int, tuple[int, int, int]]:
+        """Sort key per skill id: the best-ranked direction that targets it, core first
+        on a tie, then the tree position."""
+        rank = {d.id: index for index, (d, _) in enumerate(self.ranked())}
+        best: dict[int, int] = {}
+        for direction in self.directions:
+            for x in direction.targets:
+                if direction.id in rank:
+                    best[x.skill_id] = min(best.get(x.skill_id, len(rank)), rank[direction.id])
+        core = self.core
+        return {
+            s.id: (
+                best.get(s.id, len(rank)),
+                0 if core and s.direction_id == core.id else 1,
+                s.position,
+            )
+            for s in self.skills
+        }
+
+    def available(self, skill: m.Skill) -> bool:
+        """Every prerequisite is at least at AVAILABLE_FROM."""
+        return all(
+            self.level(self.by_slug[r]) >= t.AVAILABLE_FROM
+            for r in self.requires.get(skill.slug, [])
+        )
+
+    def next_skills(self, count: int = 3) -> list[m.Skill]:
+        """Untouched skills whose prerequisites are covered, most useful first."""
+        priority = self._priority()
+        result = [s for s in self.skills if not self.evidence[s.id].started and self.available(s)]
+        return sorted(result, key=lambda s: priority[s.id])[:count]
+
+    def next_steps(self, count: int = 3) -> list[tuple[m.Skill, str]]:
+        """The next step of skills already in progress, then the basic quiz of the next
+        skills to take up: the evidence that can be added right now."""
+        priority = self._priority()
+        started = sorted(
+            (
+                s
+                for s in self.skills
+                if self.evidence[s.id].started and self.evidence[s.id].next_step
+            ),
+            key=lambda s: priority[s.id],
+        )
+        steps = [(s, self.evidence[s.id].next_step) for s in started]
+        steps += [(s, t.STEP_BASIC_QUIZ) for s in self.next_skills(count)]
+        return [(s, step) for s, step in steps[:count] if step]
 
     def direction_graph(self, direction: m.Direction) -> t.Layout:
         """The direction's target skills plus everything they require."""
@@ -117,6 +179,12 @@ async def load_tree(session: AsyncSession) -> TreeView:
     for skill_id, requires_id in rows:
         requires[slug_of[skill_id]].append(slug_of[requires_id])
 
+    evidence = await _evidence(session, skills)
+    return TreeView(directions, skills, evidence, dict(requires))
+
+
+async def _evidence(session: AsyncSession, skills: list[m.Skill]) -> dict[int, t.Evidence]:
+    """The evidence of the given skills (all of them, or just one)."""
     evidence = {
         s.id: t.Evidence(
             project_done=s.project_done_at is not None,
@@ -124,10 +192,11 @@ async def load_tree(session: AsyncSession) -> TreeView:
         )
         for s in skills
     }
+    ids = list(evidence)
     tasks = await session.execute(
-        select(m.SkillTask.skill_id, func.count(), func.count().filter(m.SkillTask.done)).group_by(
-            m.SkillTask.skill_id
-        )
+        select(m.SkillTask.skill_id, func.count(), func.count().filter(m.SkillTask.done))
+        .where(m.SkillTask.skill_id.in_(ids))
+        .group_by(m.SkillTask.skill_id)
     )
     for skill_id, total, done in tasks:
         evidence[skill_id].tasks_total = total
@@ -136,12 +205,30 @@ async def load_tree(session: AsyncSession) -> TreeView:
     for skill_id, kind, correct, total in await session.execute(
         select(
             m.QuizAttempt.skill_id, m.QuizAttempt.kind, m.QuizAttempt.correct, m.QuizAttempt.total
-        )
+        ).where(m.QuizAttempt.skill_id.in_(ids))
     ):
         attempts[(skill_id, kind)].append((correct, total))
     for (skill_id, kind), scores in attempts.items():
         setattr(evidence[skill_id], kind, t.best_score(scores))
-    return TreeView(directions, skills, evidence, dict(requires))
+    return evidence
+
+
+async def levels(session: AsyncSession, skills: list[m.Skill]) -> dict[int, int]:
+    """skill id -> current level."""
+    return {i: e.level for i, e in (await _evidence(session, skills)).items()}
+
+
+async def level_of(session: AsyncSession, skill: m.Skill) -> int:
+    return (await _evidence(session, [skill]))[skill.id].level
+
+
+async def log_level_change(session: AsyncSession, skill: m.Skill, before: int) -> None:
+    """Write a level entry to the journal when an update moved the skill's level."""
+    await session.flush()
+    after = await level_of(session, skill)
+    if after != before:
+        levels = {"from": before, "to": after}
+        journal.log(session, m.ACT_LEVEL, skill.title, skill_id=skill.id, **levels)
 
 
 async def load_skill_tasks(session: AsyncSession, skill: m.Skill) -> list[m.SkillTask]:
@@ -196,11 +283,14 @@ async def set_skill_task(session: AsyncSession, task_id: int, done: bool) -> m.S
     task = await session.get(m.SkillTask, task_id)
     if task is None:
         raise NotFound(f"skill task {task_id} does not exist: reload the page")
-    if task.done != done:
-        task.done = done
-        task.done_at = datetime.now(UTC) if done else None
     skill = await session.get(m.Skill, task.skill_id)
     assert skill is not None
+    if task.done != done:
+        before = await level_of(session, skill)
+        task.done = done
+        task.done_at = datetime.now(UTC) if done else None
+        journal.log(session, m.ACT_SKILL_TASK, task.text, skill_id=skill.id, done=done)
+        await log_level_change(session, skill, before)
     return skill
 
 
@@ -239,11 +329,24 @@ async def grade_quiz(
             }
         )
     correct = sum(r["ok"] for r in results)
+    before = await level_of(session, skill)
+    passed = t.passed((correct, len(questions)))
     session.add(m.QuizAttempt(skill_id=skill.id, kind=kind, correct=correct, total=len(questions)))
-    return QuizResult(correct, len(questions), t.passed((correct, len(questions))), results)
+    journal.log(
+        session,
+        m.ACT_QUIZ,
+        skill.title,
+        skill_id=skill.id,
+        kind=kind,
+        correct=correct,
+        total=len(questions),
+        passed=passed,
+    )
+    await log_level_change(session, skill, before)
+    return QuizResult(correct, len(questions), passed, results)
 
 
-def _valid_url(url: str) -> bool:
+def valid_url(url: str) -> bool:
     parsed = urlparse(url)
     return parsed.scheme in ("http", "https") and bool(parsed.netloc) and " " not in url
 
@@ -251,15 +354,20 @@ def _valid_url(url: str) -> bool:
 async def set_project(session: AsyncSession, slug: str, url: str, done: bool) -> m.Skill:
     skill = await skill_by_slug(session, slug)
     url = url.strip()
-    if url and (len(url) > MAX_URL or not _valid_url(url)):
+    if url and (len(url) > MAX_URL or not valid_url(url)):
         raise InvalidInput("the project link must be an http(s) URL")
     if done and not url:
         raise InvalidInput("a done project needs a link to the code")
+    before = await level_of(session, skill)
+    was_done = skill.project_done_at is not None
     skill.project_url = url or None
     if done and skill.project_done_at is None:
         skill.project_done_at = datetime.now(UTC)
     elif not done:
         skill.project_done_at = None
+    if done != was_done:
+        journal.log(session, m.ACT_PROJECT, skill.title, skill_id=skill.id, done=done, url=url)
+    await log_level_change(session, skill, before)
     return skill
 
 
@@ -268,6 +376,11 @@ async def save_explanation(session: AsyncSession, slug: str, text: str) -> m.Ski
     if len(text) > MAX_EXPLANATION:
         raise InvalidInput(f"the explanation is longer than {MAX_EXPLANATION} characters")
     text = text.strip()
+    before = await level_of(session, skill)
+    changed = text != (skill.explanation or "")
     skill.explanation = text or None
     skill.explanation_at = datetime.now(UTC) if text else None
+    if changed and text:
+        journal.log(session, m.ACT_EXPLANATION, skill.title, skill_id=skill.id, length=len(text))
+    await log_level_change(session, skill, before)
     return skill

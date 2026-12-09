@@ -6,68 +6,84 @@
   <span class="counter" data-progress="{{ key }}">{{ done }} / {{ total }}</span>
 {%- endmacro %}
 
-{% macro status_badge(status, t) -%}
-  <span class="badge status-{{ status | lower | replace(' ', '-') }}">{{ t('status.' ~ status) }}</span>
+{% macro checklist(items) -%}
+  <ul class="tasks">
+    {% for item in items %}
+      <li class="task{% if item.done %} done{% endif %}">
+        <label>
+          <input type="checkbox" data-portfolio-item="{{ item.id }}" {% if item.done %}checked{% endif %}>
+          <span>{{ tr(item.text) | inline }}</span>
+        </label>
+      </li>
+    {% endfor %}
+  </ul>
 {%- endmacro %}
 
-{% macro task(item) -%}
-  <li class="task{% if item.done %} done{% endif %}">
-    <label>
-      <input type="checkbox" data-task="{{ item.id }}" {% if item.done %}checked{% endif %}>
-      <span>{{ item.text | inline }}</span>
-    </label>
+{# One journal feed entry: an activity log row or a note. #}
+{% macro feed_item(item, tree, editable=false) -%}
+  {% set a = item.activity %}
+  <li class="feed-item{% if item.note %} note{% endif %}">
+    <time class="muted small" datetime="{{ item.at.isoformat() }}">{{ item.at.astimezone().strftime('%Y-%m-%d %H:%M') }}</time>
+    {% if a %}
+      {% set skill = tree.by_id.get(a.skill_id) if a.skill_id else none %}
+      <span class="feed-kind kind-{{ a.kind }}">
+        {% if a.kind in ('skill_task', 'project', 'portfolio_item') %}{{ t('act.' ~ a.kind ~ ('.on' if a.data.done else '.off')) }}
+        {% elif a.kind == 'quiz' %}{{ t('act.quiz') }} · {{ t('quiz.' ~ a.data.kind) }}
+        {% else %}{{ t('act.' ~ a.kind) }}{% endif %}
+      </span>
+      <span class="feed-text">
+        {% if a.kind == 'quiz' %}
+          {{ tr(a.subject) }} — <strong>{{ a.data.correct }} / {{ a.data.total }}</strong> {% if a.data.passed %}✓{% else %}✗{% endif %}
+        {% elif a.kind == 'level' %}
+          {{ tr(a.subject) }}: L{{ a.data['from'] }} → <strong>L{{ a.data['to'] }}</strong>
+        {% elif a.kind == 'portfolio_repo' %}
+          {{ tr(a.subject) }}{% if a.data.url %} — <a href="{{ a.data.url }}">{{ a.data.url }}</a>{% endif %}
+        {% else %}
+          {{ tr(a.subject) | inline }}
+        {% endif %}
+        {% if skill and a.kind == 'skill_task' %}<a class="muted small" href="/skill/{{ skill.slug }}">· {{ tr(skill.title) }}</a>{% endif %}
+      </span>
+    {% else %}
+      {% set note = item.note %}
+      <span class="feed-kind kind-note">{{ t('act.note') }}</span>
+      <div class="feed-note" data-note="{{ note.id }}">
+        <div class="note-view">
+          {{ note.text | md }}
+          {% if note.skills %}
+            <p class="note-skills">{% for slug in note.skills %}{% set s = tree.by_slug.get(slug) %}<a class="chip" href="/skill/{{ slug }}">{{ tr(s.title) if s else slug }}</a>{% endfor %}</p>
+          {% endif %}
+          {% if editable %}
+            <div class="actions">
+              <button type="button" class="secondary" data-note-edit>{{ t('journal.edit') }}</button>
+              <button type="button" class="secondary" data-note-delete data-confirm="{{ t('journal.delete_confirm') }}">{{ t('journal.delete') }}</button>
+            </div>
+          {% endif %}
+        </div>
+        {% if editable %}
+          <form class="note-form" data-note-update="{{ note.id }}" hidden>
+            <textarea name="text" rows="6" maxlength="20000" required>{{ note.text }}</textarea>
+            {{ skill_select(tree, note.skills) }}
+            <div class="actions">
+              <button type="button" class="secondary" data-note-cancel>{{ t('common.cancel') }}</button>
+              <button type="submit">{{ t('common.save') }}</button>
+            </div>
+          </form>
+        {% endif %}
+      </div>
+    {% endif %}
   </li>
 {%- endmacro %}
 
-{% macro table(header, rows) -%}
-  <div class="table-wrap">
-    <table>
-      <thead><tr>{% for cell in header %}<th>{{ cell | inline }}</th>{% endfor %}</tr></thead>
-      <tbody>
-        {% for row in rows %}
-          <tr>{% for cell in row %}<td{% if cell.strip('*').replace('.', '').isdigit() %} class="num"{% endif %}>{{ cell | inline }}</td>{% endfor %}</tr>
-        {% endfor %}
-      </tbody>
-    </table>
-  </div>
-{%- endmacro %}
-
-{% macro blocks(items) -%}
-  {% for block in items %}
-    {% set d = block.data %}
-    {% if block.kind == 'tasks' %}
-      <ul class="tasks">{% for item in block.tasks %}{{ task(item) }}{% endfor %}</ul>
-    {% elif block.kind == 'list' %}
-      {% set tag = 'ol' if d.ordered else 'ul' %}
-      <{{ tag }}>{% for text in d['items'] %}<li>{{ text | inline }}</li>{% endfor %}</{{ tag }}>
-    {% elif block.kind == 'paragraph' %}
-      <p>{% for part in d.parts %}{{ part | inline }}{% if not loop.last %}<br>{% endif %}{% endfor %}</p>
-    {% elif block.kind == 'table' %}
-      {{ table(d.header, d.rows) }}
-    {% elif block.kind == 'tracker' %}
-      {{ table([t('tracker.metric'), t('tracker.value')], [
-        [t('tracker.planned'), ov.planned_hours | hours],
-        [t('stat.weeks'), ov.weeks_done ~ ' / ' ~ (ov.weeks | length)],
-        [t('stat.projects'), ov.settings.get('tracker.projects', '')],
-        [t('stat.stage'), ov.settings.get('tracker.stage', '')],
-      ]) }}
-    {% elif block.kind == 'code' %}
-      <pre><code>{{ d.text }}</code></pre>
-    {% elif block.kind == 'quote' %}
-      <blockquote>{{ d.text | inline }}</blockquote>
-    {% endif %}
-  {% endfor %}
-{%- endmacro %}
-
-{% macro section(sec, progress, heading='h3') -%}
-  <section class="block" id="s{{ sec.id }}">
-    {% if sec.title %}
-      <{{ heading }} class="section-title">
-        <span>{{ sec.title | inline }}</span>
-        {% set key = 'section-' ~ sec.id %}
-        {% if key in progress %}{{ counter(key, progress[key][0], progress[key][1]) }}{% endif %}
-      </{{ heading }}>
-    {% endif %}
-    {{ blocks(sec.blocks) }}
-  </section>
+{% macro skill_select(tree, selected=[]) -%}
+  <label class="field">{{ t('journal.note_skills') }}
+    <select name="skills" multiple size="6">
+      {% for direction in tree.directions %}
+        <optgroup label="{{ tr(direction.title) }}">
+          {% for s in tree.skills_of(direction) %}
+            <option value="{{ s.slug }}" {% if s.slug in selected %}selected{% endif %}>{{ tr(s.title) }}</option>
+          {% endfor %}
+        </optgroup>
+      {% endfor %}
+    </select>
+  </label>
 {%- endmacro %}

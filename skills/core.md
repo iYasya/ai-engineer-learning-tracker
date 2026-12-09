@@ -11,8 +11,8 @@ en: Python and typing
 
 ### Description
 
-uk: Мова Python на рівні продакшн-коду: dataclasses, type hints, generics і `Protocol`, decorators, generators, context managers та керування залежностями через uv. Це фундамент для всього іншого: майже весь AI-стек (SDK, ML-бібліотеки, фреймворки для агентів) написаний на Python і спирається на типи.
-en: Python at production level: dataclasses, type hints, generics and `Protocol`, decorators, generators, context managers and dependency management with uv. It is the foundation for everything else: almost the whole AI stack (SDKs, ML libraries, agent frameworks) is Python and relies on types.
+uk: Мова Python на рівні продакшн-коду: collections і comprehensions, functions, closures і decorators, класи, наслідування та dataclasses, type hints, generics і `Protocol`, iterators і generators, context managers, exceptions, керування памʼяттю в CPython, virtual environments і залежності через uv. Це фундамент для всього іншого: майже весь AI-стек (SDK, ML-бібліотеки, фреймворки для агентів) написаний на Python і спирається на типи.
+en: Python at production level: collections and comprehensions, functions, closures and decorators, classes, inheritance and dataclasses, type hints, generics and `Protocol`, iterators and generators, context managers, exceptions, memory management in CPython, virtual environments and dependencies with uv. It is the foundation for everything else: almost the whole AI stack (SDKs, ML libraries, agent frameworks) is Python and relies on types.
 
 ### Sources
 
@@ -37,6 +37,10 @@ en: Python at production level: dataclasses, type hints, generics and `Protocol`
   en: Read a large file in chunks with a generator and compare memory use with a version that loads everything into a `list`.
 - uk: Реалізувати один context manager двома способами: класом з `__enter__`/`__exit__` і через `@contextmanager`.
   en: Implement the same context manager twice: as a class with `__enter__`/`__exit__` and with `@contextmanager`.
+- uk: Побудувати ієрархію доменних винятків (`AppError` → `NotFound`, `ValidationFailed`), обгортати низькорівневі помилки через `raise ... from err` і перевірити, що traceback зберігає першопричину.
+  en: Build a domain exception hierarchy (`AppError` → `NotFound`, `ValidationFailed`), wrap low-level errors with `raise ... from err`, and check that the traceback keeps the root cause.
+- uk: Типізувати вкладену структуру (наприклад, конфіг з `TypedDict`, `Literal` і `dict[str, list[...]]`) так, щоб `mypy --strict` ловив опечатку в ключі та неприпустиме значення.
+  en: Type a nested structure (for example, a config with `TypedDict`, `Literal` and `dict[str, list[...]]`) so that `mypy --strict` catches a typo in a key and an invalid value.
 
 ### Project
 
@@ -145,6 +149,37 @@ en: Why wrap the inner function of a decorator in `@functools.wraps(func)`?
 why.uk: Без `wraps` обгортка виглядає як функція `wrapper`: ламаються логи, документація, а також інструменти, що читають сигнатуру (FastAPI, pytest).
 why.en: Without `wraps` the wrapper looks like a function called `wrapper`: logs and docs break, and so do tools that read the signature (FastAPI, pytest).
 
+#### 7
+
+uk: `fns = [lambda: i for i in range(3)]`. Що поверне `[f() for f in fns]`?
+en: `fns = [lambda: i for i in range(3)]`. What does `[f() for f in fns]` return?
+
+- [ ] `[0, 1, 2]`
+- [x] `[2, 2, 2]`
+- [ ] `[None, None, None]`
+- [ ] uk: `NameError`, бо `i` не існує після завершення comprehension
+  en: `NameError`, because `i` no longer exists once the comprehension ends
+
+why.uk: Closure захоплює змінну, а не її значення: усі lambda читають `i` вже після завершення циклу. Фікс — default-аргумент `lambda i=i: i` або `functools.partial`.
+why.en: A closure captures the variable, not its value: every lambda reads `i` after the loop has finished. The fix is a default argument `lambda i=i: i` or `functools.partial`.
+
+#### 8
+
+uk: Навіщо писати `raise ConfigError("bad config") from err` усередині `except KeyError as err`?
+en: Why write `raise ConfigError("bad config") from err` inside `except KeyError as err`?
+
+- [x] uk: Щоб зберегти першопричину в `__cause__` і показати її в traceback як пряму причину
+  en: To keep the root cause in `__cause__` and show it in the traceback as the direct cause
+- [ ] uk: Щоб `KeyError` перехопив ще раз зовнішній `except KeyError` вище по стеку викликів
+  en: So that an outer `except KeyError` higher up the call stack catches the `KeyError` again
+- [ ] uk: Щоб Python не створював новий обʼєкт винятку і не витрачав памʼять на traceback
+  en: So Python creates no new exception object and spends no memory on the traceback
+- [ ] uk: Без `from` піднімати новий виняток усередині `except` заборонено, це `SyntaxError`
+  en: Without `from`, raising a new exception inside `except` is forbidden and is a `SyntaxError`
+
+why.uk: `from err` записує першопричину в `__cause__`, і traceback показує «The above exception was the direct cause». Без `from` вона теж зберігається (у `__context__`), але виглядає як нова помилка під час обробки.
+why.en: `from err` stores the root cause in `__cause__`, and the traceback says "The above exception was the direct cause". Without `from` it is still kept (in `__context__`), but reads as a new error raised while handling the first.
+
 ### Quiz: advanced
 
 #### 1
@@ -215,6 +250,40 @@ en: For a service deployed in Docker you decide whether to commit `uv.lock`. Whi
 why.uk: Діапазони в `pyproject.toml` дозволяють різні транзитивні версії в різний час. Lock-файл фіксує точне дерево залежностей; оновлення роблять явно через `uv lock --upgrade`.
 why.en: Ranges in `pyproject.toml` allow different transitive versions at different times. The lock file pins the exact dependency tree; upgrades happen explicitly with `uv lock --upgrade`.
 
+#### 5
+
+uk: Довгоживучий сервіс поступово росте в памʼяті. Причина — метод з `@functools.cache` у класі, екземпляри якого створюються на кожен запит. Що відбувається?
+en: A long-running service slowly grows in memory. The cause is a method decorated with `@functools.cache` on a class instantiated per request. What is happening?
+
+- [x] uk: Кеш тримає `self` у ключах, тож усі екземпляри лишаються досяжними і не звільняються
+  en: The cache holds `self` in its keys, so every instance stays reachable and cannot be freed
+- [ ] uk: `functools.cache` копіює весь екземпляр на кожен виклик, і копії накопичуються в heap
+  en: `functools.cache` copies the whole instance on every call, and the copies pile up on the heap
+- [ ] uk: Reference counting не працює для методів класу, тому звільнити їх може лише циклічний GC
+  en: Reference counting does not apply to class methods, so only the cyclic GC can free them
+- [ ] uk: Кеш живе в окремому потоці, а CPython не звільняє памʼять, виділену в інших потоках
+  en: The cache lives in a separate thread, and CPython does not free memory allocated by other threads
+
+why.uk: CPython звільняє обʼєкт, щойно його лічильник посилань падає до нуля (цикли прибирає GC). Кеш на рівні класу — сильне посилання на кожен `self`. Фікс: кеш з `maxsize`, кеш на рівні екземпляра (`cached_property`) або функція без `self`.
+why.en: CPython frees an object as soon as its reference count drops to zero (the GC handles cycles). A class-level cache is a strong reference to every `self`. Fix it with a bounded `maxsize`, a per-instance cache (`cached_property`) or a function without `self`.
+
+#### 6
+
+uk: Decorator `timed` міряє час так: `start = perf_counter(); result = func(*args, **kwargs); log(perf_counter() - start)`. Його застосували до `async def` функції. Що покаже лог?
+en: A `timed` decorator measures time like this: `start = perf_counter(); result = func(*args, **kwargs); log(perf_counter() - start)`. It is applied to an `async def` function. What does the log show?
+
+- [ ] uk: Повний час виконання coroutine, бо decorator чекає на її результат
+  en: The full run time of the coroutine, because the decorator waits for its result
+- [x] uk: Майже нуль: виклик лише створює coroutine, тож потрібна `async` обгортка з `await`
+  en: Almost zero: the call only creates a coroutine, so an `async` wrapper with `await` is needed
+- [ ] uk: Decorator впаде з `TypeError`, бо до `async def` функцій decorators не застосовуються
+  en: The decorator fails with `TypeError`, because decorators cannot wrap `async def` functions
+- [ ] uk: Час до першого `await` у функції, бо саме тоді event loop перемикається на іншу task
+  en: The time until the first `await` in the function, since that is when the loop switches tasks
+
+why.uk: Виклик `async def` функції повертає coroutine, не виконуючи тіла. Decorator для async-функцій має бути `async def wrapper` з `await func(...)`; універсальний decorator перевіряє `inspect.iscoroutinefunction`.
+why.en: Calling an `async def` function returns a coroutine without running the body. A decorator for async functions must be an `async def wrapper` with `await func(...)`; a universal one checks `inspect.iscoroutinefunction`.
+
 ## Skill: async-python
 
 uk: asyncio та concurrency
@@ -223,8 +292,8 @@ requires: python
 
 ### Description
 
-uk: Event loop, tasks, `gather` і `TaskGroup`, semaphores, timeouts, cancellation, різниця між sync та async I/O, а також коли брати threads чи processes з огляду на GIL. AI-сервіси здебільшого чекають на мережу (LLM API, vector DB), тому від правильної concurrency залежать latency і пропускна здатність.
-en: The event loop, tasks, `gather` and `TaskGroup`, semaphores, timeouts, cancellation, sync vs async I/O, and when to reach for threads or processes given the GIL. AI services mostly wait on the network (LLM APIs, vector DBs), so latency and throughput depend on getting concurrency right.
+uk: Event loop, tasks, `gather` і `TaskGroup`, semaphores, timeouts, cancellation, різниця між sync та async I/O і між concurrency та parallelism, а також коли брати threads чи processes з огляду на GIL і free-threaded збірку CPython. AI-сервіси здебільшого чекають на мережу (LLM API, vector DB), тому від правильної concurrency залежать latency і пропускна здатність.
+en: The event loop, tasks, `gather` and `TaskGroup`, semaphores, timeouts, cancellation, sync vs async I/O and concurrency vs parallelism, and when to reach for threads or processes given the GIL and the free-threaded CPython build. AI services mostly wait on the network (LLM APIs, vector DBs), so latency and throughput depend on getting concurrency right.
 
 ### Sources
 
@@ -234,6 +303,7 @@ en: The event loop, tasks, `gather` and `TaskGroup`, semaphores, timeouts, cance
 - [Python: Developing with asyncio](https://docs.python.org/3/library/asyncio-dev.html)
 - [Python: concurrent.futures](https://docs.python.org/3/library/concurrent.futures.html)
 - [Python: Free-threading HOWTO](https://docs.python.org/3/howto/free-threading-python.html)
+- [Real Python: Async IO in Python](https://realpython.com/async-io-python/)
 
 ### Tasks
 
@@ -252,8 +322,8 @@ en: The event loop, tasks, `gather` and `TaskGroup`, semaphores, timeouts, cance
 
 ### Project
 
-uk: Асинхронний HTTP-клієнт для списку URL: паралельні запити з лімітом concurrency, timeout і retry з backoff, коректна обробка помилок без падіння всього батчу, статистика часу (p50/p95, кількість помилок), щонайменше 15 unit tests з `pytest`.
-en: An async HTTP client for a list of URLs: parallel requests with a concurrency limit, timeout and retry with backoff, error handling that does not fail the whole batch, timing stats (p50/p95, error count), and at least 15 unit tests with `pytest`.
+uk: Асинхронний HTTP-клієнт на `httpx` і `asyncio`: приймає список URL і виконує запити паралельно з лімітом одночасних запитів; має timeout і retry з exponential backoff та jitter; обробляє помилки окремих URL без падіння всього батчу і повертає результат для кожного; збирає статистику часу (p50/p95, кількість успішних і невдалих запитів, retries); має щонайменше 15 unit tests на `pytest`, що не ходять у мережу (`httpx.MockTransport`); код проходить `ruff` і `mypy --strict` і опублікований на GitHub.
+en: An async HTTP client on `httpx` and `asyncio`: takes a list of URLs and runs the requests in parallel with a concurrency limit; has a timeout and retry with exponential backoff and jitter; handles per-URL errors without failing the whole batch and returns a result for each; collects timing stats (p50/p95, success and failure counts, retries); has at least 15 `pytest` unit tests that never touch the network (`httpx.MockTransport`); the code passes `ruff` and `mypy --strict` and is published on GitHub.
 
 ### Quiz: basic
 
@@ -429,6 +499,23 @@ en: A producer reads documents from disk quickly, consumers slowly send them to 
 why.uk: Обмежена черга створює backpressure: швидкий producer автоматично сповільнюється до темпу consumers, і памʼять лишається обмеженою.
 why.en: A bounded queue creates backpressure: the fast producer is slowed down to the consumers' pace, and memory stays bounded.
 
+#### 5
+
+uk: Команда хоче пришвидшити CPU-bound обробку threads на free-threaded збірці CPython 3.14 (`python3.14t`). Що треба врахувати?
+en: A team wants to speed up CPU-bound processing with threads on the free-threaded CPython 3.14 build (`python3.14t`). What must they take into account?
+
+- [ ] uk: Free-threaded збірка — стандартна з 3.14, тож достатньо оновити Python, і код стане паралельним
+  en: The free-threaded build is the default since 3.14, so upgrading Python makes the code parallel
+- [x] uk: Threads справді йдуть паралельно, але C-розширення без підтримки знову вмикають GIL
+  en: Threads really run in parallel, but C extensions without support turn the GIL back on
+- [ ] uk: Без GIL `asyncio` більше не потрібен, бо threads стають такими ж дешевими, як coroutines
+  en: Without the GIL `asyncio` is no longer needed, since threads become as cheap as coroutines
+- [ ] uk: Паралельними стають лише процеси `multiprocessing`, а threads і далі виконуються по черзі
+  en: Only `multiprocessing` processes become parallel; threads still take turns as before
+
+why.uk: Free-threaded збірка офіційно підтримується з 3.14, але не є стандартною. Threads виконують Python-код на кількох ядрах, проте імпорт extension, не позначеного як сумісне, знову вмикає GIL з попередженням. Однопотоковий код трохи повільніший, а спільний стан потребує явних locks.
+why.en: The free-threaded build is officially supported since 3.14 but is not the default. Threads run Python code on several cores, yet importing an extension not marked as compatible turns the GIL back on with a warning. Single-threaded code is somewhat slower, and shared state needs explicit locks.
+
 ## Skill: testing
 
 uk: Тестування з pytest
@@ -463,6 +550,8 @@ en: pytest, fixtures, parametrize, mocking, async tests, integration tests with 
   en: Write an integration test against a real PostgreSQL in a container (Testcontainers or a Compose service) with a rollback after each test.
 - uk: Заміряти branch coverage через `pytest --cov --cov-branch` і дописати тест на непокриту гілку.
   en: Measure branch coverage with `pytest --cov --cov-branch` and add a test for an uncovered branch.
+- uk: Запускати unit tests з вимкненою мережею (`pytest-socket`, `--disable-socket`), а HTTP-клієнт тестувати через `httpx.MockTransport`, щоб набір не залежав від зовнішніх сервісів.
+  en: Run unit tests with networking disabled (`pytest-socket`, `--disable-socket`) and test the HTTP client through `httpx.MockTransport`, so the suite does not depend on external services.
 
 ### Project
 
@@ -641,6 +730,23 @@ en: What is a sensible way to test code that calls an LLM API?
 why.uk: Логіка навколо моделі (промпти, парсинг, обробка помилок) детермінована й тестується дешево. Поведінку самої моделі перевіряють evals; навіть `temperature=0` не гарантує однакового тексту.
 why.en: The logic around the model (prompts, parsing, error handling) is deterministic and cheap to test. The model's behaviour is checked with evals; even `temperature=0` does not guarantee identical text.
 
+#### 5
+
+uk: Unit tests HTTP-клієнта ходять у sandbox платіжного провайдера: набір повільний і періодично червоний через збої sandbox. Що найкраще?
+en: The HTTP client's unit tests call a payment provider's sandbox: the suite is slow and periodically red because of sandbox outages. What is best?
+
+- [ ] uk: Додати `pytest-rerunfailures` з трьома повторами, щоб нестабільні тести не блокували merge
+  en: Add `pytest-rerunfailures` with three reruns so the flaky tests stop blocking merges
+- [x] uk: Мокати транспорт в unit tests, а sandbox винести в окремі contract tests за розкладом
+  en: Mock the transport in unit tests and move the sandbox to separate scheduled contract tests
+- [ ] uk: Прибрати тести клієнта зовсім, бо інтеграцію однаково перевіряє QA на staging
+  en: Remove the client tests altogether, since QA checks the integration on staging anyway
+- [ ] uk: Один раз записати відповіді sandbox і більше ніколи їх не оновлювати, щоб тести були стабільні
+  en: Record the sandbox responses once and never refresh them, so that the tests stay stable
+
+why.uk: Unit tests мають бути швидкими й детермінованими, тому зовнішній API підмінюють на рівні транспорту. Реальну сумісність з API перевіряє невеликий окремий набір contract tests, падіння якого сигналізує про зміну API, а не блокує кожен PR. Записані відповіді треба періодично оновлювати.
+why.en: Unit tests must be fast and deterministic, so the external API is replaced at the transport level. Real compatibility is checked by a small separate contract suite whose failure signals an API change instead of blocking every PR. Recorded responses need periodic refreshing.
+
 ## Skill: backend-api
 
 uk: FastAPI та Pydantic
@@ -649,8 +755,8 @@ requires: async-python
 
 ### Description
 
-uk: FastAPI і Pydantic v2: routing, dependency injection, валідація, обробка помилок, background tasks, lifespan і OpenAPI. Майже кожна AI-фіча доходить до користувача через API, а Pydantic ще й валідує structured output від LLM.
-en: FastAPI and Pydantic v2: routing, dependency injection, validation, error handling, background tasks, lifespan and OpenAPI. Nearly every AI feature reaches users through an API, and Pydantic also validates structured output from LLMs.
+uk: FastAPI і Pydantic v2: routing, dependency injection, валідація, middleware, обробка помилок, background tasks, lifespan, автентифікація, логування, конфігурація і OpenAPI. Майже кожна AI-фіча доходить до користувача через API, а Pydantic ще й валідує structured output від LLM.
+en: FastAPI and Pydantic v2: routing, dependency injection, validation, middleware, error handling, background tasks, lifespan, authentication, logging, configuration and OpenAPI. Nearly every AI feature reaches users through an API, and Pydantic also validates structured output from LLMs.
 
 ### Sources
 
@@ -660,6 +766,9 @@ en: FastAPI and Pydantic v2: routing, dependency injection, validation, error ha
 - [FastAPI: Concurrency and async / await](https://fastapi.tiangolo.com/async/)
 - [Pydantic: Models](https://docs.pydantic.dev/latest/concepts/models/)
 - [Pydantic: Validators](https://docs.pydantic.dev/latest/concepts/validators/)
+- [FastAPI: Middleware](https://fastapi.tiangolo.com/tutorial/middleware/)
+- [FastAPI: OAuth2 with Password (and hashing), Bearer with JWT tokens](https://fastapi.tiangolo.com/tutorial/security/oauth2-jwt/)
+- [FastAPI Advanced User Guide](https://fastapi.tiangolo.com/advanced/)
 
 ### Tasks
 
@@ -675,11 +784,15 @@ en: FastAPI and Pydantic v2: routing, dependency injection, validation, error ha
   en: Run post-upload processing with `BackgroundTasks`, and create and close a shared `httpx.AsyncClient` in `lifespan`.
 - uk: Налаштувати OpenAPI: tags, приклади запитів, коди відповідей для помилок, і перевірити результат у `/docs`.
   en: Tune the OpenAPI schema (tags, request examples, error response codes) and check the result in `/docs`.
+- uk: Реалізувати реєстрацію і вхід з хешуванням паролів та OAuth2 password flow з JWT і захистити endpoints документів залежністю `get_current_user`.
+  en: Implement sign-up and login with password hashing and the OAuth2 password flow with JWT, and protect the document endpoints with a `get_current_user` dependency.
+- uk: Додати HTTP middleware, що присвоює кожному запиту `X-Request-ID` і пише структурований лог з методом, шляхом, статусом і тривалістю.
+  en: Add an HTTP middleware that assigns every request an `X-Request-ID` and writes a structured log line with method, path, status and duration.
 
 ### Project
 
-uk: Document Management API: реєстрація й авторизація, завантаження документів, метадані в PostgreSQL, CRUD і фонова обробка. Критерії: повна OpenAPI-документація, єдиний формат помилок без витоку внутрішніх деталей, тести з `dependency_overrides`, запуск однією командою.
-en: A Document Management API: sign-up and auth, document upload, metadata in PostgreSQL, CRUD and background processing. Criteria: complete OpenAPI docs, a single error format that leaks no internals, tests with `dependency_overrides`, and a one-command start.
+uk: Document Management API на FastAPI: реєстрація й авторизація користувачів, завантаження документів, метадані в PostgreSQL з міграціями, CRUD з перевіркою власника, фонова обробка після завантаження. Зрозуміла структура модулів (routers, services, repositories), повна OpenAPI-документація, єдиний формат помилок без витоку внутрішніх деталей, структуровані логи з request id, конфігурація через змінні середовища. Проєкт запускається однією командою через Docker Compose, а unit та integration tests (з `dependency_overrides`) проходять без зовнішніх сервісів.
+en: A Document Management API on FastAPI: user sign-up and auth, document upload, metadata in PostgreSQL with migrations, CRUD with an ownership check, and background processing after upload. A clear module structure (routers, services, repositories), complete OpenAPI docs, a single error format that leaks no internals, structured logs with a request id, and configuration through environment variables. The project starts with one command via Docker Compose, and the unit and integration tests (with `dependency_overrides`) pass without external services.
 
 ### Quiz: basic
 
@@ -784,6 +897,23 @@ en: Why is a `get_session` dependency written with `yield` rather than `return`?
 
 why.uk: Код до `yield` — setup, код після — teardown, як у context manager. Так кожен запит отримує свою сесію, і вона закривається навіть після помилки.
 why.en: Code before `yield` is setup and code after it is teardown, like a context manager. Each request gets its own session, and it is closed even after an error.
+
+#### 7
+
+uk: Для кожного запиту треба згенерувати request id, заміряти тривалість і записати їх у лог, включно з 404 і помилками валідації. Де це зробити у FastAPI?
+en: Every request needs a request id and a duration written to the log, including 404s and validation errors. Where should this go in FastAPI?
+
+- [x] uk: В HTTP middleware, яке обгортає кожен запит ще до вибору route
+  en: In an HTTP middleware that wraps every request before routing
+- [ ] uk: У залежності, доданій через `Depends` до кожного endpoint окремо
+  en: In a dependency added with `Depends` to each endpoint separately
+- [ ] uk: В `exception_handler`, бо він викликається для кожної відповіді
+  en: In an `exception_handler`, since it runs for every response
+- [ ] uk: У `lifespan`, бо він виконується навколо кожного запиту
+  en: In `lifespan`, because it runs around each incoming request
+
+why.uk: Middleware бачить кожен запит і відповідь, навіть ті, що не дійшли до route (404) або впали на валідації. Залежності виконуються лише для знайденого route, `exception_handler` — лише для винятків, а `lifespan` — один раз на старті й зупинці застосунку.
+why.en: A middleware sees every request and response, including those that never reach a route (404) or fail validation. Dependencies run only for a matched route, an `exception_handler` only for exceptions, and `lifespan` once at application startup and shutdown.
 
 ### Quiz: advanced
 
@@ -1073,8 +1203,8 @@ requires: backend-api
 
 ### Description
 
-uk: Docker-образи, Docker Compose для локального оточення, GitHub Actions для CI, конфігурація через змінні середовища і робота із секретами. Так сервіс однаково запускається в колеги, в CI і в продакшені, а API-ключі до LLM-провайдерів не потрапляють у репозиторій.
-en: Docker images, Docker Compose for local environments, GitHub Actions for CI, configuration through environment variables, and secrets handling. This is how a service runs the same on a colleague's laptop, in CI and in production, and how LLM provider API keys stay out of the repository.
+uk: Docker-образи й контейнери, Docker Compose для локального оточення (API, worker, PostgreSQL з pgvector, Redis), фонові воркери та обробка через черги, health checks, GitHub Actions для CI/CD, конфігурація через змінні середовища і робота із секретами. Так сервіс однаково запускається в колеги, в CI і в продакшені, а API-ключі до LLM-провайдерів не потрапляють у репозиторій.
+en: Docker images and containers, Docker Compose for local environments (API, worker, PostgreSQL with pgvector, Redis), background workers and queue-based processing, health checks, GitHub Actions for CI/CD, configuration through environment variables, and secrets handling. This is how a service runs the same on a colleague's laptop, in CI and in production, and how LLM provider API keys stay out of the repository.
 
 ### Sources
 
@@ -1084,6 +1214,7 @@ en: Docker images, Docker Compose for local environments, GitHub Actions for CI,
 - [uv: Using uv in Docker](https://docs.astral.sh/uv/guides/integration/docker/)
 - [GitHub Actions documentation](https://docs.github.com/en/actions)
 - [Pydantic Settings](https://docs.pydantic.dev/latest/concepts/pydantic_settings/)
+- [Redis Documentation](https://redis.io/docs/latest/)
 
 ### Tasks
 
@@ -1099,11 +1230,15 @@ en: Docker images, Docker Compose for local environments, GitHub Actions for CI,
   en: Set up a GitHub Actions workflow on every PR: `ruff`, a type check and `pytest` with PostgreSQL as a service container, with uv caching.
 - uk: Передати API-ключ у workflow через GitHub Actions secrets і переконатися, що в логах він замаскований.
   en: Pass an API key to the workflow through GitHub Actions secrets and confirm it is masked in the logs.
+- uk: Додати в `compose.yaml` Redis і окремий сервіс worker з того самого образу з іншою командою, що забирає задачі з черги, і показати, що worker масштабується окремо від API (`docker compose up --scale worker=3`).
+  en: Add Redis and a separate worker service to `compose.yaml`, built from the same image with a different command, that consumes jobs from a queue, and show that the worker scales separately from the API (`docker compose up --scale worker=3`).
+- uk: Додати endpoints `/health/live` і `/health/ready` (ready перевіряє PostgreSQL і Redis) та використати ready як `healthcheck` сервісу API в Compose.
+  en: Add `/health/live` and `/health/ready` endpoints (ready checks PostgreSQL and Redis) and use ready as the API service `healthcheck` in Compose.
 
 ### Project
 
-uk: Готовий до деплою каркас сервісу: `docker compose up` з чистого checkout піднімає API, PostgreSQL і застосовує міграції; CI на PR проганяє лінтер і тести проти PostgreSQL і має бути зеленим; у репозиторії й образі немає секретів; контейнер працює від non-root користувача.
-en: A deploy-ready service skeleton: `docker compose up` from a clean checkout starts the API and PostgreSQL and applies migrations; CI on PRs runs the linter and tests against PostgreSQL and is green; no secrets in the repo or the image; the container runs as a non-root user.
+uk: Розгортання AI-застосунку: Docker Compose для локального запуску з окремими процесами API і worker, PostgreSQL з pgvector, Redis і фоновою індексацією документів через чергу. Конфігурація лише через змінні середовища (`.env.example` у репозиторії, секретів немає ні в репозиторії, ні в образі), health checks для API і його залежностей, CI на кожен PR автоматично проганяє лінтер і тести. Monitoring і tracing дозволяють простежити запит від API до LLM і бази даних, latency і token cost вимірюються, недоступність зовнішнього LLM API обробляється контрольовано, а система розгортається на чистому середовищі за README.
+en: Deploying an AI application: Docker Compose for local runs with separate API and worker processes, PostgreSQL with pgvector, Redis, and background document ingestion through a queue. Configuration only through environment variables (`.env.example` in the repo, no secrets in the repo or the image), health checks for the API and its dependencies, and CI on every PR that runs the linter and tests automatically. Monitoring and tracing let you follow a request from the API to the LLM and the database, latency and token cost are measured, an outage of the external LLM API is handled in a controlled way, and the system deploys to a clean environment by following the README.
 
 ### Quiz: basic
 
@@ -1209,6 +1344,23 @@ en: A workflow runs on `pull_request` from a fork and fails because `secrets.API
 why.uk: Код із форку недовірений, тож GitHub не дає йому секретів. Тести мають проходити без справжніх ключів, на моках.
 why.en: Code from a fork is untrusted, so GitHub does not give it secrets. Tests should pass without real keys, using mocks.
 
+#### 7
+
+uk: Навіщо запускати API і worker фонових задач як окремі сервіси, навіть якщо вони зібрані з одного образу?
+en: Why run the API and the background job worker as separate services, even when they are built from the same image?
+
+- [ ] uk: Docker не дозволяє одночасно запускати два процеси Python з одного образу
+  en: Docker does not allow two Python processes from one image to run at the same time
+- [x] uk: Їх масштабують і перезапускають окремо, а довгі задачі не забирають ресурси API
+  en: They scale and restart separately, and long jobs do not take resources from the API
+- [ ] uk: Так образ стає меншим, бо кожен сервіс завантажує лише свою частину коду
+  en: It makes the image smaller, because each service loads only its own part of the code
+- [ ] uk: Worker без окремого сервісу не має доступу до змінних середовища з файлу `.env`
+  en: Without its own service the worker has no access to environment variables from `.env`
+
+why.uk: Навантаження API (короткі запити) і воркерів (довгі задачі) різне, тому їх масштабують, обмежують і перезапускають незалежно. Один образ з різними командами спрощує збірку і гарантує однаковий код.
+why.en: The API (short requests) and the workers (long jobs) have different load, so they are scaled, limited and restarted independently. One image with different commands keeps the build simple and the code identical.
+
 ### Quiz: advanced
 
 #### 1
@@ -1279,6 +1431,23 @@ en: What is the safer way to use a third-party action in a workflow?
 why.uk: Тег чи гілка можуть вказати на шкідливий код після компрометації автора. SHA незмінний, а оновлення можна автоматизувати через Dependabot.
 why.en: A tag or branch can point to malicious code after the author is compromised. A SHA is immutable, and updates can be automated with Dependabot.
 
+#### 5
+
+uk: Readiness-перевірка API робить тестовий запит до зовнішнього LLM-провайдера і повертає 503, якщо він не відповідає. Що станеться під час збою провайдера?
+en: The API's readiness check sends a test request to the external LLM provider and returns 503 when it does not answer. What happens during a provider outage?
+
+- [x] uk: Усі репліки одночасно стануть «неготовими», і весь сервіс зникне з балансувальника
+  en: All replicas turn "not ready" at once and the whole service drops out of the load balancer
+- [ ] uk: Оркестратор перенаправить трафік на здорові репліки, тож користувачі не помітять збою
+  en: The orchestrator moves traffic to the healthy replicas, so users will not notice the outage
+- [ ] uk: Перевірка лише витратить трохи токенів, зате балансувальник завжди знатиме реальний стан провайдера
+  en: The check only costs a few tokens, and in return the load balancer always knows the provider's real state
+- [ ] uk: Compose і Kubernetes ігнорують код 503 у health checks і реагують лише на timeout
+  en: Compose and Kubernetes ignore a 503 in health checks and react only to timeouts
+
+why.uk: Readiness має перевіряти власні залежності сервісу (БД, Redis), а не спільний зовнішній API: інакше збій провайдера одночасно вимикає всі репліки. Недоступність LLM обробляють у коді: timeout, circuit breaker, fallback або зрозуміла помилка користувачу.
+why.en: Readiness should check the service's own dependencies (database, Redis), not a shared external API; otherwise a provider outage takes every replica out at once. LLM unavailability is handled in code: timeout, circuit breaker, fallback or a clear error to the user.
+
 ## Skill: ml-basics
 
 uk: Основи Machine Learning
@@ -1287,8 +1456,8 @@ requires: python
 
 ### Description
 
-uk: NumPy і Pandas, розбиття на train/validation/test, overfitting, метрики (precision, recall, F1, ROC-AUC), pipelines у scikit-learn, gradient descent і базова ідея нейромереж. Без цього неможливо чесно оцінити якість моделі, класифікатора чи навіть RAG-системи.
-en: NumPy and Pandas, train/validation/test splits, overfitting, metrics (precision, recall, F1, ROC-AUC), scikit-learn pipelines, gradient descent and the basic idea of neural networks. Without this you cannot honestly evaluate a model, a classifier or even a RAG system.
+uk: Supervised і unsupervised learning, classification і regression, features і labels, NumPy і Pandas, розбиття на train/validation/test, overfitting і underfitting, loss functions і gradient descent, метрики (precision, recall, F1, confusion matrix, ROC-AUC), pipelines у scikit-learn, нейромережі та backpropagation на концептуальному рівні. Без цього неможливо чесно оцінити якість моделі, класифікатора чи навіть RAG-системи.
+en: Supervised and unsupervised learning, classification and regression, features and labels, NumPy and Pandas, train/validation/test splits, overfitting and underfitting, loss functions and gradient descent, metrics (precision, recall, F1, confusion matrix, ROC-AUC), scikit-learn pipelines, and neural networks and backpropagation at concept level. Without this you cannot honestly evaluate a model, a classifier or even a RAG system.
 
 ### Sources
 
@@ -1313,11 +1482,13 @@ en: NumPy and Pandas, train/validation/test splits, overfitting, metrics (precis
   en: Tune the `C` hyperparameter with `GridSearchCV` on the pipeline without touching the test set.
 - uk: Реалізувати gradient descent для лінійної регресії на NumPy і побудувати графік loss для трьох значень learning rate.
   en: Implement gradient descent for linear regression in NumPy and plot the loss for three learning rates.
+- uk: Очистити тексти (дублікати, порожні й надто короткі відгуки, HTML-розмітка) і перевірити, що однакові тексти не потрапили одночасно в train і test.
+  en: Clean the texts (duplicates, empty or very short reviews, HTML markup) and check that identical texts did not end up in both train and test.
 
 ### Project
 
-uk: Класифікатор відгуків: scikit-learn pipeline, підбір гіперпараметрів через cross-validation, фінальні метрики на відкладеному test set, розбір щонайменше 20 помилок моделі з висновками в README.
-en: A review classifier: a scikit-learn pipeline, hyperparameter tuning with cross-validation, final metrics on a held-out test set, and an analysis of at least 20 model errors with conclusions in the README.
+uk: Класифікатор текстів відгуків: датасет очищено і розбито на train/test зі стратифікацією; проста classification model у scikit-learn pipeline з підбором гіперпараметрів через cross-validation лише на train; precision, recall, F1 і confusion matrix на відкладеному test set порівняно з baseline `DummyClassifier`; розбір щонайменше 20 помилок моделі з висновками в README.
+en: A review text classifier: the dataset is cleaned and split into train/test with stratification; a simple classification model in a scikit-learn pipeline with hyperparameters tuned by cross-validation on train only; precision, recall, F1 and the confusion matrix on a held-out test set compared with a `DummyClassifier` baseline; and an analysis of at least 20 model errors with conclusions in the README.
 
 ### Quiz: basic
 
@@ -1423,6 +1594,57 @@ en: Why put `StandardScaler` or `TfidfVectorizer` inside a `Pipeline` instead of
 why.uk: Fit на всіх даних — це data leakage: середні, словник чи IDF уже «бачили» test. `Pipeline` гарантує правильний порядок і в cross-validation.
 why.en: Fitting on all data is data leakage: the means, vocabulary or IDF have already "seen" the test set. A `Pipeline` keeps the right order, including in cross-validation.
 
+#### 7
+
+uk: Що обчислює backpropagation під час навчання нейромережі?
+en: What does backpropagation compute when a neural network is trained?
+
+- [x] uk: Градієнти loss за кожною вагою, за якими gradient descent оновлює ваги
+  en: Gradients of the loss for every weight, used by gradient descent to update them
+- [ ] uk: Оптимальний learning rate для кожного шару, щоб навчання збігалося швидше
+  en: The optimal learning rate for each layer, so that training converges faster
+- [ ] uk: Передбачення моделі на validation set після кожної епохи для early stopping
+  en: The model's predictions on the validation set after each epoch, for early stopping
+- [ ] uk: Нові випадкові ваги для шарів, у яких loss зріс на останньому кроці
+  en: New random weights for the layers whose loss grew on the last step
+
+why.uk: Forward pass рахує передбачення і loss, backpropagation через chain rule поширює похибку від виходу до входу і дає градієнт для кожної ваги. Далі оптимізатор (gradient descent та його варіанти) робить крок проти градієнта.
+why.en: The forward pass computes predictions and the loss; backpropagation uses the chain rule to push the error from the output back to the input and yields a gradient for every weight. The optimizer (gradient descent or a variant) then steps against the gradient.
+
+#### 8
+
+uk: Train і validation accuracy обидві близько 60%, а простий baseline дає 58%. Що це найімовірніше означає?
+en: Train and validation accuracy are both around 60%, and a simple baseline gets 58%. What does this most likely mean?
+
+- [ ] uk: Overfitting: модель запамʼятала train, тож її треба спростити або додати регуляризацію
+  en: Overfitting: the model memorised train, so simplify it or add regularisation
+- [x] uk: Underfitting: модель надто проста або ознаки надто слабкі
+  en: Underfitting: the model is too simple or the features too weak
+- [ ] uk: Data leakage: дані з test потрапили в train, тому обидві метрики завищені
+  en: Data leakage: test data got into train, so both metrics are inflated
+- [ ] uk: Модель навчена правильно, а проблема лише в тому, що validation set замалий
+  en: The model is fine; the only problem is that the validation set is too small
+
+why.uk: Низька якість і на train, і на validation, ледь краща за baseline, — ознака underfitting: модель не вловлює закономірностей. Overfitting виглядає інакше: train висока, validation помітно нижча.
+why.en: Low quality on both train and validation, barely above the baseline, is underfitting: the model does not capture the pattern. Overfitting looks different: high train, noticeably lower validation.
+
+#### 9
+
+uk: Є 50 000 відгуків без розмітки, і треба знайти групи схожих тем. Який це тип задачі?
+en: You have 50,000 unlabelled reviews and need to find groups of similar topics. What type of task is it?
+
+- [ ] uk: Supervised classification, бо на виході — категорії
+  en: Supervised classification, because the output is categories
+- [x] uk: Unsupervised learning (clustering), бо labels немає
+  en: Unsupervised learning (clustering), since there are no labels
+- [ ] uk: Regression, бо кількість груп — числове значення
+  en: Regression, because the number of groups is a numeric value
+- [ ] uk: Reinforcement learning, бо групи уточнюються з кожною ітерацією
+  en: Reinforcement learning, as the groups are refined on every iteration
+
+why.uk: Supervised learning вчиться на парах features → label. Без labels шукають структуру в самих даних — clustering, наприклад k-means на embeddings відгуків.
+why.en: Supervised learning learns from feature → label pairs. Without labels you look for structure in the data itself: clustering, for example k-means over review embeddings.
+
 ### Quiz: advanced
 
 #### 1
@@ -1501,8 +1723,8 @@ requires: ml-basics
 
 ### Description
 
-uk: Токени й tokenization, transformer та attention на рівні концепцій, context window, sampling (temperature, top-p), embeddings і cosine similarity, hallucinations, різниця між pretraining та instruction tuning. Це ментальна модель, без якої промпти, RAG і агенти перетворюються на шаманство.
-en: Tokens and tokenization, the transformer and attention at concept level, the context window, sampling (temperature, top-p), embeddings and cosine similarity, hallucinations, and pretraining vs instruction tuning. This is the mental model without which prompts, RAG and agents turn into guesswork.
+uk: Основи NLP, токени й tokenization, word і sentence embeddings та векторні представлення, cosine similarity, transformer на рівні концепцій (self-attention, multi-head attention, encoder і decoder), pretraining та inference (autoregressive генерація), context window, sampling (temperature, top-p), hallucinations і різниця між pretraining та instruction tuning. Це ментальна модель, без якої промпти, RAG і агенти перетворюються на шаманство.
+en: NLP fundamentals, tokens and tokenization, word and sentence embeddings and vector representations, cosine similarity, the transformer at concept level (self-attention, multi-head attention, encoder and decoder), pretraining and inference (autoregressive generation), the context window, sampling (temperature, top-p), hallucinations, and pretraining vs instruction tuning. This is the mental model without which prompts, RAG and agents turn into guesswork.
 
 ### Sources
 
@@ -1525,11 +1747,13 @@ en: Tokens and tokenization, the transformer and attention at concept level, the
   en: Count the tokens of a long document before sending it to a model and implement truncation or splitting to fit the context window.
 - uk: Зібрати 5 прикладів hallucinations (вигадані факти чи посилання) і для кожного записати, який контекст у промпті їм запобіг би.
   en: Collect 5 examples of hallucinations (made-up facts or citations) and note for each what context in the prompt would have prevented it.
+- uk: Реалізувати scaled dot-product attention на NumPy для 4 токенів (`softmax(Q @ K.T / sqrt(d)) @ V`) і перевірити, що ваги в кожному рядку в сумі дають 1.
+  en: Implement scaled dot-product attention in NumPy for 4 tokens (`softmax(Q @ K.T / sqrt(d)) @ V`) and check that the weights in each row sum to 1.
 
 ### Project
 
-uk: Semantic search: 500–1000 документів, embeddings збережені локально, cosine similarity реалізована вручну, пошук за текстовим запитом і письмове порівняння з keyword search щонайменше на 10 запитах.
-en: Semantic search: 500–1000 documents, embeddings stored locally, cosine similarity implemented by hand, search by text query, and a written comparison with keyword search on at least 10 queries.
+uk: Міні-трансформер у NumPy і звіт про токенізацію: scaled dot-product та multi-head attention з causal mask, прогін через крихітну decoder-only модель із готовими вагами (наприклад, GPT-2 з Hugging Face) і перевірка, що logits збігаються з `transformers` до похибки float; порівняння щонайменше трьох токенізаторів на однаковому українському й англійському тексті (кількість токенів, вартість за актуальними цінами, вплив на context window); README з висновками про prefill/decode та про те, коли довжина промпту важить більше, ніж розмір моделі.
+en: A mini transformer in NumPy plus a tokenization report: scaled dot-product and multi-head attention with a causal mask, a forward pass of a tiny decoder-only model with pretrained weights (e.g. GPT-2 from Hugging Face) checked to match `transformers` logits within float tolerance; a comparison of at least three tokenizers on the same Ukrainian and English text (token count, cost at current prices, effect on the context window); a README with conclusions on prefill/decode and on when prompt length matters more than model size.
 
 ### Quiz: basic
 
@@ -1635,6 +1859,40 @@ en: What is the context window?
 why.uk: Модель не має памʼяті між запитами: усе, що вона «знає» про розмову, має бути в контексті. У ліміт зазвичай входять і вхідні токени, і згенеровані.
 why.en: The model has no memory between requests: everything it "knows" about the conversation must be in the context. The limit usually covers both input and generated tokens.
 
+#### 7
+
+uk: Навіщо transformer використовує multi-head attention замість однієї attention?
+en: Why does a transformer use multi-head attention instead of a single attention?
+
+- [x] uk: Кожна head паралельно вчиться помічати різні звʼязки між токенами
+  en: Each head learns to attend to different relations between tokens in parallel
+- [ ] uk: Кожна head обробляє свій шматок context window, тож контекст стає довшим
+  en: Each head handles its own slice of the context window, so the context gets longer
+- [ ] uk: Heads голосують за наступний токен, і перемагає вибір більшості
+  en: The heads vote on the next token, and the majority choice wins
+- [ ] uk: Кілька heads потрібні лише під час навчання, а на inference лишається одна
+  en: Several heads are needed only in training; inference keeps just one of them
+
+why.uk: Кожна head має власні проєкції Q, K і V та може фокусуватися на іншому типі звʼязку (синтаксис, кореферентність, позиція). Їхні виходи конкатенуються і проєктуються назад у спільний простір.
+why.en: Each head has its own Q, K and V projections and can focus on a different kind of relation (syntax, coreference, position). Their outputs are concatenated and projected back into a shared space.
+
+#### 8
+
+uk: Яка архітектура типова для моделей, що генерують текст (GPT, Llama), і яка — для класичних моделей sentence embeddings (BERT-подібних)?
+en: Which architecture is typical for text-generating models (GPT, Llama), and which for classic sentence embedding models (BERT-like)?
+
+- [ ] uk: Обидві — encoder-decoder, різниця лише в розмірі моделі
+  en: Both are encoder-decoder; they differ only in model size
+- [x] uk: Генеративні — decoder-only, embedding-моделі — encoder-only
+  en: Generative ones are decoder-only, embedding ones encoder-only
+- [ ] uk: Генеративні — encoder-only, embedding-моделі — decoder-only
+  en: Generative ones are encoder-only, embedding ones decoder-only
+- [ ] uk: Генеративні — encoder-decoder, embedding-моделі — рекурентні мережі
+  en: Generative ones are encoder-decoder, embedding ones recurrent networks
+
+why.uk: Decoder-only модель бачить лише попередні токени і генерує текст по одному токену. Encoder бачить увесь текст в обидва боки, тому добре стискає його зміст у вектор. Частина сучасних embedding-моделей побудована на decoder, але класичний BERT — encoder.
+why.en: A decoder-only model sees only previous tokens and generates text one token at a time. An encoder sees the whole text in both directions, so it compresses meaning into a vector well. Some modern embedding models are decoder-based, but classic BERT is an encoder.
+
 ### Quiz: advanced
 
 #### 1
@@ -1704,3 +1962,252 @@ en: Why not just put all company documents into the context of a model with a la
 
 why.uk: У стандартній attention обчислення ростуть квадратично з довжиною послідовності, і за кожен токен платять. Тому зазвичай спершу знаходять релевантні фрагменти (retrieval), а не дають усе.
 why.en: Standard attention compute grows quadratically with sequence length, and every token is billed. That is why you usually retrieve the relevant pieces first instead of sending everything.
+
+#### 5
+
+uk: Запит має prompt на 10 000 токенів і відповідь на 500 токенів. Чому генерація відповіді займає більшу частину часу, хоча токенів у ній у 20 разів менше?
+en: A request has a 10,000-token prompt and a 500-token answer. Why does generating the answer take most of the time, though it has 20 times fewer tokens?
+
+- [x] uk: Prompt обробляється паралельно за один прохід (prefill), а відповідь — по одному токену
+  en: The prompt is processed in parallel in one pass (prefill), the answer one token at a time
+- [ ] uk: Модель перечитує весь prompt з нуля для кожного токена відповіді, бо нічого не кешується
+  en: The model re-reads the whole prompt from scratch for every answer token, as nothing is cached
+- [ ] uk: Вихідні токени дорожчі, тому провайдер навмисно обмежує швидкість їх генерації
+  en: Output tokens cost more, so the provider deliberately throttles how fast they are produced
+- [ ] uk: Tokenizer відповіді працює повільніше, бо перевіряє кожне слово за словником
+  en: The answer tokenizer is slower, because it checks every word against a dictionary
+
+why.uk: Prefill рахує attention для всіх токенів prompt паралельно на GPU. Decode — autoregressive: кожен наступний токен залежить від попередніх, тому кроки йдуть послідовно. KV cache зберігає keys і values попередніх токенів, тож prompt не перераховується. Тому TTFT росте з довжиною prompt, а загальний час — здебільшого з кількістю вихідних токенів.
+why.en: Prefill computes attention for all prompt tokens in parallel on the GPU. Decoding is autoregressive: each next token depends on the previous ones, so the steps run in sequence. The KV cache keeps the keys and values of earlier tokens, so the prompt is not recomputed. TTFT grows with prompt length, while total time mostly grows with the number of output tokens.
+
+#### 6
+
+uk: Той самий текст українською коштує через API помітно більше, ніж англійською, і швидше заповнює context window. Чому?
+en: The same text in Ukrainian costs noticeably more through the API than in English and fills the context window faster. Why?
+
+- [ ] uk: Провайдери ставлять вищу ціну за токен для мов, відмінних від англійської
+  en: Providers charge a higher per-token price for languages other than English
+- [x] uk: Tokenizer навчено здебільшого на англійській, тож українські слова діляться на більше токенів
+  en: The tokenizer was trained mostly on English text, so Ukrainian words split into more tokens
+- [ ] uk: Кирилиця займає в UTF-8 по два байти, а ціна й ліміти рахуються в байтах, а не в токенах
+  en: Cyrillic takes two bytes per character in UTF-8, and price and limits are counted in bytes, not tokens
+- [ ] uk: Модель спершу перекладає запит англійською, і токени цього перекладу теж тарифікуються
+  en: The model first translates the request into English, and the tokens of that translation are billed too
+
+why.uk: BPE-подібні tokenizers зливають у токени часті послідовності з навчального корпусу. Для мов, яких там менше, слово розпадається на більше шматків, тож ціна, latency і заповнення контексту для того самого змісту вищі. Це варто враховувати в бюджеті і перевіряти лічильником токенів конкретної моделі.
+why.en: BPE-style tokenizers merge frequent sequences from the training corpus into tokens. For languages that are less represented there, a word splits into more pieces, so price, latency and context use are higher for the same content. Budget for it and check with the specific model's token counter.
+
+## Skill: ai-system-design
+
+uk: AI system design
+en: AI system design
+requires: backend-api, docker-ci, llm-basics
+
+### Description
+
+uk: Проєктування AI-систем end-to-end: вимоги й оцінка навантаження (запити, токени, бюджет), компоненти (API, черги й воркери, сховища, vector store, LLM gateway), multi-tenancy та ізоляція даних, model routing і оптимізація вартості, надійність і спостережуваність. Типові задачі: ChatGPT-подібний застосунок, enterprise RAG-платформа, multi-tenant AI-сервіс, AI gateway і фоновий ingestion pipeline. Інженер має не лише реалізувати свою частину, а й обґрунтувати архітектуру, її trade-offs і межі масштабування.
+en: Designing AI systems end to end: requirements and load estimates (requests, tokens, budget), components (API, queues and workers, storage, vector store, LLM gateway), multi-tenancy and data isolation, model routing and cost optimisation, reliability and observability. Typical problems: a ChatGPT-like application, an enterprise RAG platform, a multi-tenant AI service, an AI gateway and a background ingestion pipeline. An engineer must not only build their part but also justify the architecture, its trade-offs and its scaling limits.
+
+### Sources
+
+- [System Design Primer](https://github.com/donnemartin/system-design-primer)
+- [Full Stack Deep Learning](https://fullstackdeeplearning.com/)
+- [Made With ML](https://madewithml.com/)
+- [OpenAI API documentation](https://developers.openai.com/api/docs/)
+- [Anthropic: Building effective agents](https://www.anthropic.com/engineering/building-effective-agents)
+
+### Tasks
+
+- uk: Спроєктувати ChatGPT-подібний застосунок: діаграма компонентів, зберігання розмов, стрімінг через SSE, керування контекстом довгих розмов; оцінити запити й токени за хвилину та місячну вартість для 10 000 активних користувачів.
+  en: Design a ChatGPT-like application: a component diagram, conversation storage, SSE streaming and context management for long conversations; estimate requests and tokens per minute and the monthly cost for 10,000 active users.
+- uk: Спроєктувати enterprise RAG-платформу: ingestion з різних джерел, фільтрація за ACL під час retrieval, оновлення й видалення документів, відповіді з джерелами та eval якості; накреслити послідовність обробки одного запиту.
+  en: Design an enterprise RAG platform: ingestion from several sources, ACL filtering at retrieval time, document updates and deletion, answers with sources and quality evals; draw the sequence of handling one query.
+- uk: Для multi-tenant AI-сервісу порівняти спільний індекс з фільтром `tenant_id` і окремі індекси на tenant (ізоляція, вартість, видалення даних, квоти) та записати рішення як ADR.
+  en: For a multi-tenant AI service, compare a shared index with a `tenant_id` filter against a separate index per tenant (isolation, cost, data deletion, quotas) and record the decision as an ADR.
+- uk: Спроєктувати AI gateway: єдиний API для LLM-викликів з централізованими ключами, routing, quotas на tenant, fallback, логуванням і обліком вартості; описати, як він стрімить відповіді і що відбувається, коли падає сам gateway.
+  en: Design an AI gateway: one API for LLM calls with centralised keys, routing, per-tenant quotas, fallback, logging and cost tracking; describe how it streams responses and what happens when the gateway itself fails.
+- uk: Реалізувати прототип фонового ingestion pipeline з чергою в Redis: статуси задач, retries з backoff, dead-letter queue і idempotent обробка; перевірити, що kill воркера посеред документа не дає дублікатів chunks.
+  en: Build a prototype background ingestion pipeline with a Redis queue: job statuses, retries with backoff, a dead-letter queue and idempotent processing; check that killing a worker mid-document leaves no duplicate chunks.
+- uk: Спроєктувати model routing для однієї фічі (мала модель за замовчуванням, велика для складних запитів) і на eval-наборі порахувати економію та зміну якості.
+  en: Design model routing for one feature (a small model by default, a large one for hard requests) and measure the savings and the quality change on an eval set.
+- uk: Побудувати cost model однієї системи (вартість запиту з токенів і цін, розподіл за фічами) і запропонувати три оптимізації з оцінкою економії кожної.
+  en: Build a cost model for one system (cost per request from tokens and prices, split by feature) and propose three optimisations with the estimated savings of each.
+
+### Project
+
+uk: Architecture review власної AI-системи (наприклад, enterprise knowledge assistant): design doc англійською з вимогами, оцінкою навантаження й вартості, діаграмою компонентів і послідовністю основного запиту; ADR щонайменше для трьох ключових рішень (vector store, multi-tenancy, model routing) з розглянутими альтернативами; робочий каркас, що підтверджує ці рішення: LLM gateway з quotas на tenant, routing і fallback, фоновий ingestion через чергу, tracing від API до LLM і бази; окремий розділ про обмеження, точки відмови і що зміниться при навантаженні в 10 разів більшому.
+en: An architecture review of your own AI system (for example, an enterprise knowledge assistant): a design doc in English with requirements, load and cost estimates, a component diagram and the sequence of the main request; ADRs for at least three key decisions (vector store, multi-tenancy, model routing) with the alternatives considered; a working skeleton that backs those decisions: an LLM gateway with per-tenant quotas, routing and fallback, background ingestion through a queue, and tracing from the API to the LLM and the database; and a section on limitations, failure points and what changes at 10 times the load.
+
+### Quiz: basic
+
+#### 1
+
+uk: Користувач завантажує PDF на 300 сторінок для індексації. Як має відповісти API?
+en: A user uploads a 300-page PDF for indexing. How should the API respond?
+
+- [ ] uk: Обробити файл синхронно в запиті і повернути 200 лише після індексації, щоб клієнт знав, що все готово
+  en: Process the file synchronously and return 200 only after indexing, so the client knows it is done
+- [x] uk: Зберегти файл, поставити задачу в чергу і повернути 202 з id задачі для перевірки статусу
+  en: Store the file, enqueue a job and return 202 with a job id the client can poll for status
+- [ ] uk: Запустити індексацію через `BackgroundTasks` у тому ж процесі й одразу повернути 200
+  en: Start indexing with `BackgroundTasks` in the same process and return 200 right away
+- [ ] uk: Відхилити файл з кодом 413 і попросити розбити його на частини до 10 сторінок
+  en: Reject the file with a 413 and ask the user to split it into parts of up to 10 pages
+
+why.uk: Довга обробка не має тримати HTTP-запит: timeout, повтори клієнта і рестарт процесу зламають її. Черга з окремими воркерами переживає рестарти, робить retries і дає статус. `BackgroundTasks` губить задачу, якщо процес API перезапуститься.
+why.en: Long processing must not hold the HTTP request: timeouts, client retries and process restarts break it. A queue with separate workers survives restarts, retries and reports status. `BackgroundTasks` loses the job if the API process restarts.
+
+#### 2
+
+uk: В enterprise RAG-платформі кожен документ має права доступу. Де їх застосовувати?
+en: In an enterprise RAG platform every document has access permissions. Where should they be enforced?
+
+- [ ] uk: У `system` prompt, перелічивши документи, які користувачу не можна цитувати
+  en: In the `system` prompt, by listing the documents the user may not quote
+- [x] uk: Під час retrieval: фільтр за ACL і tenant до того, як chunks потраплять у prompt
+  en: At retrieval: filter by ACL and tenant before any chunk reaches the prompt
+- [ ] uk: Після генерації, перевіряючи текст відповіді на згадки закритих документів
+  en: After generation, by scanning the answer text for mentions of restricted documents
+- [ ] uk: В окремій fine-tuned моделі для кожного відділу, яка знає лише свої документи
+  en: In a separate fine-tuned model per department that knows only its own documents
+
+why.uk: Те, що потрапило в контекст, модель може переказати, тому закриті chunks не мають туди потрапляти взагалі. Фільтр додається в коді шару доступу до даних з ідентичності користувача, а не з тексту запиту.
+why.en: Whatever reaches the context the model can repeat, so restricted chunks must never get there. The filter is added in data access code from the user's identity, not from the query text.
+
+#### 3
+
+uk: У multi-tenant AI-сервісі нічний batch одного клієнта вичерпує весь rate limit провайдера, і решта клієнтів отримують 429. Що це виправить?
+en: In a multi-tenant AI service one customer's nightly batch uses up the provider's whole rate limit, and other customers get 429s. What fixes this?
+
+- [ ] uk: Додати воркерів API, щоб запити інших клієнтів оброблялися швидше
+  en: Add more API workers so other customers' requests are processed faster
+- [ ] uk: Повторювати 429 для всіх клієнтів з довшим backoff, доки batch не закінчиться
+  en: Retry 429s for all customers with a longer backoff until the batch is over
+- [x] uk: Квоти на tenant у gateway і окрема черга з низьким пріоритетом для batch
+  en: Per-tenant quotas in the gateway and a separate low-priority queue for batch
+- [ ] uk: Спільний кеш відповідей для всіх tenants, щоб зменшити кількість викликів
+  en: A response cache shared by all tenants to cut the number of provider calls
+
+why.uk: Це проблема noisy neighbour: спільний ресурс (rate limit провайдера) треба ділити явно. Квоти на tenant обмежують одного клієнта, а batch-задачі йдуть через окрему чергу, що бере лише вільну ємність. Спільний кеш між tenants ще й ризикує витоком даних.
+why.en: This is the noisy neighbour problem: a shared resource (the provider's rate limit) must be split explicitly. Per-tenant quotas cap one customer, and batch jobs go through a separate queue that only uses spare capacity. A cache shared across tenants also risks leaking data.
+
+#### 4
+
+uk: Яку задачу розвʼязує AI gateway між сервісами компанії та LLM-провайдерами?
+en: What problem does an AI gateway between a company's services and LLM providers solve?
+
+- [ ] uk: Хостить open-source моделі, щоб сервіси не залежали від зовнішніх провайдерів
+  en: It hosts open-source models so services stop depending on external providers
+- [x] uk: Централізує ключі, routing, quotas, fallback, логи й облік вартості LLM-викликів
+  en: It centralises keys, routing, quotas, fallback, logs and cost tracking of LLM calls
+- [ ] uk: Замінює vector database, зберігаючи embeddings усіх запитів для повторного використання
+  en: It replaces the vector database by storing the embeddings of all requests for reuse
+- [ ] uk: Автоматично покращує prompts сервісів, переписуючи їх перед відправкою в модель
+  en: It automatically improves the services' prompts by rewriting them before the model sees them
+
+why.uk: Без gateway кожна команда тримає власні ключі, retries і облік вартості, і їх неможливо контролювати централізовано. Gateway дає одну точку для політик, квот, routing, fallback і спостережуваності.
+why.en: Without a gateway each team keeps its own keys, retries and cost tracking, and none of it can be controlled centrally. A gateway gives one place for policies, quotas, routing, fallback and observability.
+
+#### 5
+
+uk: Оцінка навантаження: 50 запитів за секунду, кожен ~3 000 input і ~500 output токенів. Що перевірити першим?
+en: Load estimate: 50 requests per second, each with ~3,000 input and ~500 output tokens. What should be checked first?
+
+- [ ] uk: Кількість CPU-ядер API-сервера, бо підрахунок і обробка токенів навантажують процесор
+  en: The API server's CPU cores, because counting and processing tokens is CPU-heavy
+- [x] uk: Ліміти провайдера: ~10,5 млн токенів і 3 000 запитів за хвилину для вашого tier
+  en: Provider limits: ~10.5M tokens and 3,000 requests per minute for your tier
+- [ ] uk: Розмір пулу зʼєднань PostgreSQL, бо кожен запит записує щось у базу
+  en: The PostgreSQL connection pool size, since every request writes to the database
+- [ ] uk: Пропускну здатність мережі, бо 50 запитів за секунду перевантажать канал
+  en: The network bandwidth, since 50 requests per second will saturate the link
+
+why.uk: 50 × 60 = 3 000 запитів і 50 × 3 500 × 60 ≈ 10,5 млн токенів за хвилину. Для async-сервісу, що чекає на мережу, вузьке місце майже завжди — ліміти RPM і TPM провайдера та бюджет, а не CPU чи мережа.
+why.en: 50 × 60 = 3,000 requests and 50 × 3,500 × 60 ≈ 10.5M tokens per minute. For an async service that waits on the network, the bottleneck is almost always the provider's RPM and TPM limits and the budget, not CPU or bandwidth.
+
+#### 6
+
+uk: Місячний рахунок за LLM подвоївся. З чого почати оптимізацію вартості?
+en: The monthly LLM bill has doubled. Where should cost optimisation start?
+
+- [ ] uk: Перевести всі фічі на найдешевшу модель провайдера і порівняти рахунок за місяць
+  en: Move every feature to the provider's cheapest model and compare next month's bill
+- [ ] uk: Зменшити `max_tokens` удвічі для всіх запитів, бо вихідні токени найдорожчі
+  en: Halve `max_tokens` on all requests, since output tokens are the most expensive
+- [x] uk: Розкласти вартість за фічами й tenants з token usage і знайти найбільші статті
+  en: Break the cost down by feature and tenant from token usage and find the top items
+- [ ] uk: Увімкнути semantic cache для всіх endpoints, щоб скоротити кількість викликів
+  en: Turn on a semantic cache for every endpoint to cut the number of calls
+
+why.uk: Без розкладу витрат оптимізація наосліп: зазвичай кілька фіч або клієнтів дають більшість вартості. Потім для них обирають заходи (routing, caching, обрізання контексту) і перевіряють на eval, що якість не впала.
+why.en: Without a cost breakdown optimisation is blind: usually a few features or customers make up most of the spend. Then you pick measures for them (routing, caching, context trimming) and check on evals that quality did not drop.
+
+### Quiz: advanced
+
+#### 1
+
+uk: Multi-tenant RAG-сервіс: кілька тисяч малих клієнтів і кілька великих з вимогами compliance. Як організувати зберігання векторів?
+en: A multi-tenant RAG service: a few thousand small customers and several large ones with compliance requirements. How should vector storage be organised?
+
+- [ ] uk: Окрема база даних для кожного клієнта, бо лише фізична ізоляція безпечна
+  en: A separate database per customer, because only physical isolation is safe
+- [ ] uk: Один спільний індекс для всіх, а tenant визначати з тексту запиту користувача
+  en: One shared index for everyone, with the tenant inferred from the user's query text
+- [x] uk: Спільний індекс з примусовим `tenant_id` для малих, окремі індекси для великих
+  en: Shared index with an enforced `tenant_id` for small ones, own index for large ones
+- [ ] uk: Окремий індекс на кожен документ, щоб видалення документа не зачіпало інших
+  en: A separate index per document, so deleting a document never affects the others
+
+why.uk: Тисячі окремих баз дорого обслуговувати, а спільний індекс без примусового фільтра — ризик витоку. Гібрид: фільтр `tenant_id`, який додає код шару доступу до даних, для малих клієнтів і окремі індекси або namespaces для великих — з простішим видаленням даних і власними квотами.
+why.en: Thousands of separate databases are expensive to run, and a shared index without an enforced filter risks leaks. The hybrid: a `tenant_id` filter added by data access code for small customers, and separate indexes or namespaces for large ones, with simpler data deletion and their own quotas.
+
+#### 2
+
+uk: Усі LLM-виклики компанії пустили через новий AI gateway. Який ризик архітектура має закрити насамперед?
+en: All of the company's LLM calls now go through a new AI gateway. Which risk must the architecture address first?
+
+- [x] uk: Gateway став критичним шляхом: потрібні репліки, мала latency і стрімінг без буферизації
+  en: The gateway is on the critical path: it needs replicas, low overhead and unbuffered streaming
+- [ ] uk: Провайдери блокують трафік з одного IP, тож gateway треба розподілити між кількома регіонами
+  en: Providers block traffic coming from a single IP, so the gateway must be spread across regions
+- [ ] uk: Gateway подвоює вартість токенів, бо кожен запит тарифікується двічі
+  en: The gateway doubles the token cost, because every request is billed twice
+- [ ] uk: Сервіси втрачають structured output, бо gateway змінює формат відповідей провайдера
+  en: Services lose structured output, because the gateway changes the provider's response format
+
+why.uk: Збій або повільність gateway тепер ламає всі AI-фічі одразу. Потрібні кілька реплік, timeouts і health checks, мінімальна обробка на шляху запиту і прозорий стрімінг: буферизація всієї відповіді знищує TTFT.
+why.en: A failing or slow gateway now breaks every AI feature at once. It needs several replicas, timeouts and health checks, minimal work on the request path and transparent streaming: buffering the whole reply destroys TTFT.
+
+#### 3
+
+uk: Воркер ingestion падає посеред документа, задача повторюється, і в індексі зʼявляються дублікати chunks. Яке рішення правильне?
+en: An ingestion worker crashes mid-document, the job is retried, and duplicate chunks appear in the index. What is the right fix?
+
+- [ ] uk: Вимкнути retries і відправляти невдалі задачі в dead-letter queue на ручний розбір
+  en: Disable retries and send failed jobs to a dead-letter queue for manual review
+- [x] uk: Детерміновані id chunks з upsert, щоб повтор перезаписував, а не додавав
+  en: Deterministic chunk ids with upsert, so a retry overwrites instead of adding
+- [ ] uk: Раз на добу запускати дедуплікацію індексу за схожістю embeddings
+  en: Run a nightly deduplication job over the index based on embedding similarity
+- [ ] uk: Збільшити timeout воркера, щоб великі документи встигали обробитися за одну спробу
+  en: Raise the worker timeout so large documents always finish within one attempt
+
+why.uk: Retries неминучі (рестарти, падіння), тож обробка має бути idempotent. Id chunk з документа, версії й номера разом з upsert або заміною chunks документа в одній транзакції роблять повтор безпечним. DLQ потрібна для задач, що падають постійно, а не замість retries.
+why.en: Retries are inevitable (restarts, crashes), so processing must be idempotent. A chunk id built from document, version and index, with upsert or replacing the document's chunks in one transaction, makes a retry safe. A DLQ is for jobs that fail repeatedly, not a replacement for retries.
+
+#### 4
+
+uk: Пропонують model routing: LLM-класифікатор вирішує, чи відправити запит малій чи великій моделі. Коли це виправдано?
+en: Model routing is proposed: an LLM classifier decides whether a request goes to a small or a large model. When is it worth it?
+
+- [ ] uk: Завжди, бо мала модель дешевша, а класифікація запиту майже нічого не коштує
+  en: Always, because the small model is cheaper and classifying a request costs almost nothing
+- [ ] uk: Лише якщо обидві моделі від одного провайдера, інакше формати відповідей не збігатимуться
+  en: Only if both models come from one provider; otherwise the response formats will not match
+- [x] uk: Коли eval показує, що економія на малій моделі перекриває ціну й latency роутера
+  en: When evals show the small-model savings outweigh the router's own cost and latency
+- [ ] uk: Коли велика модель перевантажена, бо routing передусім розвантажує провайдера
+  en: When the large model is overloaded, since routing mainly takes load off the provider
+
+why.uk: Роутер додає виклик, latency і власні помилки: запит, відправлений не туди, втрачає якість. Routing окупається, лише коли велика частка запитів справді проходить поріг якості на малій моделі, що перевіряють на eval-наборі й моніторять у production.
+why.en: The router adds a call, latency and its own errors: a misrouted request loses quality. Routing pays off only when a large share of requests really meets the quality bar on the small model, which you verify on an eval set and monitor in production.

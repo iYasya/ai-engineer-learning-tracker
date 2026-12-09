@@ -31,6 +31,7 @@ en: Builds LLM agents that plan their own steps, call tools and carry multi-step
 | agent-memory | 3 | 4 |
 | mcp | 3 | 4 |
 | multi-agent | 2 | 4 |
+| ai-system-design | 2 | 4 |
 
 ## Skill: agent-architecture
 
@@ -40,8 +41,8 @@ requires: tool-calling, llm-reliability
 
 ### Description
 
-uk: Агентний цикл (модель → дія → спостереження), різниця між workflows і агентами та базові патерни: prompt chaining, routing, parallelization, orchestrator-workers, evaluator-optimizer. Планування й перепланування, явний стан, умови зупинки й виявлення відсутності прогресу, human-in-the-loop і durable execution з checkpoints. Оцінювання агентів за траєкторіями та стабільністю між запусками (pass^k).
-en: The agent loop (model → action → observation), the difference between workflows and agents, and the core patterns: prompt chaining, routing, parallelization, orchestrator-workers, evaluator-optimizer. Planning and re-planning, explicit state, stop conditions and no-progress detection, human-in-the-loop and durable execution with checkpoints. Evaluating agents by trajectories and by consistency across runs (pass^k).
+uk: Агентний цикл (модель → дія → спостереження), різниця між workflows і агентами та базові патерни: prompt chaining, routing, parallelization, orchestrator-workers, evaluator-optimizer. Планування й перепланування, явний стан, умови зупинки й виявлення відсутності прогресу, human-in-the-loop і durable execution з checkpoints. Оцінювання агентів за траєкторіями та стабільністю між запусками (pass^k). LangGraph як одна з реалізацій: `StateGraph` з typed state, nodes, edges і conditional edges, checkpointer, `interrupt` для human-in-the-loop і `recursion_limit` як ліміт кроків.
+en: The agent loop (model → action → observation), the difference between workflows and agents, and the core patterns: prompt chaining, routing, parallelization, orchestrator-workers, evaluator-optimizer. Planning and re-planning, explicit state, stop conditions and no-progress detection, human-in-the-loop and durable execution with checkpoints. Evaluating agents by trajectories and by consistency across runs (pass^k). LangGraph as one implementation: a `StateGraph` with typed state, nodes, edges and conditional edges, a checkpointer, `interrupt` for human-in-the-loop and `recursion_limit` as a step cap.
 
 ### Sources
 
@@ -51,6 +52,8 @@ en: The agent loop (model → action → observation), the difference between wo
 - [OpenAI Agents SDK](https://openai.github.io/openai-agents-python/)
 - [LangGraph: Interrupts](https://docs.langchain.com/oss/python/langgraph/interrupts)
 - [LangGraph: Durable execution](https://docs.langchain.com/oss/python/langgraph/durable-execution)
+- [LangGraph: Overview](https://docs.langchain.com/oss/python/langgraph/overview)
+- [LangGraph: Graph API](https://docs.langchain.com/oss/python/langgraph/graph-api)
 
 ### Tasks
 
@@ -66,11 +69,15 @@ en: The agent loop (model → action → observation), the difference between wo
   en: Add human-in-the-loop: before `refund_payment` the agent pauses, the state is saved to a checkpoint, and work continues after approve or reject. Check that after a process restart the run resumes from the same step.
 - uk: Зібрати 15 сценаріїв з очікуваним кінцевим станом (наприклад, запис у БД) і скрипт, який перевіряє стан і рахує зайві кроки. Прогнати кожен сценарій 5 разів і порахувати pass^5.
   en: Assemble 15 scenarios with an expected end state (for example, a database record) and a script that checks the state and counts redundant steps. Run every scenario 5 times and compute pass^5.
+- uk: Побудувати support-агента як LangGraph `StateGraph`: typed state, nodes для класифікації запиту, пошуку в RAG, виклику API замовлень і відповіді, conditional edges для маршрутизації та `recursion_limit` як ліміт кроків; згенерувати діаграму графа.
+  en: Build a support agent as a LangGraph `StateGraph`: typed state, nodes for request classification, RAG search, the orders API call and the reply, conditional edges for routing and `recursion_limit` as the step cap; render the graph diagram.
+- uk: Ізолювати помилки tools: виняток чи timeout одного tool повертається моделі як результат з помилкою, а run продовжується або завершується з явною причиною; покрити тестом tool, що завжди падає.
+  en: Isolate tool errors: an exception or timeout in one tool goes back to the model as an error result, and the run continues or ends with an explicit reason; cover it with a test using a tool that always fails.
 
 ### Project
 
-uk: Агент обробки повернень для інтернет-магазину з tools `get_order`, `check_return_policy`, `create_return`, `refund_payment`. Критерії: (1) на 20 тестових сценаріях агент досягає правильного кінцевого стану щонайменше у 80% запусків; (2) кожен run завершується явною причиною зупинки і не перевищує бюджет кроків і токенів; (3) повернення коштів понад заданий поріг ніколи не виконується без схвалення людини, а run відновлюється з checkpoint після перезапуску; (4) README порівнює агента з фіксованим workflow на тих самих сценаріях за успішністю, вартістю і latency.
-en: A returns agent for an online store with tools `get_order`, `check_return_policy`, `create_return`, `refund_payment`. Criteria: (1) on 20 test scenarios the agent reaches the correct end state in at least 80% of runs; (2) every run ends with an explicit stop reason and stays within the step and token budget; (3) a refund above a set threshold never executes without human approval, and a run resumes from its checkpoint after a restart; (4) the README compares the agent with a fixed workflow on the same scenarios by success rate, cost and latency.
+uk: Customer Support Agent: (1) агент приймає запит клієнта, визначає категорію проблеми, шукає відповідь у базі знань через RAG, за потреби перевіряє замовлення через API, формує відповідь і створює support ticket, коли питання не вирішено; (2) логіка оформлена як state graph (LangGraph або власний) зі збереженням стану в PostgreSQL, і run відновлюється з того самого кроку після перезапуску процесу; (3) кожен run має ліміт кроків і токенів, контроль циклів і явну причину зупинки, а помилка окремого tool не ламає workflow; (4) критичні дії (повернення коштів, зміна замовлення) виконуються лише після підтвердження людини через interrupt; (5) на 20 тестових сценаріях агент досягає правильного кінцевого стану щонайменше в 80% runs, а README порівнює його з фіксованим workflow за success rate, вартістю й latency.
+en: A Customer Support Agent: (1) the agent takes a customer request, determines the problem category, looks up the answer in the knowledge base through RAG, checks the order through an API when needed, drafts the reply and creates a support ticket when the issue is not resolved; (2) the logic is a state graph (LangGraph or your own) with state persisted in PostgreSQL, and a run resumes from the same step after a process restart; (3) every run has a step and token budget, loop control and an explicit stop reason, and a failure of a single tool does not break the workflow; (4) critical actions (refunds, order changes) run only after human approval through an interrupt; (5) on 20 test scenarios the agent reaches the correct end state in at least 80% of runs, and the README compares it with a fixed workflow by success rate, cost and latency.
 
 ### Quiz: basic
 
@@ -176,6 +183,40 @@ en: Where in an agent is human approval most important?
 why.uk: Підтвердження має сенс там, де помилку не можна відкотити, і перевіряється в коді перед виконанням tool. Підтвердження кожного кроку вбиває користь від агента, а самооцінці моделі довіряти не можна.
 why.en: Approval matters where a mistake cannot be undone, and it is enforced in code before the tool runs. Approving every step kills the agent's value, and the model's self-assessment cannot be trusted.
 
+#### 7
+
+uk: Що робить conditional edge у LangGraph?
+en: What does a conditional edge do in LangGraph?
+
+- [ ] uk: Повторює node, доки він не поверне результат без помилки
+  en: Repeats a node until it returns a result without an error
+- [x] uk: Функція від state обирає, який node виконати наступним
+  en: A function of the state picks which node runs next
+- [ ] uk: Запускає всі наступні nodes паралельно й чекає першого результату
+  en: Runs all following nodes in parallel and waits for the first result
+- [ ] uk: Пропускає node, якщо модель вважає його непотрібним
+  en: Skips a node if the model considers it unnecessary
+
+why.uk: `add_conditional_edges` приймає routing-функцію, яка читає поточний state і повертає назву наступного node (або `END`). Так у графі виражають розгалуження, цикли агента й вихід з них.
+why.en: `add_conditional_edges` takes a routing function that reads the current state and returns the name of the next node (or `END`). This is how a graph expresses branching, agent loops and the exits from them.
+
+#### 8
+
+uk: Як `interrupt()` у LangGraph реалізує human-in-the-loop?
+en: How does `interrupt()` in LangGraph implement human-in-the-loop?
+
+- [ ] uk: Блокує потік процесу, доки людина не відповість у консолі
+  en: Blocks the process thread until a person answers in the console
+- [ ] uk: Скасовує run і просить користувача почати новий з уточненнями
+  en: Cancels the run and asks the user to start a new one with details
+- [x] uk: Зупиняє граф зі збереженням state; продовжує `Command(resume=...)`
+  en: Pauses and checkpoints the graph; `Command(resume=...)` continues it
+- [ ] uk: Надсилає людині email і чекає на відповідь не довше за timeout
+  en: Sends the person an email and waits for a reply up to a timeout
+
+why.uk: `interrupt()` потребує checkpointer: стан графа зберігається, виконання зупиняється, а значення від людини передається через `Command(resume=...)` з тим самим `thread_id`. Це працює й після перезапуску процесу, бо state лежить у сховищі, а не в памʼяті потоку.
+why.en: `interrupt()` requires a checkpointer: the graph state is saved, execution stops, and the human's value is passed via `Command(resume=...)` with the same `thread_id`. This works even after a process restart, because the state lives in storage rather than in a thread's memory.
+
 ### Quiz: advanced
 
 #### 1
@@ -246,6 +287,40 @@ en: After a change to the planner prompt the agent's success rate dropped from 8
 why.uk: Помилка агента зазвичай починається з одного кроку: не той tool, хибні аргументи, передчасна зупинка. Розмітка першого хибного кроку в трейсах групує збої за причинами; фінальні відповіді цього не показують.
 why.en: An agent failure usually starts at a single step: the wrong tool, bad arguments, a premature stop. Labelling the first wrong step in traces groups failures by cause; final answers alone do not show it.
 
+#### 5
+
+uk: 90% звернень у підтримку — пʼять відомих категорій з фіксованими кроками, 10% — нестандартні багатокрокові питання. Яку архітектуру обрати?
+en: 90% of support requests fall into five known categories with fixed steps, and 10% are unusual multi-step questions. Which architecture should you choose?
+
+- [ ] uk: Одного автономного агента з усіма tools для всіх звернень
+  en: One autonomous agent with all tools for every request
+- [x] uk: Router: workflows для відомих категорій, агент лише для решти
+  en: A router: workflows for known categories, an agent for the rest
+- [ ] uk: Лише workflows, а нестандартні звернення завжди віддавати людям
+  en: Workflows only, and always hand every unusual request to people
+- [ ] uk: Multi-agent систему з окремим агентом для кожної категорії
+  en: A multi-agent system with one agent per category
+
+why.uk: Фіксовані кроки дешевше, швидше й передбачуваніше виконувати як workflow, а гнучкість агента потрібна лише там, де шлях не відомий заздалегідь. Routing поєднує обидва підходи, а один агент для всього платить вартістю й нестабільністю за прості випадки.
+why.en: Fixed steps are cheaper, faster and more predictable as a workflow, and an agent's flexibility is needed only where the path is not known in advance. Routing combines both, while one agent for everything pays in cost and instability on the simple cases.
+
+#### 6
+
+uk: Команда вирішує, чи брати LangGraph для агента, чи писати цикл самостійно. Коли фреймворк найбільше виправданий?
+en: A team is deciding whether to use LangGraph for an agent or write the loop themselves. When is the framework most justified?
+
+- [ ] uk: Завжди: без фреймворку LLM взагалі не може викликати tools
+  en: Always: without a framework an LLM cannot call any tools at all
+- [ ] uk: Коли агент робить один виклик моделі з одним tool
+  en: When the agent makes one model call with a single tool
+- [ ] uk: Коли потрібно суттєво пришвидшити генерацію токенів моделлю
+  en: When you need the model to generate tokens much faster
+- [x] uk: Коли потрібні checkpoints, interrupts і відновлення довгих runs
+  en: When you need checkpoints, interrupts and resumable long runs
+
+why.uk: Простий цикл «модель → tool → результат» займає кілька десятків рядків, і фреймворк там лише додає абстракції. LangGraph окупається, коли потрібні durable execution, state, що переживає перезапуски, паузи на погодження людиною, streaming і трасування складного графа.
+why.en: A simple "model → tool → result" loop takes a few dozen lines, and a framework only adds abstractions there. LangGraph pays off when you need durable execution, state that survives restarts, pauses for human approval, streaming and tracing of a complex graph.
+
 ## Skill: agent-memory
 
 uk: Памʼять агентів
@@ -280,6 +355,8 @@ en: Short-term memory (thread state, checkpoints) and context management: trimmi
   en: Retrieve memories for a new session by a combination of pgvector similarity, recency and importance, and add only the top 5 to the context. Write a test that a newer preference overrides a stale one.
 - uk: Реалізувати «забудь мене»: видалення всіх спогадів і threads користувача, і тест, що спогади іншого tenant ніколи не потрапляють у вибірку (фільтр за `user_id` у кожному SQL-запиті).
   en: Implement "forget me": deleting all of a user's memories and threads, plus a test that another tenant's memories never appear in results (a `user_id` filter in every SQL query).
+- uk: Підключити до LangGraph-графа `PostgresSaver` (`langgraph-checkpoint-postgres`), перервати run посередині, перезапустити процес і продовжити за тим самим `thread_id`; переглянути історію станів через `get_state_history`.
+  en: Attach `PostgresSaver` (`langgraph-checkpoint-postgres`) to a LangGraph graph, stop a run midway, restart the process and continue with the same `thread_id`; inspect the state history with `get_state_history`.
 
 ### Project
 
@@ -460,6 +537,23 @@ en: A support agent sends the full history in every request, and the cost of a c
 why.uk: Кожен запит знову оплачує всю історію, тож допомагає стиснення старих реплік і кешування незмінного префікса (system, tools). Compaction зрідка скидає кеш, але загалом виграш більший. Вибір 3 реплік руйнує звʼязність, а `system` prompt не дешевший за інші токени.
 why.en: Every request pays for the whole history again, so compacting old turns and caching the unchanging prefix (system, tools) helps. Compaction occasionally invalidates the cache, but the net gain is larger. Picking 3 turns breaks coherence, and the `system` prompt is no cheaper than other tokens.
 
+#### 5
+
+uk: Агент на LangGraph з `InMemorySaver` працює в трьох репліках за load balancer. Користувачі скаржаться, що агент «забуває» розмову. Що виправити?
+en: A LangGraph agent with `InMemorySaver` runs as three replicas behind a load balancer. Users complain that the agent "forgets" the conversation. What do you fix?
+
+- [ ] uk: Увімкнути sticky sessions, щоб користувач завжди потрапляв на ту саму репліку
+  en: Turn on sticky sessions so a user always lands on the same replica
+- [x] uk: Спільний durable checkpointer, наприклад `PostgresSaver`
+  en: A shared durable checkpointer such as `PostgresSaver`
+- [ ] uk: Передавати всю історію розмови в system prompt кожного запиту
+  en: Pass the whole conversation history in every request's system prompt
+- [ ] uk: Збільшити context window моделі, щоб історія не обрізалася
+  en: Increase the model's context window so history is not truncated
+
+why.uk: `InMemorySaver` тримає checkpoints у памʼяті процесу: їх не бачать інші репліки, і вони зникають при рестарті. Sticky sessions лише маскують проблему до першого деплою, а спільне сховище робить state незалежним від репліки.
+why.en: `InMemorySaver` keeps checkpoints in process memory: other replicas cannot see them, and they vanish on restart. Sticky sessions only mask the problem until the next deploy, while shared storage makes the state independent of the replica.
+
 ## Skill: mcp
 
 uk: Model Context Protocol (MCP)
@@ -468,8 +562,8 @@ requires: tool-calling, backend-api
 
 ### Description
 
-uk: Архітектура MCP: host, client і server, протокол JSON-RPC і примітиви tools, resources та prompts. Транспорти stdio і Streamable HTTP, stateless-модель ревізії 2026-07-28 (без сесій протоколу, з `server/discover`) і горизонтальне масштабування серверів. Авторизація через OAuth 2.1 з Protected Resource Metadata і перевіркою audience токена, tool annotations як недовірені підказки та ризики сторонніх серверів: token passthrough і tool poisoning.
-en: MCP architecture: host, client and server, the JSON-RPC protocol and the tools, resources and prompts primitives. The stdio and Streamable HTTP transports, the stateless model of revision 2026-07-28 (no protocol sessions, with `server/discover`) and horizontal scaling of servers. Authorization via OAuth 2.1 with Protected Resource Metadata and token audience validation, tool annotations as untrusted hints, and the risks of third-party servers: token passthrough and tool poisoning.
+uk: Архітектура MCP: host, client і server, протокол JSON-RPC і примітиви tools, resources та prompts. Транспорти stdio і Streamable HTTP, stateless-модель ревізії 2026-07-28 (без сесій протоколу, з `server/discover`) і горизонтальне масштабування серверів. Авторизація через OAuth 2.1 з Protected Resource Metadata і перевіркою audience токена, tool annotations як недовірені підказки та ризики сторонніх серверів: token passthrough і tool poisoning. Elicitation як клієнтська можливість; sampling і roots у цій ревізії deprecated (замість них — прямий виклик LLM-провайдера та передавання шляхів через параметри tools чи URI ресурсів). Typed input schemas і заборона довільного SQL через tools.
+en: MCP architecture: host, client and server, the JSON-RPC protocol and the tools, resources and prompts primitives. The stdio and Streamable HTTP transports, the stateless model of revision 2026-07-28 (no protocol sessions, with `server/discover`) and horizontal scaling of servers. Authorization via OAuth 2.1 with Protected Resource Metadata and token audience validation, tool annotations as untrusted hints, and the risks of third-party servers: token passthrough and tool poisoning. Elicitation as a client feature; sampling and roots are deprecated in this revision (replaced by calling the LLM provider directly and passing paths through tool parameters or resource URIs). Typed input schemas and no arbitrary SQL through tools.
 
 ### Sources
 
@@ -479,6 +573,7 @@ en: MCP architecture: host, client and server, the JSON-RPC protocol and the too
 - [MCP Python SDK](https://github.com/modelcontextprotocol/python-sdk)
 - [MCP Inspector](https://github.com/modelcontextprotocol/inspector)
 - [Anthropic: Writing effective tools for agents](https://www.anthropic.com/engineering/writing-tools-for-agents)
+- [MCP: Architecture overview](https://modelcontextprotocol.io/docs/learn/architecture)
 
 ### Tasks
 
@@ -494,11 +589,13 @@ en: MCP architecture: host, client and server, the JSON-RPC protocol and the too
   en: Move the server to Streamable HTTP, add `Origin` header validation, package it in Docker and run two instances behind a load balancer without sticky sessions.
 - uk: Захистити HTTP-сервер через OAuth: опублікувати Protected Resource Metadata, повертати 401 з `WWW-Authenticate`, перевіряти audience і scopes токена. Тест: токен, виданий для іншого ресурсу, відхиляється.
   en: Protect the HTTP server with OAuth: publish Protected Resource Metadata, return 401 with `WWW-Authenticate`, validate the token's audience and scopes. Test: a token issued for another resource is rejected.
+- uk: Реалізувати tools лише з типізованими параметрами й параметризованими SQL-запитами всередині, без tool для довільного SQL; написати тест, що SQL-injection в аргументі tool не змінює запит, а запит даних чужого клієнта повертає помилку авторизації.
+  en: Implement tools with typed parameters only and parameterised SQL inside, with no tool for arbitrary SQL; write a test that an SQL injection in a tool argument does not alter the query and that a request for another customer's data returns an authorization error.
 
 ### Project
 
-uk: MCP-сервер для внутрішнього helpdesk з read tools (пошук і перегляд тікетів, база знань) та одним write tool (`add_ticket_comment`). Критерії: (1) працює через stdio і Streamable HTTP та проходить перевірки в MCP Inspector; (2) токен без потрібного scope не може викликати write tool, а токен для іншого audience відхиляється; (3) інтеграційні тести через MCP client покривають кожен tool, включно з помилками; (4) кожен виклик логується з користувачем, tool, аргументами й тривалістю, але без токенів.
-en: An MCP server for an internal helpdesk with read tools (ticket search and view, knowledge base) and one write tool (`add_ticket_comment`). Criteria: (1) works over stdio and Streamable HTTP and passes the MCP Inspector checks; (2) a token without the required scope cannot call the write tool, and a token for another audience is rejected; (3) integration tests through an MCP client cover every tool, including error cases; (4) every call is logged with the user, tool, arguments and duration, but without tokens.
+uk: CRM MCP Server: (1) tools `search_customers`, `get_customer`, `get_orders`, `create_ticket` і `update_ticket` з input schemas і `outputSchema`, а також resources з інформацією про клієнта, документацією CRM і статусами замовлень; (2) сервер запускається незалежно від AI-застосунку через stdio і Streamable HTTP, підключається до одного MCP host і перевіряється іншим MCP client (наприклад, MCP Inspector або власним клієнтом); (3) авторизація через OAuth: токен без потрібного scope не може викликати write tools, а токен для іншої audience відхиляється; (4) помилки виконання повертаються як результат з `isError: true`, а через MCP неможливо виконати довільний SQL-запит; (5) integration tests через MCP client покривають кожен tool, включно з помилками, а кожен виклик логується з користувачем, tool, аргументами й тривалістю, але без токенів.
+en: A CRM MCP Server: (1) tools `search_customers`, `get_customer`, `get_orders`, `create_ticket` and `update_ticket` with input schemas and `outputSchema`, plus resources with customer information, CRM documentation and order statuses; (2) the server runs independently of the AI application over stdio and Streamable HTTP, connects to one MCP host and is verified with another MCP client (for example, MCP Inspector or your own client); (3) authorization via OAuth: a token without the required scope cannot call write tools, and a token for another audience is rejected; (4) execution errors come back as a result with `isError: true`, and no arbitrary SQL query can be run through MCP; (5) integration tests through an MCP client cover every tool, including error cases, and every call is logged with the user, tool, arguments and duration, but without tokens.
 
 ### Quiz: basic
 
@@ -600,6 +697,37 @@ en: How does an MCP client learn which authorization server to get a token from 
 why.uk: Захищений сервер відповідає 401 з `WWW-Authenticate` або публікує metadata за well-known URI, і там вказано authorization servers. Далі client отримує токен через OAuth 2.1 з PKCE і параметром `resource`.
 why.en: A protected server replies 401 with `WWW-Authenticate` or publishes metadata at a well-known URI, which lists its authorization servers. The client then gets a token through OAuth 2.1 with PKCE and the `resource` parameter.
 
+#### 7
+
+uk: Який формат повідомлень використовує MCP між client і server?
+en: Which message format does MCP use between client and server?
+
+- [ ] gRPC + Protocol Buffers
+- [x] JSON-RPC 2.0
+- [ ] GraphQL queries and mutations
+- [ ] uk: REST з окремим endpoint для кожного tool
+  en: REST with a separate endpoint per tool
+
+why.uk: Усі запити, відповіді й помилки MCP — це повідомлення JSON-RPC 2.0 незалежно від транспорту (stdio чи Streamable HTTP). Tools викликаються методом `tools/call`, а не окремими endpoints.
+why.en: All MCP requests, responses and errors are JSON-RPC 2.0 messages, regardless of the transport (stdio or Streamable HTTP). Tools are invoked through the `tools/call` method, not through separate endpoints.
+
+#### 8
+
+uk: Новому MCP-серверу на ревізії 2026-07-28 потрібно викликати LLM для підсумку даних. Що рекомендує специфікація?
+en: A new MCP server on revision 2026-07-28 needs to call an LLM to summarise data. What does the specification recommend?
+
+- [ ] uk: Запитувати генерацію в клієнта через sampling, бо так серверу не потрібні ключі
+  en: Request generation from the client via sampling, so the server needs no keys
+- [x] uk: Інтегруватися з API LLM-провайдера напряму: sampling deprecated
+  en: Integrate with an LLM provider's API directly: sampling is deprecated
+- [ ] uk: Повертати сирі дані, бо MCP-серверам заборонено викликати LLM
+  en: Return raw data, because MCP servers are forbidden to call LLMs
+- [ ] uk: Запитати текст у користувача через elicitation і підставити його як підсумок
+  en: Ask the user for text via elicitation and use it as the summary
+
+why.uk: У ревізії 2026-07-28 sampling (як і roots) позначено deprecated: він ще лишається в специфікації на перехідний період, але нові реалізації не мають його використовувати, а наявні переходять на прямі виклики LLM-провайдера.
+why.en: In revision 2026-07-28 sampling (like roots) is marked deprecated: it stays in the specification for a transition period, but new implementations should not adopt it, and existing ones should migrate to calling an LLM provider directly.
+
 ### Quiz: advanced
 
 #### 1
@@ -670,6 +798,23 @@ en: An internal REST API has 40 endpoints and must be exposed to agents through 
 why.uk: Tools для агента проєктуються під задачі, а не під endpoints: менше варіантів для плутанини, менше токенів на визначення й результати. Сирі відповіді забивають контекст, а універсальний tool перекладає знання API на модель і ускладнює контроль прав.
 why.en: Tools for agents are designed around tasks, not endpoints: fewer options to confuse, fewer tokens for definitions and results. Raw responses flood the context, and a generic tool pushes API knowledge onto the model and makes permission control harder.
 
+#### 5
+
+uk: Щоб агент міг відповідати на будь-які питання про CRM, команда пропонує додати в MCP-сервер tool `run_sql(query)` з read-only доступом до бази. Ваша оцінка?
+en: So the agent can answer any CRM question, a team proposes adding a `run_sql(query)` tool with read-only database access to the MCP server. Your assessment?
+
+- [ ] uk: Прийнятно, бо read-only доступ виключає будь-яку шкоду
+  en: Acceptable, since read-only access rules out any harm
+- [ ] uk: Прийнятно, якщо в описі tool заборонити запити до чужих даних
+  en: Acceptable if the tool description forbids querying others' data
+- [x] uk: Ні: типізовані tools з авторизацією на кожен виклик
+  en: No: typed tools with authorization on every call
+- [ ] uk: Прийнятно, якщо модель спершу перевірить запит на шкідливість
+  en: Acceptable if the model first checks the query for harm
+
+why.uk: Довільний SQL обходить авторизацію на рівні рядків: через injection агент прочитає дані всіх клієнтів чи секрети або покладе базу важким запитом. Task-oriented tools з параметризованими запитами й перевіркою прав користувача в коді обмежують, що саме можна отримати.
+why.en: Arbitrary SQL bypasses row-level authorization: through an injection the agent can read every customer's data or secrets, or bring the database down with a heavy query. Task-oriented tools with parameterised queries and the user's permissions checked in code limit exactly what can be fetched.
+
 ## Skill: multi-agent
 
 uk: Multi-agent системи
@@ -678,8 +823,8 @@ requires: agent-architecture
 
 ### Description
 
-uk: Коли кілька агентів виправдані (широкі задачі з паралельними незалежними частинами, ізоляція контексту), а коли ні (вартість у токенах, координація, зчеплені задачі). Патерни orchestrator-worker, handoffs і agents-as-tools, передача контексту й артефактів між агентами, бюджети та трасування. Типові збої за таксономією MAST і взаємодія між незалежними агентами через протокол A2A.
-en: When several agents pay off (broad tasks with independent parallel parts, context isolation) and when they do not (token cost, coordination, tightly coupled tasks). The orchestrator-worker, handoff and agents-as-tools patterns, passing context and artifacts between agents, budgets and tracing. Typical failures by the MAST taxonomy, and communication between independent agents through the A2A protocol.
+uk: Коли кілька агентів виправдані (широкі задачі з паралельними незалежними частинами, ізоляція контексту), а коли ні (вартість у токенах, координація, зчеплені задачі). Патерни orchestrator-worker, handoffs і agents-as-tools, передача контексту й артефактів між агентами, бюджети та трасування. Типові збої за таксономією MAST і взаємодія між незалежними агентами через протокол A2A. Послідовні й паралельні агенти, supervisor-архітектура й делегування з лімітом глибини, durable execution, retry й відновлення незавершених runs, human approval перед зовнішніми діями та observability через execution trace.
+en: When several agents pay off (broad tasks with independent parallel parts, context isolation) and when they do not (token cost, coordination, tightly coupled tasks). The orchestrator-worker, handoff and agents-as-tools patterns, passing context and artifacts between agents, budgets and tracing. Typical failures by the MAST taxonomy, and communication between independent agents through the A2A protocol. Sequential and parallel agents, the supervisor architecture and delegation with a depth limit, durable execution, retries and recovery of unfinished runs, human approval before external actions, and observability through the execution trace.
 
 ### Sources
 
@@ -704,11 +849,15 @@ en: When several agents pay off (broad tasks with independent parallel parts, co
   en: Write a single-agent baseline for the same task and compare it with the multi-agent version on 15 questions by quality, tokens, latency and cost. Make the decision based on the numbers.
 - uk: Зібрати 10 невдалих multi-agent runs з traces, класифікувати кожен за категоріями MAST (специфікація системи, розузгодження між агентами, перевірка результату), виправити найчастішу причину й прогнати знову.
   en: Collect 10 failed multi-agent runs from traces, classify each by the MAST categories (system specification, inter-agent misalignment, task verification), fix the most frequent cause and run again.
+- uk: Побудувати supervisor, що делегує задачі агентам researcher, analyst і writer, з лічильником делегувань у state: після N передач або повторної передачі тієї самої задачі run зупиняється з позначкою; показати тестом, що «пінг-понг» між агентами неможливий.
+  en: Build a supervisor that delegates tasks to researcher, analyst and writer agents, with a delegation counter in the state: after N handoffs or a repeated handoff of the same task the run stops with a flag; show in a test that "ping-pong" between agents is impossible.
+- uk: Зберігати стан multi-agent run у checkpoints після кожного кроку агента, зупинити процес посередині й відновити run так, щоб завершені кроки агентів не виконувались повторно.
+  en: Save the multi-agent run state to checkpoints after every agent step, kill the process midway and resume the run so that completed agent steps are not executed again.
 
 ### Project
 
-uk: Multi-agent дослідницький асистент: lead-агент і паралельні workers шукають у документах і вебі та готують звіт з посиланнями на джерела. Критерії: (1) workers працюють паралельно, а в контекст lead-агента потрапляють лише summary і посилання; (2) кожен run має trace з деревом агентів, tool calls, токенами й вартістю по кожному агенту; (3) README порівнює систему з single-agent baseline щонайменше на 15 питаннях за якістю, вартістю і latency; (4) бюджети run (кількість workers, токени, час) дотримуються, а при їх вичерпанні повертається частковий результат з позначкою.
-en: A multi-agent research assistant: a lead agent and parallel workers search documents and the web and produce a report with source references. Criteria: (1) workers run in parallel, and only summaries and references reach the lead agent's context; (2) every run has a trace with the agent tree, tool calls, tokens and cost per agent; (3) the README compares the system with a single-agent baseline on at least 15 questions by quality, cost and latency; (4) run budgets (worker count, tokens, time) are enforced, and when they run out a flagged partial result is returned.
+uk: Research Agent System з трьох агентів під керуванням supervisor: researcher збирає інформацію з документів і вебу, analyst аналізує дані, writer формує звіт із посиланнями на джерела. Критерії: (1) README містить схему взаємодії агентів і обґрунтування, чому тут потрібна multi-agent архітектура, а не простий workflow, підкріплене порівнянням з single-agent baseline щонайменше на 15 питаннях за якістю, вартістю й latency; (2) стан зберігається після кожного кроку, і незавершене завдання відновлюється після перезапуску без повторення виконаних кроків; (3) ліміти кроків, токенів, вартості й глибини делегування застосовуються в коді, нескінченне делегування неможливе, а при вичерпанні бюджету повертається позначений частковий результат; (4) помилка чи timeout агента обробляються retry або деградацією, а не падінням усього run; (5) кожен run має execution trace з деревом агентів, викликами tools, токенами й вартістю для кожного агента, а фінальний звіт надсилається лише після підтвердження людини.
+en: A Research Agent System of three agents under a supervisor: a researcher gathers information from documents and the web, an analyst analyses the data, and a writer produces a report with source references. Criteria: (1) the README has a diagram of how the agents interact and a justification of why a multi-agent architecture is needed here rather than a simple workflow, backed by a comparison with a single-agent baseline on at least 15 questions by quality, cost and latency; (2) the state is saved after every step, and an unfinished task resumes after a restart without repeating completed steps; (3) limits on steps, tokens, cost and delegation depth are enforced in code, infinite delegation is impossible, and when a budget runs out a flagged partial result is returned; (4) an agent error or timeout is handled with a retry or degradation rather than failing the whole run; (5) every run has an execution trace with the agent tree, tool calls, tokens and cost per agent, and the final report is sent only after human approval.
 
 ### Quiz: basic
 
@@ -814,6 +963,23 @@ en: How do the purposes of MCP and A2A differ?
 why.uk: Протоколи доповнюють один одного: MCP стандартизує доступ агента до tools і контексту, а A2A — взаємодію незалежних агентів, які можуть бути зроблені різними командами на різних фреймворках.
 why.en: The protocols complement each other: MCP standardises an agent's access to tools and context, while A2A covers communication between independent agents that may be built by different teams on different frameworks.
 
+#### 7
+
+uk: Коли агентів варто запускати паралельно, а не послідовно?
+en: When should agents run in parallel rather than sequentially?
+
+- [ ] uk: Завжди, бо паралельний запуск дешевший за токенами
+  en: Always, because parallel runs cost fewer tokens
+- [x] uk: Коли підзадачі незалежні й не потребують результатів одна одної
+  en: When subtasks are independent and need no results from each other
+- [ ] uk: Коли кожен наступний крок напряму залежить від результату попереднього
+  en: When each next step depends directly on the result of the previous one
+- [ ] uk: Коли всі агенти мають однаковий system prompt і tools
+  en: When all agents share the same system prompt and tools
+
+why.uk: Паралельність скорочує latency лише для незалежних частин, наприклад пошуку за різними напрямами. Якщо крок потребує результату попереднього, потрібен послідовний pipeline, а паралельний запуск не зменшує, а збільшує сумарні токени через дублювання контексту.
+why.en: Parallelism cuts latency only for independent parts, such as searching along different lines. If a step needs the previous result, a sequential pipeline is required, and running in parallel does not lower but raises the total tokens through duplicated context.
+
 ### Quiz: advanced
 
 #### 1
@@ -883,3 +1049,20 @@ en: A team wants to split a support agent with 8 tools into 8 single-tool agents
 
 why.uk: Multi-agent корисний для незалежних паралельних частин, а тут кроки зчеплені й потребують спільного контексту. Розбиття додасть handoffs, токени й місця для втрати контексту; 8 tools — нормальний обсяг для одного агента.
 why.en: Multi-agent helps with independent parallel parts, but here the steps are coupled and need shared context. Splitting adds handoffs, tokens and places to lose context; 8 tools is a normal load for one agent.
+
+#### 5
+
+uk: Supervisor і worker передають одну задачу туди й назад, і run витрачає бюджет без результату. Що найкраще запобігає цьому?
+en: A supervisor and a worker pass one task back and forth, and the run burns its budget with no result. What prevents this best?
+
+- [ ] uk: Додати в prompt supervisor вимогу не делегувати повторно
+  en: Add a rule to the supervisor's prompt not to delegate again
+- [ ] uk: Замінити модель supervisor на більшу, яка рідше помиляється
+  en: Replace the supervisor model with a larger one that errs less
+- [x] uk: Лічильник делегувань і бюджет у state з жорсткою зупинкою в коді
+  en: A delegation counter and budget in state, hard-stopped in code
+- [ ] uk: Дозволити worker делегувати далі іншим агентам замість supervisor
+  en: Let the worker delegate further to other agents instead of back
+
+why.uk: Prompt і сильніша модель зменшують ймовірність циклу, але не гарантують зупинки. Ліміти глибини й кількості передач, детекція повторної передачі тієї самої задачі та бюджет у state, які перевіряє код, роблять нескінченне делегування неможливим.
+why.en: A prompt and a stronger model lower the chance of a loop but do not guarantee it stops. Limits on depth and handoff count, detection of the same task being handed off again, and a budget in the state that code checks make infinite delegation impossible.

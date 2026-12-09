@@ -6,23 +6,13 @@ from fastapi.testclient import TestClient
 from tests.conftest import sql
 
 
-def first_task() -> tuple[int, str]:
-    return sql(
-        "SELECT t.id, t.text FROM tasks t JOIN blocks b ON b.id = t.block_id "
-        "JOIN sections s ON s.id = b.section_id JOIN weeks w ON w.id = s.week_id "
-        "WHERE w.number = 1 ORDER BY s.position, b.position, t.position LIMIT 1"
-    )[0]
-
-
 @pytest.mark.parametrize("lang", ["uk", "en"])
 @pytest.mark.parametrize(
     "url",
     [
         "/",
-        "/plan",
-        "/week/1",
-        "/week/16",
-        "/reference",
+        "/portfolio",
+        "/journal",
         "/tree",
         "/tree/demo",
         "/skill/python",
@@ -39,73 +29,21 @@ def test_pages_render(client: TestClient, url: str, lang: str) -> None:
 
 
 def test_language_switch_rejects_external_redirect(client: TestClient) -> None:
-    response = client.get("/lang/en?next=/plan", follow_redirects=False)
+    response = client.get("/lang/en?next=/journal", follow_redirects=False)
     assert response.status_code == 303
-    assert response.headers["location"] == "/plan"
+    assert response.headers["location"] == "/journal"
     assert "lang=en" in response.headers["set-cookie"]
     response = client.get("/lang/en?next=//evil.example", follow_redirects=False)
     assert response.headers["location"] == "/"
 
 
-def test_unknown_week_is_404(client: TestClient) -> None:
-    assert client.get("/week/99").status_code == 404
-
-
-def test_toggle_task(client: TestClient) -> None:
-    task_id, text = first_task()
-    response = client.post("/api/task", json={"id": task_id, "done": True})
-    assert response.status_code == 200
-    progress = response.json()["progress"]
-    assert progress["week-1"][0] == 1
-    assert progress["plan"] == [1, 442]
-    assert sql("SELECT done, done_at IS NOT NULL FROM tasks WHERE id = :id", id=task_id) == [
-        (True, True)
-    ]
-    client.post("/api/task", json={"id": task_id, "done": False})
-    assert sql("SELECT done, done_at FROM tasks WHERE id = :id", id=task_id) == [(False, None)]
-    assert client.post("/api/task", json={"id": 999999, "done": True}).status_code == 404
-
-
-def test_time_log_is_gone(client: TestClient) -> None:
-    assert client.get("/time").status_code == 404
-    assert client.post("/api/time", json={"week": 1, "hours": 1}).status_code in (404, 405)
-    week = client.get("/week/1").text
-    assert "Planned hours: 40" in week
-    assert "Actual hours" not in week
-    assert "data-time-form" not in week
-    assert 'href="/time"' not in client.get("/").text
-    client.cookies.set("lang", "en")
-    assert "<strong>40 h</strong>" in client.get("/week/1").text
-    assert "Planned: 40 h" in client.get("/plan").text
+@pytest.mark.parametrize("url", ["/plan", "/week/1", "/reference", "/time"])
+def test_the_week_plan_is_gone(client: TestClient, url: str) -> None:
+    assert client.get(url).status_code == 404
     tables = {row[0] for row in sql("SELECT tablename FROM pg_tables WHERE schemaname = 'public'")}
-    assert not {"time_entries", "categories"} & tables
-
-
-def test_status_and_setting(client: TestClient) -> None:
-    assert client.post("/api/week/1/status", json={"status": "Done"}).status_code == 200
-    assert client.post("/api/week/1/status", json={"status": "Nope"}).status_code == 422
-    assert client.post("/api/week/42/status", json={"status": "Done"}).status_code == 404
-    assert client.post("/api/competency", json={"id": 1, "score": 3}).status_code == 404
-    ok = client.post("/api/setting", json={"key": "tracker.stage", "value": "RAG"})
-    assert ok.status_code == 200
-    title = client.post("/api/setting", json={"key": "title", "value": "x"})
-    assert title.status_code == 422
-
-    assert sql("SELECT status FROM weeks WHERE number = 1") == [("Done",)]
-    assert sql("SELECT value FROM settings WHERE key = 'tracker.stage'") == [("RAG",)]
-    reference = client.get("/reference").text
-    assert "1 / 16" in reference
-    assert "RAG" in reference
-
-
-def test_review_save_and_delete(client: TestClient) -> None:
-    assert "Weekly Review — Week 3" in client.get("/week/3").text
-    body = {"text": "## Week 3\n\n- learned **a lot**"}
-    assert client.post("/api/review/3", json=body).status_code == 200
-    assert "<strong>a lot</strong>" in client.get("/week/3").text
-    assert client.post("/api/review/3", json={"text": "  "}).status_code == 200
-    assert sql("SELECT count(*) FROM reviews") == [(0,)]
-    assert client.post("/api/review/42", json={"text": "x"}).status_code == 404
+    assert not {"weeks", "stages", "tasks", "reviews", "settings", "time_entries"} & tables
+    page = client.get("/").text
+    assert 'href="/plan"' not in page and 'href="/portfolio"' in page and 'href="/journal"' in page
 
 
 BIG = 2**40
@@ -114,14 +52,17 @@ BIG = 2**40
 @pytest.mark.parametrize(
     ("method", "url", "body"),
     [
-        ("post", "/api/task", {"id": BIG, "done": True}),
         ("post", "/api/skill-task", {"id": BIG, "done": True}),
-        ("post", f"/api/week/{BIG}/status", {"status": "Done"}),
-        ("post", f"/api/review/{BIG}", {"text": "x"}),
+        ("post", "/api/portfolio-item", {"id": BIG, "done": True}),
+        ("post", f"/api/journal/{BIG}", {"text": "x"}),
+        ("delete", f"/api/journal/{BIG}", None),
     ],
 )
 def test_out_of_range_ids_are_422(client: TestClient, method: str, url: str, body: dict) -> None:
-    assert getattr(client, method)(url, json=body).status_code == 422
+    if body is None:
+        assert getattr(client, method)(url).status_code == 422
+    else:
+        assert getattr(client, method)(url, json=body).status_code == 422
 
 
 def test_foreign_host_is_rejected(client: TestClient) -> None:
@@ -255,3 +196,151 @@ def test_full_path_to_level_4(client: TestClient) -> None:
     )
     assert undo.json()["level"] == 2
     assert client.post("/api/skill-task", json={"id": 999999, "done": True}).status_code == 404
+
+
+def item_ids(project: str | None, kind: str | None = None) -> list[int]:
+    owner = (
+        "i.project_id IS NULL"
+        if project is None
+        else "i.project_id = (SELECT id FROM portfolio_projects WHERE slug = :slug)"
+    )
+    kinds = " AND i.kind = :kind" if kind else ""
+    return [
+        row[0]
+        for row in sql(
+            f"SELECT i.id FROM portfolio_items i WHERE {owner}{kinds} ORDER BY i.kind, i.position",
+            slug=project,
+            kind=kind,
+        )
+    ]
+
+
+def activity() -> list[tuple[str, dict]]:
+    return [(r[0], r[1]) for r in sql("SELECT kind, data FROM activity ORDER BY id")]
+
+
+def test_portfolio_page_and_checklist(client: TestClient) -> None:
+    client.cookies.set("lang", "en")
+    page = client.get("/portfolio").text
+    assert 'id="alpha"' in page and 'id="beta"' in page and 'id="job-search"' in page
+    # Common requirements are copied into every project.
+    assert page.count("README with the architecture.") == 2
+    assert 'data-progress="portfolio">0 / 8' in page
+    alpha = item_ids("alpha")
+    assert len(alpha) == 4 and len(item_ids("beta")) == 3 and len(item_ids(None)) == 1
+
+    data = client.post("/api/portfolio-item", json={"id": alpha[0], "done": True}).json()
+    assert data["progress"] == {
+        "portfolio": [1, 8],
+        "project-alpha": [1, 4],
+        "project-beta": [0, 3],
+        "job": [0, 1],
+    }
+    # Saving the same state twice logs it once.
+    client.post("/api/portfolio-item", json={"id": alpha[0], "done": True})
+    job = item_ids(None)[0]
+    assert client.post("/api/portfolio-item", json={"id": job, "done": True}).json()["progress"][
+        "job"
+    ] == [1, 1]
+    assert [k for k, _ in activity()] == ["portfolio_item", "portfolio_item"]
+    assert client.post("/api/portfolio-item", json={"id": 999999, "done": True}).status_code == 404
+
+
+def beta_section(client: TestClient) -> str:
+    return client.get("/portfolio").text.split('id="beta"', 1)[1].split("</section>", 1)[0]
+
+
+def test_portfolio_project_completes_with_all_items_and_a_repo(client: TestClient) -> None:
+    for item in item_ids("beta"):
+        client.post("/api/portfolio-item", json={"id": item, "done": True})
+    # Every item is done, but without a repository link the project is not complete.
+    assert "status-done" not in beta_section(client)
+    assert sql("SELECT count(*) FROM portfolio_projects WHERE repo_url IS NOT NULL") == [(0,)]
+    bad = client.post("/api/portfolio/beta/repo", json={"url": "javascript:alert(1)"})
+    assert bad.status_code == 422
+    assert client.post("/api/portfolio/nope/repo", json={"url": ""}).status_code == 404
+    ok = client.post("/api/portfolio/beta/repo", json={"url": " https://github.com/a/beta "})
+    assert ok.status_code == 200
+    assert sql("SELECT repo_url FROM portfolio_projects WHERE slug = 'beta'") == [
+        ("https://github.com/a/beta",)
+    ]
+    assert "status-done" in beta_section(client)
+    assert "1 / 2" in client.get("/").text  # projects done tile
+    # Clearing the link un-completes the project.
+    client.post("/api/portfolio/beta/repo", json={"url": ""})
+    assert sql("SELECT repo_url FROM portfolio_projects WHERE slug = 'beta'") == [(None,)]
+    assert activity()[-1] == ("portfolio_repo", {"url": ""})
+
+
+def test_skill_progress_is_logged_with_level_changes(client: TestClient) -> None:
+    ids = question_ids()
+    client.post("/api/skill/python/quiz/basic", json={"answers": {q: 0 for q in ids}})
+    task = sql(
+        "SELECT t.id FROM skill_tasks t JOIN skills s ON s.id = t.skill_id "
+        "WHERE s.slug = 'python' ORDER BY t.position LIMIT 1"
+    )[0][0]
+    client.post("/api/skill-task", json={"id": task, "done": True})
+    client.post("/api/skill-task", json={"id": task, "done": False})
+    log = activity()
+    assert log[0] == ("quiz", {"kind": "basic", "correct": 5, "total": 5, "passed": True})
+    assert log[1] == ("level", {"from": 0, "to": 1})
+    assert [k for k, _ in log[2:]] == ["skill_task", "skill_task"]
+    assert [d["done"] for _, d in log[2:]] == [True, False]
+
+    client.cookies.set("lang", "en")
+    journal = client.get("/journal").text
+    assert "L0 → <strong>L1</strong>" in journal and "5 / 5" in journal
+    # Today counts as active: a quiz, a level and a task done (the undo does not count).
+    assert '<div class="tile-value">3 <small>' in journal
+
+
+def test_dashboard_suggests_next_skills_and_steps(client: TestClient) -> None:
+    page = client.get("/").text
+    # Only python has no prerequisites: it is the one skill to take up.
+    assert re.findall(r'data-next-skill="([^"]+)"', page) == ["python"]
+    assert re.findall(r'data-next-step="([^"]+)"', page) == ["python:basic_quiz"]
+
+    client.post("/api/skill/python/quiz/basic", json={"answers": {q: 0 for q in question_ids()}})
+    page = client.get("/").text
+    # python is started, llm-basics needs python at L2.
+    assert re.findall(r'data-next-skill="([^"]+)"', page) == []
+    assert re.findall(r'data-next-step="([^"]+)"', page) == ["python:tasks"]
+
+    tasks = sql(
+        "SELECT t.id FROM skill_tasks t JOIN skills s ON s.id = t.skill_id WHERE s.slug = 'python'"
+    )
+    for (task,) in tasks:
+        client.post("/api/skill-task", json={"id": task, "done": True})
+    page = client.get("/").text
+    assert re.findall(r'data-next-skill="([^"]+)"', page) == ["llm-basics"]
+    assert re.findall(r'data-next-step="([^"]+)"', page) == [
+        "python:project",
+        "llm-basics:basic_quiz",
+    ]
+
+
+def test_journal_notes(client: TestClient) -> None:
+    body = {"text": "  Learned **RRF** today  ", "skills": ["python", "python", "llm-apis"]}
+    created = client.post("/api/journal", json=body)
+    assert created.status_code == 200
+    note = created.json()["id"]
+    assert sql("SELECT text, skills FROM journal_notes") == [
+        ("Learned **RRF** today", ["python", "llm-apis"])
+    ]
+    page = client.get("/journal").text
+    assert f'data-note="{note}"' in page and "<strong>RRF</strong>" in page
+    assert 'href="/skill/llm-apis"' in page
+
+    for bad in ({"text": "   "}, {"text": "x", "skills": ["nope"]}, {"text": "x" * 20_001}):
+        assert client.post("/api/journal", json=bad).status_code == 422
+    assert client.post(f"/api/journal/{note}", json={"text": "  "}).status_code == 422
+
+    assert client.post(f"/api/journal/{note}", json={"text": "Edited"}).status_code == 200
+    assert sql("SELECT text, skills FROM journal_notes") == [("Edited", [])]
+    assert client.post("/api/journal/999999", json={"text": "x"}).status_code == 404
+
+    assert client.delete(f"/api/journal/{note}").status_code == 200
+    assert sql("SELECT count(*) FROM journal_notes") == [(0,)]
+    assert client.delete(f"/api/journal/{note}").status_code == 404
+    # Notes are not activity.
+    assert activity() == []

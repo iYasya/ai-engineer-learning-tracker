@@ -1,0 +1,70 @@
+{% extends 'base.html' %}
+{% import '_macros.html' as m with context %}
+{% block title %}{{ t('journal.title') }} · {{ t('app.title') }}{% endblock %}
+{% block content %}
+<h1>{{ t('journal.title') }}</h1>
+
+<section class="tiles">
+  <div class="tile">
+    <div class="tile-label">{{ t('stat.streak') }}</div>
+    <div class="tile-value">{{ stats.streaks.current }} <small>· {{ t('stat.longest') }} {{ stats.streaks.longest }}</small></div>
+  </div>
+  <div class="tile">
+    <div class="tile-label">{{ t('stat.this_week') }}</div>
+    <div class="tile-value">{{ stats.this_week }} <small>· {{ t('stat.last_week') }} {{ stats.last_week }}</small></div>
+  </div>
+  <div class="tile">
+    <div class="tile-label">{{ t('journal.active_days') }}</div>
+    <div class="tile-value">{{ stats.active_days_30 }}</div>
+  </div>
+  <div class="tile">
+    <div class="tile-label">{{ t('journal.tasks_30') }}</div>
+    <div class="tile-value">{{ stats.tasks_30 }}</div>
+  </div>
+  <div class="tile">
+    <div class="tile-label">{{ t('journal.levels_30') }}</div>
+    <div class="tile-value">{{ stats.levels_30 }}</div>
+  </div>
+  <div class="tile">
+    <div class="tile-label">{{ t('journal.quizzes') }}</div>
+    <div class="tile-value">{{ stats.quizzes_passed }} <small>/ {{ stats.quizzes }} · {{ t('journal.quiz_average') }} {{ stats.quiz_average }}%</small></div>
+  </div>
+</section>
+
+<section class="panel">
+  <h2>{{ t('journal.activity') }}</h2>
+  <p class="muted small">{{ t('journal.heatmap_hint') }}</p>
+  <div class="heatmap" role="img" aria-label="{{ t('journal.activity') }}">
+    {% for column in stats.heatmap %}
+      <div class="heat-col">
+        {% for cell in column %}<span class="heat-cell h{{ cell.level }}" title="{{ cell.day.isoformat() }}: {{ cell.count }}" data-day="{{ cell.day.isoformat() }}" data-count="{{ cell.count }}"></span>{% endfor %}
+      </div>
+    {% endfor %}
+  </div>
+  {% if stats.top_directions %}
+    <h3>{{ t('journal.top') }}</h3>
+    <ul class="plain">
+      {% for direction, count in stats.top_directions %}
+        <li>{% if direction.is_core %}<a href="/tree">{% else %}<a href="/tree/{{ direction.slug }}">{% endif %}{{ tr(direction.title) }}</a> <span class="muted">· {{ count }}</span></li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+</section>
+
+<section class="panel">
+  <h2>{{ t('journal.new_note') }}</h2>
+  <form class="note-form" data-note-create>
+    <textarea name="text" rows="6" maxlength="20000" required></textarea>
+    <p class="muted small">{{ t('journal.note_hint') }}</p>
+    {{ m.skill_select(tree) }}
+    <div class="actions"><button type="submit">{{ t('journal.add') }}</button></div>
+  </form>
+</section>
+
+<section class="panel">
+  <h2>{{ t('journal.feed') }}</h2>
+  {% if feed %}
+    <ul class="feed">{% for item in feed %}{{ m.feed_item(item, tree, editable=true) }}{% endfor %}</ul>
+  {% else %}<p class="muted">{{ t('journal.empty') }}</p>{% endif %}
+</section>
+{% endblock %}
