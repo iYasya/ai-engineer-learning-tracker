@@ -28,6 +28,7 @@ from tracker import skill_repository as skills
 from tracker import tree as tr
 from tracker.db import make_engine, make_sessionmaker
 from tracker.errors import InvalidInput, NotFound
+from tracker.exercises import Exercises
 from tracker.skills import MAX_QUESTIONS
 
 PACKAGE_DIR = FilePath(__file__).resolve().parent
@@ -119,7 +120,13 @@ class NoteBody(BaseModel):
     skills: list[Annotated[str, Field(max_length=80)]] = Field(default=[], max_length=100)
 
 
-def create_app(database_url: str | None = None, allowed_hosts: list[str] | None = None) -> FastAPI:
+def create_app(
+    database_url: str | None = None,
+    allowed_hosts: list[str] | None = None,
+    exercises: Exercises | None = None,
+) -> FastAPI:
+    exercises = exercises or Exercises.from_env()
+
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         engine = make_engine(database_url)
@@ -216,6 +223,7 @@ def create_app(database_url: str | None = None, allowed_hosts: list[str] | None 
             tree=tree,
             skill=skill,
             evidence=tree.evidence[skill.id],
+            exercise_url=exercises.project_url(skill.slug),
             tasks=await skills.load_skill_tasks(session, skill),
             attempts=await skills.load_attempts(session, skill),
             owner=next(d for d in tree.directions if d.id == skill.direction_id),

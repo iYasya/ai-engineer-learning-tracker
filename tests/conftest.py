@@ -15,6 +15,7 @@ from tracker import models as m
 from tracker.app import create_app
 from tracker.cli import migrate
 from tracker.db import database_url, make_engine, make_sessionmaker
+from tracker.exercises import Exercises
 from tracker.portfolio import load_portfolio
 from tracker.portfolio_repository import import_portfolio
 from tracker.skill_importer import import_skills
@@ -72,5 +73,7 @@ def db() -> str:
 
 @pytest.fixture
 def client(db: str) -> Iterator[TestClient]:
-    with TestClient(create_app(db), base_url="http://127.0.0.1") as test_client:
+    with TestClient(
+        create_app(db, exercises=Exercises()), base_url="http://127.0.0.1"
+    ) as test_client:
         yield test_client
