@@ -80,6 +80,8 @@ Configuration:
 | Variable | Default |
 | --- | --- |
 | `DATABASE_URL` | `postgresql+asyncpg://localhost:5432/ai_learning_tracker` (a plain `postgresql://` URL also works) |
+| `EXERCISES_DIR` | unset. A local clone of [ai-engineer-exercises](https://github.com/iYasya/ai-engineer-exercises): a skill page links to its level 3 project when `<skill-slug>/l3-project` exists there |
+| `EXERCISES_REPO_URL` | `https://github.com/iYasya/ai-engineer-exercises/tree/main` (the base of those links) |
 | `TRACKER_HOST`, `TRACKER_PORT` | `127.0.0.1`, `8000` (only `127.0.0.1` and `localhost` are accepted as the request `Host`) |
 
 ### Where the data lives

@@ -149,6 +149,7 @@ STRINGS: dict[str, dict[str, str]] = {
         "uk": "Посилання на код (repo або PR)",
         "en": "Link to the code (repo or PR)",
     },
+    "skill.exercise": {"uk": "Заготовка в репо з вправами", "en": "Starter in the exercises repo"},
     "skill.project_done": {"uk": "Позначити виконаним", "en": "Mark as done"},
     "skill.project_undo": {"uk": "Скасувати виконання", "en": "Mark as not done"},
     "skill.project_done_at": {"uk": "Виконано", "en": "Done"},

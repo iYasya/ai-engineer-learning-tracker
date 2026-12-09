@@ -52,6 +52,9 @@
           <div class="step-head"><span class="step-level">L3</span><strong>{{ t('level.3') }}</strong></div>
           <p class="muted small">{{ t('step.project') }}</p>
           <p>{{ tr(skill.project) | inline }}</p>
+          {% if exercise_url %}
+            <p class="small"><a href="{{ exercise_url }}" target="_blank" rel="noopener">{{ t('skill.exercise') }}</a></p>
+          {% endif %}
           <form class="project-form" data-project="{{ skill.slug }}">
             <label class="field">{{ t('skill.project_url') }}
               <input type="url" name="url" value="{{ skill.project_url or '' }}" placeholder="https://github.com/…" maxlength="500">
