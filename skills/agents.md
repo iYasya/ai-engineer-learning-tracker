@@ -228,6 +228,125 @@ en: How does `interrupt()` in LangGraph implement human-in-the-loop?
 why.uk: `interrupt()` потребує checkpointer: стан графа зберігається, виконання зупиняється, а значення від людини передається через `Command(resume=...)` з тим самим `thread_id`. Це працює й після перезапуску процесу, бо state лежить у сховищі, а не в памʼяті потоку.
 why.en: `interrupt()` requires a checkpointer: the graph state is saved, execution stops, and the human's value is passed via `Command(resume=...)` with the same `thread_id`. This works even after a process restart, because the state lives in storage rather than in a thread's memory.
 
+#### 9
+
+uk: Які умови зупинки потрібні агентному циклу в production?
+en: Which stop conditions does an agent loop need in production?
+
+- [ ] uk: Фінальна відповідь без tool calls і правило в prompt не повторювати дії
+  en: A final reply with no tool calls and a prompt rule not to repeat actions
+- [ ] uk: Ліміт кроків і повтор моделі, якщо вона завершила без фінальної відповіді
+  en: A step limit, and a model retry if it ended without a final reply
+- [ ] uk: Загальний timeout на запит і ліміт розміру контексту, решту вирішує модель
+  en: An overall request timeout and a context size cap; the model decides the rest
+- [x] uk: Фінальна відповідь, ліміти кроків, токенів і часу, стоп без прогресу
+  en: A final reply, step, token and time limits, and a stop when progress stalls
+
+why.uk: Нормальне завершення — відповідь без tool calls, але модель може так і не дійти до неї. Бюджети обмежують вартість і час, а виявлення відсутності прогресу зупиняє цикл раніше, ніж він спалить увесь бюджет. Кожна зупинка повинна мати явну причину.
+why.en: The normal end is a reply without tool calls, but the model may never get there. Budgets cap cost and time, and no-progress detection stops the loop before it burns the whole budget. Every stop should carry an explicit reason.
+
+#### 10
+
+uk: Щоб надійніше шукати вразливості в коді, ви запускаєте той самий review prompt тричі паралельно й позначаєте код, якщо проблему знайшли хоча б двічі. Що це за патерн?
+en: To find vulnerabilities in code more reliably, you run the same review prompt three times in parallel and flag the code if at least two runs find an issue. Which pattern is this?
+
+- [ ] uk: Evaluator-optimizer: одна модель генерує, інша оцінює
+  en: Evaluator-optimizer: one model generates, another one evaluates
+- [x] uk: Parallelization (voting): кілька спроб однієї задачі й агрегація
+  en: Parallelization (voting): several runs of one task, then a vote
+- [ ] uk: Orchestrator-workers: модель ділить задачу на різні підзадачі
+  en: Orchestrator-workers: a model splits the task into different subtasks
+- [ ] uk: Prompt chaining: результат одного кроку йде на вхід наступного
+  en: Prompt chaining: the output of one step is the input of the next one
+
+why.uk: Voting — це варіант parallelization, де ту саму задачу виконують кілька разів і обʼєднують результати, щоб підвищити впевненість. Sectioning, навпаки, ділить задачу на незалежні частини, а evaluator-optimizer працює ітеративно, а не паралельно.
+why.en: Voting is a form of parallelization in which the same task runs several times and the results are combined for higher confidence. Sectioning instead splits a task into independent parts, and evaluator-optimizer works iteratively, not in parallel.
+
+#### 11
+
+uk: Сервіс отримує прості запитання з FAQ і складні технічні звернення. Команда хоче відправляти перші на дешеву модель із коротким prompt, а другі на сильнішу модель з іншими tools. Який патерн підходить?
+en: A service receives simple FAQ questions and complex technical requests. The team wants to send the first to a cheap model with a short prompt and the second to a stronger model with other tools. Which pattern fits?
+
+- [ ] uk: Prompt chaining: спершу дешева модель, потім завжди сильніша
+  en: Prompt chaining: first the cheap model, then always the stronger one
+- [ ] uk: Evaluator-optimizer: сильна модель перевіряє кожну відповідь дешевої
+  en: Evaluator-optimizer: the strong model checks every cheap-model reply
+- [ ] uk: Один агент з усіма tools, який сам вирішує, скільки думати
+  en: One agent with all tools that decides on its own how much to think
+- [x] uk: Routing: класифікувати запит і передати у спеціалізований шлях
+  en: Routing: classify the request and send it down a specialised path
+
+why.uk: Routing розділяє вхідні запити за типом, тож кожен шлях має свій prompt, tools і модель. Це дешевше й точніше, ніж один універсальний prompt, а класифікатором може бути LLM або звичайна модель.
+why.en: Routing separates incoming requests by type, so each path gets its own prompt, tools and model. This is cheaper and more accurate than one universal prompt, and the classifier can be an LLM or a classic model.
+
+#### 12
+
+uk: Граф LangGraph із циклом agent → tools → agent досяг `recursion_limit`. Що станеться?
+en: A LangGraph graph with an agent → tools → agent cycle reached `recursion_limit`. What happens?
+
+- [x] uk: Run перерветься з `GraphRecursionError`, який треба обробити
+  en: The run stops with `GraphRecursionError`, which you must handle
+- [ ] uk: Граф тихо поверне останній стан так, ніби він дійшов до вузла `END`
+  en: The graph silently returns the last state as if it had reached `END`
+- [ ] uk: LangGraph попросить модель дати фінальну відповідь без tools
+  en: LangGraph asks the model to give a final answer without any tools
+- [ ] uk: Checkpointer автоматично перезапустить thread з першого кроку
+  en: The checkpointer automatically restarts the thread from the first step
+
+why.uk: `recursion_limit` — це ліміт кроків (supersteps) на один run; при його перевищенні LangGraph кидає `GraphRecursionError`. Перетворити це на зрозумілу відповідь користувачу чи ескалацію має ваш код, наприклад, через лічильник кроків у state, який завершує граф раніше.
+why.en: `recursion_limit` caps the steps (supersteps) of one run; when it is exceeded LangGraph raises `GraphRecursionError`. Turning that into a clear reply or an escalation is up to your code, for example via a step counter in the state that ends the graph earlier.
+
+#### 13
+
+uk: Агент склав план із 5 кроків. На кроці 2 tool повідомив, що замовлення вже скасоване, хоча план виходив з того, що воно активне. Що має статися далі?
+en: An agent made a 5-step plan. At step 2 a tool reported that the order is already cancelled, while the plan assumed it is active. What should happen next?
+
+- [ ] uk: Виконати кроки 3–5 за планом, а про розбіжність згадати у фінальній відповіді
+  en: Run steps 3–5 as planned and mention the mismatch in the final reply
+- [ ] uk: Повторити крок 2, поки tool не поверне статус, що відповідає плану
+  en: Repeat step 2 until the tool returns the status the plan expects
+- [x] uk: Перепланувати з урахуванням нового спостереження, а не йти за старим планом
+  en: Re-plan with the new observation in mind instead of following the old plan
+- [ ] uk: Зупинити run з помилкою, бо будь-яке відхилення від плану означає збій
+  en: Stop the run with an error, since any deviation from the plan is a failure
+
+why.uk: План — це гіпотеза, і спостереження, що спростовують його припущення, мають запускати перепланування. Сліпе виконання старого плану призводить до хибних дій, а повтор того самого виклику не змінить факт.
+why.en: A plan is a hypothesis, and observations that break its assumptions should trigger re-planning. Blindly following the old plan leads to wrong actions, and repeating the same call will not change the fact.
+
+#### 14
+
+uk: Навіщо агенту явний typed state (наприклад, `order_id`, `refund_approved`, `steps_done`), якщо все це й так видно в історії повідомлень?
+en: Why give an agent explicit typed state (for example, `order_id`, `refund_approved`, `steps_done`) when all of it is visible in the message history anyway?
+
+- [ ] uk: Без typed state модель не зможе викликати tools з правильними аргументами
+  en: Without typed state the model cannot call tools with the right arguments
+- [ ] uk: Typed state замінює історію повідомлень і тому зменшує кількість токенів
+  en: Typed state replaces the message history and so reduces the token count
+- [ ] uk: Typed state потрібен лише для того, щоб LangGraph міг намалювати граф
+  en: Typed state is needed only so that LangGraph can draw the graph
+- [x] uk: Код може надійно маршрутизувати, перевіряти й відновлювати run за полями
+  en: Code can reliably route, check and resume the run based on these fields
+
+why.uk: Поля в state читає код: умовні переходи, перевірки перед критичними діями, відновлення після збою. Шукати ці дані в тексті історії ненадійно, а після compaction вони можуть зникнути. Історія повідомлень при цьому лишається.
+why.en: Code reads the state fields: conditional transitions, checks before critical actions, recovery after a failure. Digging this data out of the history text is unreliable, and it may vanish after compaction. The message history stays as well.
+
+#### 15
+
+uk: Агент підтримки правильно відповів «повернення оформлено», але по дорозі двічі викликав `issue_refund` і пропустив перевірку статусу замовлення. Яке оцінювання це виявить?
+en: A support agent correctly replied "the refund is done", but on the way it called `issue_refund` twice and skipped the order status check. Which evaluation will catch this?
+
+- [ ] uk: Порівняння фінальної відповіді з еталонною через LLM-as-judge
+  en: Comparing the final reply with a reference answer via LLM-as-judge
+- [x] uk: Оцінка траєкторії: tool calls і кінцевий стан системи
+  en: Trajectory evaluation: the tool calls and the system's end state
+- [ ] uk: Перевірка, що фінальна відповідь проходить валідацію JSON Schema
+  en: Checking that the final reply passes JSON Schema validation
+- [ ] uk: Вимірювання latency і кількості токенів на сценарій
+  en: Measuring the latency and token count per scenario
+
+why.uk: Фінальний текст тут правильний, тож оцінка лише відповіді проблему пропустить. Траєкторія показує зайві чи пропущені кроки, а перевірка кінцевого стану (одне повернення в базі) ловить побічні ефекти.
+why.en: The final text is correct here, so judging only the answer misses the problem. The trajectory reveals extra or missing steps, and checking the end state (one refund in the database) catches side effects.
+
 ### Quiz: advanced
 
 #### 1
@@ -331,6 +450,74 @@ en: A team is deciding whether to use LangGraph for an agent or write the loop t
 
 why.uk: Простий цикл «модель → tool → результат» займає кілька десятків рядків, і фреймворк там лише додає абстракції. LangGraph окупається, коли потрібні durable execution, state, що переживає перезапуски, паузи на погодження людиною, streaming і трасування складного графа.
 why.en: A simple "model → tool → result" loop takes a few dozen lines, and a framework only adds abstractions there. LangGraph pays off when you need durable execution, state that survives restarts, pauses for human approval, streaming and tracing of a complex graph.
+
+#### 7
+
+uk: Evaluator-optimizer для генерації SQL-звітів робить до 10 ітерацій. Після третьої якість майже не росте, evaluator щоразу знаходить нові дрібниці, а вартість запиту зросла в кілька разів. Що змінити?
+en: An evaluator-optimizer for SQL reports runs up to 10 iterations. After the third, quality barely improves, the evaluator finds new nitpicks every time, and the request cost grew several times over. What should you change?
+
+- [ ] uk: Замінити evaluator сильнішою моделлю, щоб вона знаходила більше проблем
+  en: Replace the evaluator with a stronger model so it finds more issues
+- [ ] uk: Прибрати evaluator і покладатися на одну генерацію з детальнішим prompt
+  en: Drop the evaluator and rely on one generation with a more detailed prompt
+- [x] uk: Rubric з порогом «досить добре», обʼєктивні перевірки, стоп без приросту
+  en: A rubric with a "good enough" bar, objective checks, a stop on plateau
+- [ ] uk: Збільшити ліміт до 20 ітерацій, щоб evaluator устиг погодитися
+  en: Raise the cap to 20 iterations so the evaluator has time to agree
+
+why.uk: Без критерію «досить добре» evaluator завжди знайде що покращити, і цикл не збігається. Обʼєктивні сигнали (запит виконується, тести даних проходять), поріг і зупинка, коли оцінка перестала рости, обмежують вартість без втрати якості.
+why.en: Without a "good enough" criterion the evaluator always finds something to improve, and the loop does not converge. Objective signals (the query runs, data tests pass), a threshold and a stop once the score plateaus cap the cost without losing quality.
+
+#### 8
+
+uk: Вузол LangGraph спершу надсилає клієнту лист «запит на повернення прийнято», а потім викликає `interrupt()` для схвалення менеджером. Після resume клієнт отримує другий такий самий лист. Чому і як виправити?
+en: A LangGraph node first sends the customer an email "refund request received" and then calls `interrupt()` for manager approval. After resume the customer gets a second identical email. Why, and how do you fix it?
+
+- [x] uk: На resume вузол виконується з початку; побічні ефекти винести в окремий вузол
+  en: On resume the node runs from its start; move side effects into a separate node
+- [ ] uk: Checkpointer дублює повідомлення під час запису; треба замінити його на інший
+  en: The checkpointer duplicates messages on write; it must be replaced with another
+- [ ] uk: `Command(resume=...)` передали з новим `thread_id`; треба використати старий
+  en: `Command(resume=...)` was sent with a new `thread_id`; reuse the old one instead
+- [ ] uk: Лист надсилається асинхронно, тож треба додати `await` перед `interrupt()`
+  en: The email is sent asynchronously, so add `await` before `interrupt()`
+
+why.uk: Після resume LangGraph перезапускає вузол з початку, і весь код до `interrupt()` виконується знову. Побічні ефекти розміщують після interrupt або в окремому вузлі й роблять ідемпотентними. Новий `thread_id` дав би не дубль, а новий run без стану.
+why.en: On resume LangGraph re-runs the node from its start, so all code before `interrupt()` executes again. Side effects go after the interrupt or into a separate node and are made idempotent. A new `thread_id` would not cause a duplicate but a fresh run without state.
+
+#### 9
+
+uk: Дослідницький агент щоразу трохи змінює формулювання пошукового запиту, тож перевірка на повтор однакових tool calls не спрацьовує. За 40 кроків він не знайшов нічого нового. Яка стратегія зупинки найкраща?
+en: A research agent rephrases its search query slightly each time, so the check for repeated identical tool calls never fires. Over 40 steps it found nothing new. Which stopping strategy is best?
+
+- [ ] uk: Порівнювати аргументи tool calls через fuzzy matching і забороняти схожі запити
+  en: Compare tool-call arguments with fuzzy matching and forbid similar queries
+- [ ] uk: Додати в system prompt інструкцію не повторювати схожі пошукові запити
+  en: Add an instruction to the system prompt not to repeat similar search queries
+- [ ] uk: Знизити `temperature`, щоб агент швидше збігався до одного рішення
+  en: Lower the `temperature` so the agent converges on one answer sooner
+- [x] uk: Міряти прогрес у state (нові факти, закриті підцілі) і зупиняти чи ескалювати
+  en: Measure progress in state (new facts, closed subgoals) and stop or escalate
+
+why.uk: Повтор дій — лише один симптом; надійніше дивитися, чи змінюється корисний стан. Якщо за N кроків немає нових результатів чи виконаних підцілей, run зупиняється з причиною або передається людині. Fuzzy matching і prompt легко обійти перефразуванням.
+why.en: Repeated actions are only one symptom; it is more reliable to check whether useful state changes. If N steps bring no new results or completed subgoals, the run stops with a reason or goes to a human. Fuzzy matching and prompts are easy to bypass by rephrasing.
+
+#### 10
+
+uk: Агент виконує міграцію конфігурацій у 30 сервісах за однаковою схемою кроків, і перед запуском потрібне схвалення людини. Чому тут plan-and-execute кращий за покроковий ReAct і яка його ціна?
+en: An agent migrates configs in 30 services with the same sequence of steps, and a human must approve before it starts. Why is plan-and-execute better than step-by-step ReAct here, and what does it cost?
+
+- [ ] uk: План гарантує, що виконання не відхилиться від нього, тож перевірки після кроків не потрібні
+  en: A plan guarantees execution will not deviate, so no checks are needed after each step
+- [x] uk: План схвалюють наперед і виконують з меншою кількістю LLM-викликів, але сюрпризи ламають його
+  en: The plan is approved upfront and run with fewer LLM calls, but surprises break it
+- [ ] uk: План сам собою робить кроки ідемпотентними, тож повтор після збою безпечний
+  en: A plan by itself makes the steps idempotent, so a retry after a crash is safe
+- [ ] uk: ReAct дешевший, але не дає логувати проміжні кроки, тож аудит неможливий
+  en: ReAct is cheaper but cannot log intermediate steps, so no audit is possible
+
+why.uk: Явний план можна показати людині до запуску, а кроки виконувати дешевшою моделлю чи кодом без міркувань на кожному кроці. Ціна — крихкість: якщо сервіс поводиться не так, як очікував план, потрібне перепланування, інакше агент діятиме за хибними припущеннями.
+why.en: An explicit plan can be shown to a human before the run, and the steps can be executed by a cheaper model or by code without reasoning at every step. The cost is brittleness: if a service behaves unlike the plan expects, re-planning is needed, otherwise the agent acts on false assumptions.
 
 ## Skill: agent-memory
 
@@ -483,6 +670,159 @@ en: Which signals do Generative Agents (Park et al.) combine to pick memories fo
 why.uk: Retrieval у статті складає три оцінки: recency (експоненційне згасання), importance (оцінка моделі) і relevance (схожість embeddings). Сама лише схожість ігнорує, що свіжі й важливі факти мають пріоритет.
 why.en: Retrieval in the paper sums three scores: recency (exponential decay), importance (rated by the model) and relevance (embedding similarity). Similarity alone ignores that fresh and important facts deserve priority.
 
+#### 7
+
+uk: Ви обрізаєте історію до останніх N повідомлень перед кожним запитом. Що обовʼязково перевірити?
+en: You trim the history to the last N messages before each request. What must you check?
+
+- [x] uk: Що не розірвано пару tool call і tool result і не загублено задачу
+  en: That a tool call is not split from its result and the task is not lost
+- [ ] uk: Що N ділиться на два, щоб в історії лишалася однакова кількість реплік
+  en: That N is even, so the history keeps an equal number of turns from each side
+- [ ] uk: Що обрізані повідомлення одразу видаляються з бази даних
+  en: That the trimmed messages are immediately deleted from the database
+- [ ] uk: Що модель отримує список прибраних повідомлень у system prompt
+  en: That the model receives a list of the removed messages in the system prompt
+
+why.uk: Tool result без свого tool call (чи навпаки) API зазвичай відхиляє з помилкою, а втрачений перший запит користувача змушує агента забути мету. Тому межу обрізки зсувають до цілого обміну і часто залишають початкову задачу.
+why.en: A tool result without its tool call (or the other way round) is usually rejected by the API, and losing the user's first request makes the agent forget the goal. So the cut point moves to a whole exchange, and the initial task is often kept.
+
+#### 8
+
+uk: Модель має контекстне вікно на 1M токенів. Навіщо тоді керувати контекстом агента?
+en: The model has a 1M-token context window. Why manage the agent's context at all?
+
+- [ ] uk: Не потрібно: доки токени вміщуються у вікно, якість не залежить від довжини
+  en: You need not: while tokens fit in the window, quality does not depend on length
+- [ ] uk: Лише заради ціни, бо на точність довжина контексту ніяк не впливає
+  en: Only for price, since context length has no effect on accuracy
+- [x] uk: Довгий контекст погіршує пошук деталей моделлю, а ще ростуть ціна й latency
+  en: Long context hurts the model's recall of details, and cost and latency grow
+- [ ] uk: Бо провайдер автоматично стискає все, що перевищує половину вікна
+  en: Because the provider automatically compresses anything above half the window
+
+why.uk: Увага моделі — обмежений ресурс: що більше токенів, то гірше вона відтворює окремі деталі (context rot). Тому мета — найменший набір токенів із високим сигналом, а не «все, що влазить».
+why.en: The model's attention is a limited budget: the more tokens, the worse it recalls individual details (context rot). So the goal is the smallest set of high-signal tokens, not "everything that fits".
+
+#### 9
+
+uk: Команда записує кожне повідомлення користувача як окремий спогад у vector memory. Що піде не так?
+en: A team saves every user message as a separate memory in vector memory. What goes wrong?
+
+- [ ] uk: Нічого: що більше записів, то точніший пошук за схожістю
+  en: Nothing: the more records, the more accurate the similarity search
+- [ ] uk: Pgvector не підтримує більше кількох тисяч записів на користувача
+  en: Pgvector does not support more than a few thousand records per user
+- [ ] uk: Модель не зможе прочитати спогади, бо вони не мають summary
+  en: The model cannot read the memories because they have no summary
+- [x] uk: Пошук повертає шум і застарілі суперечливі фрази замість фактів
+  en: Search returns noise and stale, conflicting lines instead of facts
+
+why.uk: Сирі репліки на кшталт «ок, дякую» чи давно змінені вподобання займають місце в top-k і плутають модель. Памʼять корисніша, коли з розмови витягують стабільні факти, оновлюють і обʼєднують їх.
+why.en: Raw lines like "ok, thanks" or long-changed preferences take up top-k slots and confuse the model. Memory is more useful when stable facts are extracted from the conversation, then updated and merged.
+
+#### 10
+
+uk: Користувач пише: «Цього тижня я у Львові, шукай ресторани поруч». Як зберегти цей факт у long-term memory?
+en: A user writes: "This week I am in Lviv, look for restaurants nearby." How should this fact be stored in long-term memory?
+
+- [ ] uk: Як постійний факт «живе у Львові», щоб використовувати в усіх наступних сесіях
+  en: As a permanent fact "lives in Lviv", to use in all future sessions
+- [x] uk: З терміном дії (`valid_until` чи TTL), щоб через тиждень він не діяв
+  en: With an expiry (`valid_until` or a TTL), so it lapses after the week
+- [ ] uk: Ніяк: тимчасові факти памʼять зберігати не може, лише постійні
+  en: Not at all: memory cannot store temporary facts, only permanent ones
+- [ ] uk: Як procedural memory, бо факт впливає на те, які tools агент викличе
+  en: As procedural memory, since the fact affects which tools the agent calls
+
+why.uk: Тимчасовий контекст, збережений як постійний, через місяць дасть хибні рекомендації. Термін дії або часова мітка з перевіркою актуальності дозволяють використати факт зараз і не тягнути його далі.
+why.en: Temporary context stored as permanent will give wrong recommendations a month later. A validity period or a timestamp with a freshness check lets the agent use the fact now without carrying it forward.
+
+#### 11
+
+uk: Користувач просить видалити все, що асистент про нього памʼятає. Що треба видалити?
+en: A user asks to delete everything the assistant remembers about them. What must be deleted?
+
+- [ ] uk: Лише рядки з текстом спогадів; embeddings без тексту персональних даних не містять
+  en: Only the memory text rows; embeddings without text hold no personal data
+- [ ] uk: Достатньо позначити записи як неактивні, щоб retrieval їх більше не повертав
+  en: Marking the records inactive is enough, so retrieval stops returning them
+- [x] uk: Спогади з embeddings, summaries, checkpoints розмов і кеші, де є ці дані
+  en: Memories, their embeddings, summaries, thread checkpoints and caches
+- [ ] uk: Достатньо додати в prompt інструкцію «забудь усе про цього користувача»
+  en: Adding a "forget everything about this user" instruction to the prompt is enough
+
+why.uk: Дані користувача розкладені по кількох сховищах: самі спогади, їхні embeddings, summaries і стан threads у checkpointer. Embeddings теж похідні від персональних даних, а мʼяке видалення чи інструкція в prompt нічого фізично не стирають.
+why.en: The user's data is spread across several stores: the memories, their embeddings, summaries and the thread state in the checkpointer. Embeddings are derived from personal data too, and a soft delete or a prompt instruction physically erases nothing.
+
+#### 12
+
+uk: Що робить memory layer на кшталт Mem0, коли отримує нову розмову?
+en: What does a memory layer like Mem0 do when it receives a new conversation?
+
+- [ ] uk: Зберігає повний текст розмови як один документ і шукає по ньому через BM25
+  en: Stores the full conversation text as one document and searches it with BM25
+- [x] uk: LLM витягує з розмови окремі факти й зберігає кожен як запис для пошуку
+  en: An LLM extracts discrete facts and stores each as a searchable record
+- [ ] uk: Донавчає модель на розмові, щоб факти потрапили у ваги
+  en: Fine-tunes the model on the conversation so the facts end up in the weights
+- [ ] uk: Стискає розмову в один summary і повністю замінює ним попередню памʼять
+  en: Compresses the conversation into one summary that fully replaces prior memory
+
+why.uk: Memory layer зберігає не сирі репліки, а витягнуті моделлю факти з embeddings для пошуку. Ранні версії Mem0 ще звіряли їх зі схожими спогадами (ADD, UPDATE, DELETE), а поточний алгоритм лише додає записи за один LLM-виклик і повʼязує їх через сутності, тож застарілі факти лишаються і їх треба враховувати під час пошуку.
+why.en: A memory layer stores facts extracted by a model, with embeddings for search, rather than raw turns. Early Mem0 versions also reconciled them with similar memories (ADD, UPDATE, DELETE), while the current algorithm only adds records in a single LLM call and links them by entity, so stale facts remain and retrieval has to account for them.
+
+#### 13
+
+uk: Яка головна ідея MemGPT (зараз Letta)?
+en: What is the main idea of MemGPT (now Letta)?
+
+- [ ] uk: Модель з дуже довгим контекстом, яка вміщує всю історію користувача
+  en: A model with a very long context that fits the user's entire history
+- [ ] uk: Окрема модель-класифікатор, яка вирішує, які повідомлення варто зберегти
+  en: A separate classifier model that decides which messages are worth keeping
+- [ ] uk: Векторна база, у яку автоматично потрапляє кожна відповідь моделі й користувача
+  en: A vector database that automatically receives every model and user reply
+- [x] uk: Контекст як «RAM», а агент сам переносить дані між ним і зовнішнім сховищем
+  en: Context as "RAM", with the agent moving data to and from external storage
+
+why.uk: MemGPT переносить ідею віртуальної памʼяті ОС на LLM: обмежений контекст — це main memory, а зовнішні сховища — диск. Агент сам редагує свої memory blocks і шукає в архіві через function calls.
+why.en: MemGPT applies the OS idea of virtual memory to LLMs: the limited context is main memory, and external stores are the disk. The agent edits its own memory blocks and searches the archive through function calls.
+
+#### 14
+
+uk: Ви реалізуєте handler для memory tool Claude, який працює з файлами в `/memories`. Що обовʼязково перевіряти в кожній команді?
+en: You implement the handler for Claude's memory tool, which works with files under `/memories`. What must you check in every command?
+
+- [x] uk: Що нормалізований шлях лишається в `/memories` (захист від path traversal)
+  en: That the normalised path stays inside `/memories` (path traversal protection)
+- [ ] uk: Що файл має розширення `.json`, бо memory tool працює лише з JSON
+  en: That the file has a `.json` extension, since the memory tool works only with JSON
+- [ ] uk: Що модель викликає `view` перед кожним `create`, інакше запис заборонений
+  en: That the model calls `view` before every `create`, otherwise writing is not allowed
+- [ ] uk: Нічого: шляхи генерує модель, тож вони завжди коректні й безпечні
+  en: Nothing: the model generates the paths, so they are always valid and safe
+
+why.uk: Шлях приходить від моделі, а на нього може вплинути prompt injection, тож `../../etc/...` здатен вийти за межі директорії. Handler нормалізує шлях і відхиляє все, що виходить за `/memories`; бажано також обмежити розмір файлів.
+why.en: The path comes from the model and can be shaped by prompt injection, so `../../etc/...` may escape the directory. The handler normalises the path and rejects anything outside `/memories`; limiting file size is also wise.
+
+#### 15
+
+uk: Які поля, крім тексту, варто зберігати в кожному записі long-term memory в PostgreSQL?
+en: Which fields besides the text should every long-term memory record in PostgreSQL have?
+
+- [ ] uk: Лише embedding, бо за ним можна відновити і текст, і всі метадані
+  en: Only the embedding, since both the text and all metadata can be recovered from it
+- [ ] uk: Назву моделі й повний prompt, яким спогад було створено
+  en: The model name and the full prompt that produced the memory
+- [ ] uk: Повну копію розмови, з якої взято факт, щоб модель бачила контекст
+  en: A full copy of the conversation the fact came from, so the model sees context
+- [x] uk: `user_id`, тип і ключ факту, джерело, `created_at` і `updated_at`
+  en: `user_id`, the fact type and key, the source, `created_at` and `updated_at`
+
+why.uk: `user_id` дає ізоляцію й видалення на запит, ключ і час оновлення допомагають розвʼязувати конфлікти, а джерело — пояснити, звідки взявся факт. Embedding не замінює ні тексту, ні метаданих, а повні копії розмов роздувають памʼять.
+why.en: `user_id` enables isolation and deletion on request, the key and update time help resolve conflicts, and the source explains where a fact came from. An embedding replaces neither the text nor the metadata, and full conversation copies bloat memory.
+
 ### Quiz: advanced
 
 #### 1
@@ -569,6 +909,91 @@ en: A LangGraph agent with `InMemorySaver` runs as three replicas behind a load 
 
 why.uk: `InMemorySaver` тримає checkpoints у памʼяті процесу: їх не бачать інші репліки, і вони зникають при рестарті. Sticky sessions лише маскують проблему до першого деплою, а спільне сховище робить state незалежним від репліки.
 why.en: `InMemorySaver` keeps checkpoints in process memory: other replicas cannot see them, and they vanish on restart. Sticky sessions only mask the problem until the next deploy, while shared storage makes the state independent of the replica.
+
+#### 6
+
+uk: На початку довгої сесії користувач сказав «жодних нічних рейсів». Після кількох compactions агент почав пропонувати рейс о 02:00. Як виправити системно?
+en: Early in a long session the user said "no night flights". After several compactions the agent started offering a 02:00 flight. What is the systematic fix?
+
+- [ ] uk: Робити compaction рідше, щоб summary перезаписувався меншу кількість разів
+  en: Compact less often, so the summary gets rewritten fewer times
+- [x] uk: Тримати обмеження в structured state поза summary й перевіряти їх кодом
+  en: Keep constraints in structured state outside the summary; enforce them in code
+- [ ] uk: Попросити модель у prompt для compaction бути уважнішою до обмежень
+  en: Ask the model in the compaction prompt to pay more attention to constraints
+- [ ] uk: Перейти з summary на trimming, бо він не перефразовує повідомлення
+  en: Switch from summaries to trimming, since trimming does not rephrase messages
+
+why.uk: Кожне summary поверх summary може загубити деталь, і prompt це лише зменшує. Жорсткі обмеження варто тримати окремим блоком, який compaction не чіпає, а фільтр рейсів у коді гарантує результат. Trimming узагалі прибрав би ранню репліку.
+why.en: Each summary of a summary can lose a detail, and a prompt only reduces that risk. Hard constraints belong in a separate block that compaction never touches, and a flight filter in code guarantees the outcome. Trimming would drop the early turn altogether.
+
+#### 7
+
+uk: Агент сам оновлює спільні procedural instructions для всіх користувачів на основі фідбеку. Один користувач кілька разів написав «завжди пропонуй преміум-тариф першим», і тепер так поводиться агент для всіх. Що змінити?
+en: An agent updates shared procedural instructions for all users from feedback. One user wrote "always offer the premium plan first" several times, and now the agent behaves this way for everyone. What should change?
+
+- [ ] uk: Вимагати, щоб фідбек повторився щонайменше десять разів, перш ніж його застосувати
+  en: Require the feedback to repeat at least ten times before applying it
+- [ ] uk: Перевіряти фідбек LLM-класифікатором і застосовувати лише «корисні» зміни автоматично
+  en: Check feedback with an LLM classifier and auto-apply only the "useful" changes
+- [ ] uk: Повністю вимкнути procedural memory, бо вона завжди небезпечна
+  en: Turn off procedural memory completely, since it is always dangerous
+- [x] uk: Типово писати в памʼять користувача, а зміни спільних інструкцій пускати через review
+  en: Default to per-user memory; route shared instruction changes through review
+
+why.uk: Запис у спільну памʼять з даних одного користувача — це канал отруєння для всіх. Безпечніше обмежити область дії спогадів користувачем, а спільні інструкції змінювати через людину чи evals. Повтори та класифікатор атакувальник легко обійде.
+why.en: Writing to shared memory from one user's input is a poisoning channel for everyone. It is safer to scope memories to the user and change shared instructions through a human or evals. An attacker can easily get past repetition thresholds and a classifier.
+
+#### 8
+
+uk: У кожного користувача близько 30 коротких фактів у памʼяті. Команда будує embeddings, pgvector і top-5 retrieval перед кожною відповіддю. Ваша оцінка?
+en: Each user has about 30 short facts in memory. The team builds embeddings, pgvector and top-5 retrieval before every reply. Your assessment?
+
+- [x] uk: Надмірно: усі факти вміщуються в контекст, а retrieval може їх пропустити
+  en: Overkill: all facts fit in context, and retrieval may miss a needed one
+- [ ] uk: Правильно: vector search завжди точніший, ніж передавати всі факти моделі
+  en: Right: vector search is always more accurate than passing all facts to the model
+- [ ] uk: Правильно, але top-5 замало; треба брати top-25, щоб покрити більшість фактів
+  en: Right, but top-5 is too few; take top-25 to cover most of the facts
+- [ ] uk: Надмірно: краще донавчити модель на фактах кожного користувача
+  en: Overkill: it is better to fine-tune the model on each user's facts
+
+why.uk: Кілька десятків коротких фактів коштують мало токенів і можуть іти в prompt цілком, без промахів retrieval і зайвої інфраструктури. Vector search виправданий, коли памʼять росте настільки, що вже не вміщується чи забиває контекст.
+why.en: A few dozen short facts cost few tokens and can go into the prompt whole, with no retrieval misses and no extra infrastructure. Vector search pays off once memory grows too large to fit or starts crowding the context.
+
+#### 9
+
+uk: Фонова екстракція спогадів запускається після кожної сесії. Користувач паралельно в двох вкладках змінив бюджет поїздки на різні значення, і в памʼяті лишилось випадкове. Як цьому запобігти?
+en: Background memory extraction runs after each session. A user changed the trip budget to different values in two tabs at once, and memory ended up with a random one. How do you prevent this?
+
+- [ ] uk: Запускати екстракцію лише в hot path, бо фонові задачі не можна впорядкувати
+  en: Run extraction only in the hot path, since background jobs cannot be ordered
+- [ ] uk: Зберігати обидва значення й дозволити моделі вибрати під час відповіді
+  en: Store both values and let the model pick one at answer time
+- [x] uk: Compare-and-set за часом події й версією, а не за порядком запису
+  en: Compare-and-set by event time and version, not by write order
+- [ ] uk: Блокувати весь профіль користувача на час кожної сесії
+  en: Lock the user's whole profile for the duration of every session
+
+why.uk: Фонові задачі завершуються в довільному порядку, тож «хто останній записав» не означає «найновіше». Порівняння за часом повідомлення чи версією в одній транзакції (compare-and-set) дає детермінований результат. Блокування профілю на всю сесію руйнує паралельну роботу.
+why.en: Background jobs finish in arbitrary order, so "last writer" does not mean "newest". Comparing by message time or version in one transaction (compare-and-set) gives a deterministic result. Locking the profile for a whole session breaks concurrent use.
+
+#### 10
+
+uk: Як перевірити якість long-term memory агента перед релізом?
+en: How do you check the quality of an agent's long-term memory before a release?
+
+- [ ] uk: Виміряти recall@k векторного пошуку на випадкових запитах до бази всіх спогадів
+  en: Measure vector search recall@k on random queries against the whole memory store
+- [ ] uk: Перевірити, що кількість спогадів на користувача росте з кожною сесією
+  en: Check that the number of memories per user grows with every session
+- [ ] uk: Попросити модель оцінити, наскільки добре вона памʼятає користувача
+  en: Ask the model to rate how well it remembers the user
+- [x] uk: Багатосесійні сценарії: запис, оновлення, видалення факту й хибні чи чужі спогади
+  en: Multi-session tests: fact write, update, deletion, plus false or foreign recall
+
+why.uk: Памʼять оцінюють за поведінкою агента в наступних сесіях: чи використав факт, чи взяв нове значення після оновлення, чи забув після видалення. Не менш важливо ловити шкоду: застарілі, вигадані чи чужі спогади. Recall пошуку — лише одна складова.
+why.en: Memory is judged by the agent's behaviour in later sessions: did it use the fact, take the new value after an update, forget after a deletion. Catching harm matters just as much: stale, invented or other users' memories. Search recall is only one part.
 
 ## Skill: mcp
 
@@ -744,6 +1169,121 @@ en: A new MCP server on revision 2026-07-28 needs to call an LLM to summarise da
 why.uk: У ревізії 2026-07-28 sampling (як і roots) позначено deprecated: він ще лишається в специфікації на перехідний період, але нові реалізації не мають його використовувати, а наявні переходять на прямі виклики LLM-провайдера.
 why.en: In revision 2026-07-28 sampling (like roots) is marked deprecated: it stays in the specification for a transition period, but new implementations should not adopt it, and existing ones should migrate to calling an LLM provider directly.
 
+#### 9
+
+uk: Команда хоче дати користувачам готовий шаблон «Підсумуй тікет», який вони вибирають у меню host (наприклад, як slash command). Який примітив MCP підходить?
+en: A team wants to give users a ready template "Summarise ticket" that they pick from a menu in the host (for example, as a slash command). Which MCP primitive fits?
+
+- [ ] tools
+- [ ] resources
+- [x] prompts
+- [ ] elicitation
+
+why.uk: Prompts — це шаблони, керовані користувачем: host показує їх у меню, а користувач явно вибирає. Tools викликає модель за власним рішенням, resources додає в контекст застосунок, а elicitation — це запит сервера на дані від користувача.
+why.en: Prompts are user-controlled templates: the host shows them in a menu and the user picks one explicitly. Tools are called by the model on its own decision, resources are added to context by the application, and elicitation is a server request for user input.
+
+#### 10
+
+uk: Сервер має документацію CRM, яку застосунок підтягує в контекст на вибір користувача чи за своєю логікою, без побічних ефектів. Як її краще віддати?
+en: A server has CRM documentation that the application pulls into context at the user's choice or by its own logic, with no side effects. How should it be exposed?
+
+- [ ] uk: Як tool `get_docs`, бо лише tools модель може використати під час відповіді
+  en: As a `get_docs` tool, since the model can only use tools while answering
+- [x] uk: Як resources з URI, які host читає й додає в контекст
+  en: As resources with URIs that the host reads and adds to context
+- [ ] uk: Як prompt, бо документацію треба вставити в system prompt
+  en: As a prompt, since the documentation has to go into the system prompt
+- [ ] uk: Як частину `server/discover`, щоб client отримав її одразу
+  en: As part of `server/discover`, so the client gets it right away
+
+why.uk: Resources — це дані, ідентифіковані URI, а рішення, що саме додати в контекст, ухвалює застосунок або користувач. Tool теж можливий, якщо модель має сама вирішувати, коли читати документацію, але для керованого застосунком контексту природний вибір — resources.
+why.en: Resources are data identified by URIs, and the application or the user decides what goes into context. A tool is also possible if the model should decide when to read the docs, but for application-controlled context resources are the natural choice.
+
+#### 11
+
+uk: Tool `get_customer` звернувся до CRM, а та відповіла «клієнта не знайдено». Як сервер має повідомити про це?
+en: The `get_customer` tool called the CRM, which replied "customer not found". How should the server report this?
+
+- [ ] uk: JSON-RPC error, щоб client одразу перервав виклик і модель нічого не побачила
+  en: A JSON-RPC error, so the client aborts the call and the model sees nothing
+- [ ] uk: Порожній успішний результат, щоб не лякати користувача помилкою
+  en: An empty successful result, so as not to alarm the user with an error
+- [ ] uk: HTTP 404 на рівні транспорту Streamable HTTP
+  en: An HTTP 404 at the Streamable HTTP transport level
+- [x] uk: Результат tool з `isError: true` і поясненням, щоб модель могла відреагувати
+  en: A tool result with `isError: true` and clear text, so the model can react
+
+why.uk: Помилки виконання tool повертають у результаті з `isError: true`: модель бачить причину й може уточнити дані чи спробувати інакше. JSON-RPC errors лишають для протокольних проблем: невідомий tool, невалідний запит.
+why.en: Tool execution errors come back in the result with `isError: true`: the model sees the reason and can ask for details or try differently. JSON-RPC errors are for protocol problems such as an unknown tool or a malformed request.
+
+#### 12
+
+uk: Серверу потрібен API key користувача до зовнішнього сервісу, щоб виконати tool. Як отримати його через elicitation?
+en: A server needs the user's API key for an external service to run a tool. How should it get it through elicitation?
+
+- [ ] uk: Form mode з полем `api_key` типу `string`, бо схема валідує формат
+  en: Form mode with an `api_key` field of type `string`, since the schema validates it
+- [ ] uk: Попросити модель запитати ключ у чаті й передати його аргументом tool
+  en: Ask the model to request the key in chat and pass it as a tool argument
+- [x] uk: URL mode: ключ вводять на сторінці сервера, повз client
+  en: URL mode: the key is entered on the server's page, bypassing the client
+- [ ] uk: Form mode, але з `format: "password"`, щоб client приховав введення
+  en: Form mode, but with `format: "password"` so the client masks the input
+
+why.uk: Специфікація забороняє просити в form mode паролі, API keys, токени й платіжні дані: ці дані бачить client, а можливо й LLM. URL mode веде користувача на сторінку сервера, і секрет не потрапляє ні в client, ні в контекст моделі.
+why.en: The specification forbids asking for passwords, API keys, tokens or payment data in form mode: the client, and possibly the LLM, sees that data. URL mode sends the user to the server's page, so the secret reaches neither the client nor the model's context.
+
+#### 13
+
+uk: Під час `tools/call` серверу на ревізії 2026-07-28 бракує даних від користувача (наприклад, підтвердження дати). Як відбувається обмін?
+en: During `tools/call`, a server on revision 2026-07-28 lacks input from the user (for example, a date confirmation). How does the exchange work?
+
+- [x] uk: Сервер повертає `InputRequiredResult` з `inputRequests`, client повторює виклик з відповідями
+  en: The server returns `InputRequiredResult` with `inputRequests`; the client retries with answers
+- [ ] uk: Сервер посилає client окремий запит `elicitation/create` і тримає виклик відкритим до відповіді
+  en: The server sends the client a separate `elicitation/create` request and holds the call open
+- [ ] uk: Сервер повертає JSON-RPC error, і модель має сама перепитати користувача
+  en: The server returns a JSON-RPC error, and the model has to ask the user itself
+- [ ] uk: Client відкриває окремий SSE-канал, через який сервер надсилає запитання
+  en: The client opens a separate SSE channel through which the server sends questions
+
+why.uk: У ревізії 2026-07-28 запити від сервера до client замінив патерн Multi Round-Trip Requests: сервер завершує виклик проміжним результатом із запитами, client збирає відповіді й повторює початковий запит з новим id. Так сервер не мусить тримати стан між запитами.
+why.en: In revision 2026-07-28 server-to-client requests were replaced by the Multi Round-Trip Requests pattern: the server ends the call with an interim result carrying the requests, and the client gathers the answers and retries the original request with a new id. This way the server holds no state between requests.
+
+#### 14
+
+uk: У ревізії 2026-07-28 немає `initialize`. Як сервер дізнається версію протоколу й capabilities client?
+en: Revision 2026-07-28 has no `initialize`. How does the server learn the client's protocol version and capabilities?
+
+- [ ] uk: Із першого запиту зʼєднання, після чого сервер запамʼятовує їх у сесії
+  en: From the connection's first request, after which the server keeps them in a session
+- [ ] uk: Із заголовка `Mcp-Session-Id`, який client отримує після реєстрації
+  en: From the `Mcp-Session-Id` header that the client gets after registration
+- [x] uk: Кожен запит несе версію й capabilities client в `_meta`
+  en: Every request carries the version and client capabilities in `_meta`
+- [ ] uk: Сервер вгадує їх за User-Agent і відповідає в найновішій версії
+  en: The server infers them from the User-Agent and replies in the newest version
+
+why.uk: Без handshake кожен запит самодостатній: версія й capabilities client лежать у `_meta`, тож будь-який екземпляр сервера може його обробити. `server/discover` сервер зобовʼязаний реалізувати, щоб client міг заздалегідь дізнатися підтримувані версії та capabilities.
+why.en: With no handshake every request is self-contained: the client's version and capabilities sit in `_meta`, so any server instance can handle it. Servers must implement `server/discover` so a client can learn the supported versions and capabilities up front.
+
+#### 15
+
+uk: Чому специфікація рекомендує серверу повертати tools з `tools/list` у детермінованому порядку?
+en: Why does the specification recommend that a server return tools from `tools/list` in a deterministic order?
+
+- [ ] uk: Бо модель завжди вибирає перший tool у списку, і порядок задає пріоритет
+  en: Because the model always picks the first tool in the list, so order sets priority
+- [ ] uk: Бо JSON-RPC вимагає сортувати масиви в усіх відповідях
+  en: Because JSON-RPC requires arrays in every response to be sorted
+- [ ] uk: Бо client перевіряє цілісність списку за хешем, підписаним сервером
+  en: Because the client checks the list's integrity via a hash signed by the server
+- [x] uk: Щоб client міг кешувати список, а prompt cache LLM частіше влучав
+  en: So the client can cache the list and the LLM prompt cache hits more often
+
+why.uk: Визначення tools йдуть на початку prompt, тож навіть інший порядок тих самих tools змінює префікс і скидає prompt cache. Стабільний порядок робить список придатним для кешування на боці client і дешевшим у LLM-запитах.
+why.en: Tool definitions sit at the start of the prompt, so even a different order of the same tools changes the prefix and invalidates the prompt cache. A stable order makes the list cacheable on the client and cheaper in LLM requests.
+
 ### Quiz: advanced
 
 #### 1
@@ -830,6 +1370,91 @@ en: So the agent can answer any CRM question, a team proposes adding a `run_sql(
 
 why.uk: Довільний SQL обходить авторизацію на рівні рядків: через injection агент прочитає дані всіх клієнтів чи секрети або покладе базу важким запитом. Task-oriented tools з параметризованими запитами й перевіркою прав користувача в коді обмежують, що саме можна отримати.
 why.en: Arbitrary SQL bypasses row-level authorization: through an injection the agent can read every customer's data or secrets, or bring the database down with a heavy query. Task-oriented tools with parameterised queries and the user's permissions checked in code limit exactly what can be fetched.
+
+#### 6
+
+uk: Tool оформлення замовлення повертає `InputRequiredResult` з `requestState` — base64-JSON з полями `user_id` і `approved_amount`. Client повертає його при повторі. Що не так?
+en: A checkout tool returns an `InputRequiredResult` with `requestState`: base64 JSON with `user_id` and `approved_amount` fields. The client echoes it on retry. What is wrong?
+
+- [ ] uk: Нічого: специфікація забороняє client змінювати `requestState`, тож дані надійні
+  en: Nothing: the spec forbids the client to modify `requestState`, so the data is trustworthy
+- [x] uk: Його контролює атакувальник: потрібні HMAC/AEAD, привʼязка до користувача й TTL
+  en: It is attacker-controlled: it needs HMAC/AEAD, a user binding and a TTL
+- [ ] uk: Base64 недостатньо, тож треба просто стиснути JSON перед кодуванням
+  en: Base64 is not enough, so the JSON should simply be compressed before encoding
+- [ ] uk: Стан треба повертати в `inputRequests`, а не в `requestState`
+  en: The state should be returned in `inputRequests`, not in `requestState`
+
+why.uk: `requestState` проходить через client, і специфікація вимагає вважати його вхідними даними атакувальника. Якщо від нього залежать права чи гроші, його захищають HMAC або AEAD, привʼязують до автентифікованого користувача, обмежують TTL і запитом. Одноразовість окремо забезпечують на сервері.
+why.en: `requestState` passes through the client, and the specification requires treating it as attacker-controlled input. If permissions or money depend on it, it is protected with HMAC or AEAD and bound to the authenticated user, a TTL and the request. Single use is enforced separately on the server.
+
+#### 7
+
+uk: MCP-сервер через URL-mode elicitation запускає OAuth до стороннього API. Атакувальник надсилає згенероване для себе посилання жертві, і токени жертви привʼязуються до акаунта атакувальника. Що мав зробити сервер?
+en: An MCP server uses URL-mode elicitation to start OAuth to a third-party API. An attacker sends the link generated for them to a victim, and the victim's tokens get bound to the attacker's account. What should the server have done?
+
+- [ ] uk: Додати в URL email користувача, щоб жертва побачила, що це посилання не для неї
+  en: Put the user's email in the URL so the victim can see the link is not for them
+- [ ] uk: Перевіряти, що client показав користувачу повний URL і отримав його явну згоду
+  en: Check that the client showed the user the full URL and got explicit consent
+- [x] uk: На connect-сторінці звірити користувача браузера з тим, хто почав elicitation
+  en: On its connect page, match the browser user to whoever started the elicitation
+- [ ] uk: Передати отримані сторонні токени client, щоб той привʼязав їх до сесії
+  en: Pass the third-party tokens to the client so it binds them to the session
+
+why.uk: Специфікація вимагає, щоб сервер переконався: elicitation завершує той самий користувач, що її почав, наприклад порівнявши `sub` з токена MCP і з сесії браузера. Персональні дані в URL заборонені, згода в client атаку не зупиняє, а сторонні токени не можна передавати client.
+why.en: The specification requires the server to make sure the elicitation is completed by the same user who started it, for example by comparing the `sub` from the MCP token with the browser session. Personal data in the URL is forbidden, consent in the client does not stop the attack, and third-party tokens must never go to the client.
+
+#### 8
+
+uk: На ревізії 2026-07-28 response stream виклику `create_order` через Streamable HTTP обірвався посеред виконання. Що відбувається і що це означає для дизайну tool?
+en: On revision 2026-07-28 the response stream of a `create_order` call over Streamable HTTP broke mid-execution. What happens, and what does it mean for the tool's design?
+
+- [ ] uk: Client відновить stream через `Last-Event-ID` і отримає пропущені події
+  en: The client resumes the stream with `Last-Event-ID` and gets the missed events
+- [ ] uk: Сервер сам доставить результат через `subscriptions/listen`, коли виклик завершиться
+  en: The server delivers the result via `subscriptions/listen` once the call finishes
+- [ ] uk: Сервер автоматично скасовує замовлення, бо незавершені виклики відкочуються
+  en: The server automatically cancels the order, since unfinished calls are rolled back
+- [x] uk: Client має надіслати новий запит з новим id, тож tool потрібен ключ ідемпотентності
+  en: The client must re-send it with a new id, so the tool needs an idempotency key
+
+why.uk: Ревізія 2026-07-28 прибрала resumability і повторну доставку повідомлень: обірваний stream втрачає запит у процесі, і client повторює його як новий. Якщо перша спроба встигла створити замовлення, без ідемпотентності вийде дубль.
+why.en: Revision 2026-07-28 removed resumability and message redelivery: a broken stream loses the in-flight request, and the client re-issues it as a new one. If the first attempt already created the order, a duplicate appears without idempotency.
+
+#### 9
+
+uk: Ваш MCP client підключається до сотень серверів, з якими у вас немає попередньої домовленості. Чому для реєстрації OAuth client тепер рекомендують Client ID Metadata Documents, а не Dynamic Client Registration?
+en: Your MCP client connects to hundreds of servers with which you have no prior arrangement. Why is Client ID Metadata Documents now recommended for OAuth client registration over Dynamic Client Registration?
+
+- [x] uk: `client_id` — HTTPS URL з метаданими, тож окремі реєстрації не потрібні
+  en: The `client_id` is an HTTPS metadata URL, so no per-server registration is needed
+- [ ] uk: CIMD обходиться без PKCE і redirect URIs, тож потік авторизації стає коротшим
+  en: CIMD works without PKCE and redirect URIs, so the authorization flow is shorter
+- [ ] uk: CIMD видає токени без участі користувача, тож згода більше не потрібна
+  en: CIMD issues tokens without the user, so consent is no longer needed
+- [ ] uk: DCR не підтримує OAuth 2.1, тому його повністю вилучили зі специфікації MCP
+  en: DCR does not support OAuth 2.1, so it was removed from the specification entirely
+
+why.uk: Authorization server сам завантажує документ за URL-`client_id` і перевіряє redirect URIs з нього, тож client не накопичує реєстрації на кожному сервері й не мусить перереєструватися. DCR у ревізії 2026-07-28 лише deprecated і лишається для сумісності; PKCE і згода користувача нікуди не зникають.
+why.en: The authorization server fetches the document at the URL `client_id` and checks the redirect URIs listed there, so the client does not pile up registrations per server or need to re-register. DCR is only deprecated in revision 2026-07-28 and stays for compatibility; PKCE and user consent remain.
+
+#### 10
+
+uk: Ваш host підтримує встановлення локальних stdio-серверів в один клік з конфігураційного посилання. Який мінімальний захист потрібен?
+en: Your host supports one-click installation of local stdio servers from a config link. What minimum protection is needed?
+
+- [ ] uk: Перевіряти, що команда запускає `npx` чи `uvx`, бо пакети з реєстрів безпечні
+  en: Check that the command runs `npx` or `uvx`, since registry packages are safe
+- [x] uk: Показати повну команду, отримати явну згоду й запускати в sandbox
+  en: Show the full exact command, get explicit consent and run it in a sandbox
+- [ ] uk: Достатньо вимагати OAuth від локального сервера, як від віддаленого
+  en: Requiring OAuth from the local server, as for a remote one, is enough
+- [ ] uk: Показати назву й опис сервера з посилання та попросити підтвердження
+  en: Show the server name and description from the link and ask to confirm
+
+why.uk: Локальний сервер — це довільна команда з правами користувача, і посилання може містити, наприклад, вивантаження SSH-ключів. Специфікація вимагає показати повну команду й отримати явну згоду, а sandbox з мінімальними правами обмежує шкоду. Назва й опис нічого не кажуть про те, що саме виконається, а пакет із реєстру теж може бути шкідливим.
+why.en: A local server is an arbitrary command with the user's privileges, and the link may contain, say, SSH key exfiltration. The specification requires showing the full command and getting explicit consent, and a sandbox with minimal privileges limits the damage. A name and description say nothing about what will actually run, and a registry package can be malicious too.
 
 ## Skill: multi-agent
 
@@ -996,6 +1621,142 @@ en: When should agents run in parallel rather than sequentially?
 why.uk: Паралельність скорочує latency лише для незалежних частин, наприклад пошуку за різними напрямами. Якщо крок потребує результату попереднього, потрібен послідовний pipeline, а паралельний запуск неможливий. Паралельність зменшує latency, але не сумарні токени.
 why.en: Parallelism cuts latency only for independent parts, such as searching along different lines. If a step needs the previous result, a sequential pipeline is required, and running in parallel is impossible. Parallelism reduces latency, not total tokens.
 
+#### 8
+
+uk: Як модель в OpenAI Agents SDK ініціює handoff до агента `Refund Agent`?
+en: How does the model in the OpenAI Agents SDK trigger a handoff to a `Refund Agent`?
+
+- [ ] uk: Пише в тексті відповіді імʼя агента, а SDK розпізнає його регулярним виразом
+  en: It writes the agent's name in its reply, and the SDK matches it with a regex
+- [x] uk: Викликає tool `transfer_to_refund_agent`, який SDK створює для handoff
+  en: It calls the `transfer_to_refund_agent` tool that the SDK creates for the handoff
+- [ ] uk: Повертає structured output з полем `next_agent`, яке читає Runner
+  en: It returns structured output with a `next_agent` field that the Runner then reads
+- [ ] uk: Ніяк: агента для handoff завжди обирає router-код до виклику моделі
+  en: It cannot: router code always picks the handoff agent before the model call
+
+why.uk: Handoffs подаються моделі як tools з назвами на кшталт `transfer_to_refund_agent`. Модель обирає handoff так само, як будь-який tool call, а SDK передає керування вибраному агенту.
+why.en: Handoffs are presented to the model as tools named like `transfer_to_refund_agent`. The model picks a handoff the same way it picks any tool call, and the SDK passes control to the chosen agent.
+
+#### 9
+
+uk: Triage-агент зробив handoff агенту `billing`. Яку історію за замовчуванням бачить `billing` в OpenAI Agents SDK?
+en: A triage agent handed off to a `billing` agent. By default, what history does `billing` see in the OpenAI Agents SDK?
+
+- [ ] uk: Лише останнє повідомлення користувача, без попередніх кроків розмови
+  en: Only the user's last message, without the earlier turns of the conversation
+- [ ] uk: Лише короткий summary, який triage-агент пише перед передачею
+  en: Only a short summary that the triage agent writes before the handoff
+- [x] uk: Усю попередню історію; її можна звузити через `input_filter`
+  en: The whole previous history; an `input_filter` can narrow it down
+- [ ] uk: Нічого: кожен агент після handoff починає з порожнього контексту
+  en: Nothing: every agent starts with an empty context after a handoff
+
+why.uk: Після handoff новий агент «перебирає розмову» і бачить усю попередню історію. Щоб прибрати, наприклад, результати tools, використовують `input_filter` (скажімо, `handoff_filters.remove_all_tools`).
+why.en: After a handoff the new agent "takes over the conversation" and sees the whole previous history. To strip, for example, tool results, you use an `input_filter` (say, `handoff_filters.remove_all_tools`).
+
+#### 10
+
+uk: Агент-перевіряльник схвалив код, який навіть не компілюється, бо лише «переглянув його очима». До якої категорії MAST належить цей збій?
+en: A verifier agent approved code that does not even compile, because it only "looked it over". Which MAST category does this failure belong to?
+
+- [ ] uk: Специфікація й дизайн системи
+  en: System specification and design
+- [ ] uk: Розузгодження між агентами
+  en: Inter-agent misalignment
+- [ ] uk: Перевищення бюджету токенів
+  en: Token budget overrun
+- [x] uk: Перевірка результату задачі
+  en: Task verification
+
+why.uk: MAST ділить збої на три групи: специфікація й дизайн системи, розузгодження між агентами та перевірка результату. Поверхнева або відсутня перевірка, як і передчасне завершення, належить до третьої групи; окремої категорії про бюджет у MAST немає.
+why.en: MAST groups failures into three categories: system specification and design, inter-agent misalignment, and task verification. Superficial or missing verification, like premature termination, belongs to the third; MAST has no separate budget category.
+
+#### 11
+
+uk: Що характерно для supervisor-архітектури?
+en: What is characteristic of a supervisor architecture?
+
+- [x] uk: Центральний агент обирає worker, той повертає результат йому
+  en: A central agent picks a worker, which returns its result to it
+- [ ] uk: Workers напряму обмінюються повідомленнями без координатора
+  en: Workers exchange messages directly without any coordinator
+- [ ] uk: Агенти виконуються строго по черзі за наперед фіксованим порядком
+  en: Agents always run strictly one after another in a fixed order
+- [ ] uk: Кожен worker сам вирішує, кому передати розмову далі
+  en: Every worker decides by itself whom to hand the conversation to
+
+why.uk: Supervisor керує потоком: делегує підзадачу спеціалізованому агенту, отримує результат і вирішує, що робити далі. Це спрощує контроль і трасування, але supervisor стає вузьким місцем і точкою відмови.
+why.en: The supervisor controls the flow: it delegates a subtask to a specialised agent, gets the result back and decides what to do next. This simplifies control and tracing, but the supervisor becomes a bottleneck and a single point of failure.
+
+#### 12
+
+uk: Кожен агент може запускати власних subagents, і кожен із них створює по 4 нових. Навіщо обмежувати глибину делегування?
+en: Each agent can launch its own subagents, and each of them creates 4 new ones. Why limit the delegation depth?
+
+- [ ] uk: Бо моделі не вміють викликати tools на глибині більше двох рівнів
+  en: Because models cannot call tools deeper than two levels of nesting
+- [x] uk: Бо кількість агентів і токенів росте експоненційно з глибиною
+  en: Because the number of agents and tokens grows exponentially with depth
+- [ ] uk: Бо глибші агенти отримують дедалі менше вікно контексту
+  en: Because deeper agents get an ever smaller context window
+- [ ] uk: Бо протокол A2A забороняє більше ніж два рівні вкладеності
+  en: Because the A2A protocol forbids more than two levels of agent nesting
+
+why.uk: З розгалуженням 4 на рівні 3 вже 4 + 16 + 64 = 84 агенти, і вартість та час швидко виходять з-під контролю. Ліміт глибини в коді змушує агента на межі виконати роботу самому.
+why.en: With a fan-out of 4, level 3 already means 4 + 16 + 64 = 84 agents, and cost and time quickly get out of control. A depth limit in code makes the agent at the limit do the work itself.
+
+#### 13
+
+uk: Worker зібрав 40 сторінок нотаток. Що краще повернути lead-агенту?
+en: A worker has gathered 40 pages of notes. What should it return to the lead agent?
+
+- [ ] uk: Усі 40 сторінок, щоб lead-агент нічого не втратив
+  en: All 40 pages, so the lead agent loses nothing
+- [ ] uk: Лише одне речення-висновок без жодних посилань на дані
+  en: Only a one-sentence conclusion with no link to the data
+- [x] uk: Посилання на артефакт у сховищі та короткий summary
+  en: A reference to the artifact in storage and a short summary
+- [ ] uk: Нічого: lead-агент сам прочитає історію worker-а
+  en: Nothing: the lead agent will read the worker's history itself
+
+why.uk: Anthropic описує саме такий підхід: subagents зберігають роботу в зовнішньому сховищі й передають координатору легкі посилання. Контекст lead-агента лишається чистим, а повні дані доступні тому, кому вони справді потрібні.
+why.en: Anthropic describes exactly this approach: subagents store their work in external systems and pass lightweight references back to the coordinator. The lead agent's context stays clean, and the full data is available to whoever really needs it.
+
+#### 14
+
+uk: Фінальний звіт містить хибну цифру, а в логах є лише фінальна відповідь кожного агента. Чого бракує, щоб знайти джерело помилки?
+en: The final report contains a wrong figure, and the logs hold only each agent's final answer. What is missing to find the source of the error?
+
+- [ ] uk: Логування temperature і seed кожного з агентів системи
+  en: Logging the temperature and seed of every agent in the system
+- [ ] uk: Повторного запуску тієї самої задачі з детальнішим prompt
+  en: Rerunning the same task with a more detailed prompt
+- [ ] uk: Окремого агента, який перевіряє всі цифри у звіті
+  en: A separate agent that checks every figure in the report
+- [x] uk: Execution trace: дерево агентів із входами й tool calls
+  en: An execution trace: an agent tree with inputs and tool calls
+
+why.uk: Trace зі spans для кожного агента й tool call показує, хто передав цифру далі і звідки вона взялася. Без нього можна побачити лише, що результат хибний, але не де саме виникла помилка.
+why.en: A trace with spans for every agent and tool call shows who passed the figure on and where it came from. Without it you can only see that the result is wrong, not where the error arose.
+
+#### 15
+
+uk: Lead-агент запускає 5 workers паралельно й чекає на всіх. Чотири завершуються за 20 с, пʼятий — за 3 хв. Що відбувається?
+en: A lead agent runs 5 workers in parallel and waits for all of them. Four finish in 20 s, the fifth in 3 min. What happens?
+
+- [x] uk: Крок триває 3 хв: його тривалість задає найповільніший worker
+  en: The step takes 3 min: its duration is set by the slowest worker
+- [ ] uk: Крок триває близько 56 с, бо час усереднюється між workers
+  en: The step takes about 56 s, since time is averaged across workers
+- [ ] uk: Крок триває 20 с, бо повільний worker автоматично скасовується
+  en: The step takes 20 s, because the slow worker cancels itself
+- [ ] uk: Крок триває понад 4 хв, бо workers виконуються по черзі
+  en: The step takes over 4 min, because the workers run in turn
+
+why.uk: При синхронному fan-out lead-агент чекає на всю групу, тож latency кроку дорівнює часу найповільнішого worker. Тому workers потрібні timeouts і можливість продовжити з позначеним частковим результатом.
+why.en: With a synchronous fan-out the lead agent waits for the whole group, so the step's latency equals the slowest worker's time. That is why workers need timeouts and a way to continue with a flagged partial result.
+
 ### Quiz: advanced
 
 #### 1
@@ -1082,6 +1843,91 @@ en: A supervisor and a worker pass one task back and forth, and the run burns it
 
 why.uk: Prompt і сильніша модель зменшують ймовірність циклу, але не гарантують зупинки. Ліміти глибини й кількості передач, детекція повторної передачі тієї самої задачі та бюджет у state, які перевіряє код, роблять нескінченне делегування неможливим.
 why.en: A prompt and a stronger model lower the chance of a loop but do not guarantee it stops. Limits on depth and handoff count, detection of the same task being handed off again, and a budget in the state that code checks make infinite delegation impossible.
+
+#### 6
+
+uk: Run упав, коли 3 з 5 паралельних workers уже завершилися, а кожен worker коштує кілька доларів. Як спроєктувати відновлення?
+en: A run crashed after 3 of 5 parallel workers had finished, and each worker costs a few dollars. How should recovery be designed?
+
+- [ ] uk: Перезапустити весь run з нуля, бо частковий стан може бути неузгодженим
+  en: Restart the whole run from scratch, since partial state may be inconsistent
+- [x] uk: Зберігати результат кожного worker за id підзадачі й дозапускати решту
+  en: Persist each worker's result by subtask id and run only the missing ones
+- [ ] uk: Попросити lead-агента заново спланувати задачу з урахуванням збою
+  en: Ask the lead agent to re-plan the task, taking the crash into account
+- [ ] uk: Тримати результати workers у памʼяті процесу й частіше робити retry
+  en: Keep worker results in process memory and retry more often
+
+why.uk: Checkpoint на рівні підзадач дає змогу відновити run з місця збою: завершені workers не запускаються повторно, а повторний план ризикує розбити задачу інакше й зробити старі результати непридатними. Памʼять процесу зникає разом із ним.
+why.en: Subtask-level checkpoints let the run resume where it failed: finished workers are not rerun, while re-planning risks splitting the task differently and making the old results useless. Process memory disappears with the process.
+
+#### 7
+
+uk: Triage-агент робить handoff агенту зовнішнього підрядника для повернення коштів. Історія містить персональні дані клієнта й результати внутрішніх tools. Що зробити?
+en: A triage agent hands off to an external contractor's refund agent. The history holds customer personal data and internal tool results. What should you do?
+
+- [ ] uk: Додати в prompt підрядника вимогу ігнорувати персональні дані
+  en: Add a rule to the contractor's prompt to ignore personal data
+- [ ] uk: Передати повну історію, бо без неї агент не зрозуміє контекст
+  en: Pass the full history, since without it the agent lacks context
+- [ ] uk: Замінити handoff на паралельний виклик обох агентів одночасно
+  en: Replace the handoff with calling both agents in parallel at once
+- [x] uk: Передавати явний мінімальний payload, а історію фільтрувати
+  en: Pass an explicit minimal payload and filter the history
+
+why.uk: За замовчуванням handoff передає всю історію, тож мінімізацію даних треба робити в коді: `input_filter` або структурований вхід із потрібними полями. Prompt-правило не скасовує того, що дані вже потрапили до чужого агента.
+why.en: By default a handoff passes the whole history, so data minimisation must happen in code: an `input_filter` or a structured input with only the needed fields. A prompt rule does not undo the fact that the data has already reached someone else's agent.
+
+#### 8
+
+uk: У системі researcher → analyst → writer агент writer може надіслати звіт клієнту email-ом. Де має стояти human approval?
+en: In a researcher → analyst → writer system, the writer agent can email the report to a client. Where should human approval sit?
+
+- [ ] uk: У prompt supervisor-а: перед відправкою він має спитати людину
+  en: In the supervisor's prompt: it must ask a human before sending
+- [x] uk: У коді tool відправки: пауза з показом точного листа людині
+  en: In the send tool's code: pause and show a human the exact email
+- [ ] uk: На початку run: людина один раз схвалює весь план агентів
+  en: At the start of the run: a human approves the whole agent plan once
+- [ ] uk: Після відправки: людина переглядає надіслані листи в trace
+  en: After sending: a human reviews the sent emails in the trace
+
+why.uk: Gate має бути там, де відбувається зовнішня дія, і не залежати від того, який агент її ініціював чи що написано в prompt. Людина схвалює конкретний payload, а схвалення плану на старті не покриває те, що агенти згенерували пізніше.
+why.en: The gate belongs where the external action happens and must not depend on which agent triggered it or what a prompt says. A human approves the concrete payload, and approving the plan at the start does not cover what the agents generated later.
+
+#### 9
+
+uk: Один із workers викликає нестабільний пошуковий API і час від часу падає з timeout. Зараз через це падає весь run. Як правильно?
+en: One worker calls a flaky search API and occasionally fails with a timeout. Right now this fails the whole run. What is the right approach?
+
+- [ ] uk: Ловити timeout і перезапускати весь run, доки він не пройде без збою
+  en: Catch the timeout and rerun the whole run until it passes without a failure
+- [ ] uk: Прибрати timeout зовсім, щоб worker чекав на відповідь скільки треба
+  en: Remove the timeout entirely so the worker waits as long as it needs
+- [x] uk: Обмежений retry worker-а з backoff, далі позначений частковий результат
+  en: Bounded retries of the worker with backoff, then a flagged partial result
+- [ ] uk: Попросити lead-агента самому виконати цей пошук замість проблемного worker
+  en: Ask the lead agent to run the search itself in place of that worker
+
+why.uk: Збій має локалізуватися на рівні worker: кілька спроб із backoff, а потім деградація з явною позначкою, чого бракує у звіті. Перезапуск усього run марнує бюджет, а без timeout run може зависнути назавжди.
+why.en: A failure should stay at the worker level: a few attempts with backoff, then degradation with an explicit note on what the report is missing. Rerunning the whole run wastes the budget, and without a timeout the run can hang forever.
+
+#### 10
+
+uk: Eval multi-agent системи перевіряє, що lead-агент викликав workers саме в порядку A, B, C. Тести часто падають, хоча фінальні звіти якісні. Що змінити?
+en: An eval of a multi-agent system checks that the lead agent called workers exactly in the order A, B, C. The tests often fail even though the final reports are good. What should change?
+
+- [x] uk: Оцінювати кінцевий результат за рубрикою, а процес — лише інваріанти
+  en: Grade the end result with a rubric, and the process only by invariants
+- [ ] uk: Жорстко зафіксувати порядок викликів workers у prompt lead-агента
+  en: Hard-code the order of worker calls in the lead agent's prompt
+- [ ] uk: Знизити temperature lead-агента до 0, щоб порядок став стабільним
+  en: Lower the lead agent's temperature to 0 to make the order stable
+- [ ] uk: Прибрати ці тести, бо multi-agent системи не можна оцінити автоматично
+  en: Drop these tests, since multi-agent systems cannot be evaluated automatically
+
+why.uk: Агенти можуть дійти до правильного результату різними коректними шляхами, тому Anthropic радить оцінювати кінцевий стан. Процес варто перевіряти лише там, де він критичний: наприклад, що approval відбувся до відправки.
+why.en: Agents can reach the right result by different valid paths, so Anthropic advises grading the end state. The process is worth checking only where it is critical: for example, that approval happened before sending.
 
 ## Skill: coding-agents
 
@@ -1227,6 +2073,159 @@ en: When should an agent delegate part of the work to a subagent?
 why.uk: Subagent має власне вікно контексту і повертає лише стислий результат, тож пошук по великому репозиторію не засмічує контекст основного агента. Ціна — більше токенів і втрата деталей при передачі, тож для зчеплених кроків це не виправдано.
 why.en: A subagent has its own context window and returns only a condensed result, so a search across a large repository does not clutter the main agent's context. The price is more tokens and lost detail in the handoff, so it does not pay off for tightly coupled steps.
 
+#### 7
+
+uk: Модель coding agent повернула виклик tool `Bash` з `pytest -x`. Що робить harness далі?
+en: A coding agent's model returned a `Bash` tool call with `pytest -x`. What does the harness do next?
+
+- [ ] uk: Показує команду користувачу як готову відповідь і завершує роботу
+  en: Shows the command to the user as the final answer and stops
+- [x] uk: Виконує команду, додає вивід у контекст і знову викликає модель
+  en: Runs the command, adds the output to the context, calls the model again
+- [ ] uk: Передає команду моделі, щоб вона сама «виконала» її й оцінила вивід
+  en: Passes the command back so the model "runs" it and judges the output
+- [ ] uk: Запускає команду у фоні й одразу завершує сесію без нового виклику
+  en: Runs the command in the background and ends the session right away
+
+why.uk: Агентний цикл: модель просить tool, harness виконує його і повертає результат, модель вирішує наступний крок. Цикл закінчується, коли модель відповідає без tool calls або спрацьовує ліміт кроків.
+why.en: The agent loop: the model asks for a tool, the harness runs it and returns the result, and the model decides the next step. The loop ends when the model replies without tool calls or a turn limit is hit.
+
+#### 8
+
+uk: Чому coding agent працює помітно краще, коли може сам запускати тести?
+en: Why does a coding agent work noticeably better when it can run the tests itself?
+
+- [ ] uk: Бо тести автоматично генерують правильний код за агента
+  en: Because the tests automatically generate correct code for it
+- [ ] uk: Бо вивід тестів займає мало контексту й так економить токени
+  en: Because test output takes little context and saves tokens
+- [x] uk: Бо падіння тестів дає обʼєктивний сигнал для наступної правки
+  en: Because failing tests give an objective signal for the next edit
+- [ ] uk: Бо з тестами модель перестає галюцинувати назви функцій
+  en: Because with tests the model stops hallucinating function names
+
+why.uk: Тести перетворюють «здається, працює» на обʼєктивний сигнал: агент бачить конкретну помилку і виправляє її в наступній ітерації. Без цього він покладається лише на власну оцінку коду.
+why.en: Tests turn "it seems to work" into an objective signal: the agent sees a concrete error and fixes it in the next iteration. Without them it relies only on its own judgement of the code.
+
+#### 9
+
+uk: Що робить Claude Code у режимі plan mode?
+en: What does Claude Code do in plan mode?
+
+- [ ] uk: Генерує план і сам одразу його виконує без жодних підтверджень
+  en: Generates a plan and executes it right away without any approval
+- [ ] uk: Пише план у `CLAUDE.md`, щоб наступні сесії його виконали
+  en: Writes the plan into `CLAUDE.md` so later sessions can carry it out
+- [ ] uk: Розбиває задачу на subagents і запускає їх усіх паралельно
+  en: Splits the task into subagents and runs all of them in parallel
+- [x] uk: Досліджує код і готує план, а правки файлів потребують згоди
+  en: Explores the code and drafts a plan; file edits need approval
+
+why.uk: У plan mode агент читає код і пропонує план, а редагування не виконуються автоматично. Це дає змогу переглянути підхід до великої зміни до того, як агент почне міняти файли.
+why.en: In plan mode the agent reads code and proposes a plan, and edits do not run automatically. This lets you review the approach to a large change before the agent starts changing files.
+
+#### 10
+
+uk: Агент у CI, запущений через `claude -p`, не може виконати `npm test`: виклик відхиляється. Чому?
+en: An agent in CI started with `claude -p` cannot run `npm test`: the call is denied. Why?
+
+- [x] uk: Немає людини, щоб схвалити запит; tools треба дозволити наперед
+  en: Nobody can approve the prompt; the tools must be allowed upfront
+- [ ] uk: У headless-режимі tool `Bash` недоступний зовсім, лише читання файлів
+  en: In headless mode the `Bash` tool is unavailable; only file reads work
+- [ ] uk: CI-середовище блокує будь-які дочірні процеси, які запускає агент
+  en: The CI environment blocks any child processes that the agent starts
+- [ ] uk: `claude -p` виконує лише один крок циклу й не викликає жодних tools
+  en: `claude -p` runs only one loop step and never calls any tools
+
+why.uk: У неінтерактивному запуску нікому відповісти на запит дозволу, тож виклики, що потребують схвалення, відхиляються. Потрібні команди дозволяють заздалегідь через allow-правила, наприклад `Bash(npm test *)`.
+why.en: In a non-interactive run nobody can answer a permission prompt, so calls that need approval are denied. The needed commands are allowed upfront with allow rules, for example `Bash(npm test *)`.
+
+#### 11
+
+uk: Чому агента краще запускати в контейнері з одноразовою копією репозиторію, а не в домашній директорії розробника?
+en: Why is it better to run an agent in a container with a disposable copy of the repository rather than in the developer's home directory?
+
+- [ ] uk: Бо в контейнері модель генерує код швидше й дешевше
+  en: Because the model generates code faster and cheaper in a container
+- [ ] uk: Бо поза контейнером агент не може запускати жодних тестів
+  en: Because outside a container the agent cannot run any tests
+- [x] uk: Бо хибна команда не дістане секретів хоста, а копію легко викинути
+  en: Because a bad command cannot reach host secrets and the copy is disposable
+- [ ] uk: Бо контейнер повністю замінює потребу в review змін, які зробив агент
+  en: Because the container fully replaces the need to review the agent's changes
+
+why.uk: Агент виконує довільні команди, тож помилка або prompt injection можуть зачепити `~/.ssh`, токени чи інші проєкти. Контейнер обмежує blast radius, але review змін усе одно потрібен.
+why.en: The agent runs arbitrary commands, so a mistake or a prompt injection could reach `~/.ssh`, tokens or other projects. A container limits the blast radius, but reviewing the changes is still needed.
+
+#### 12
+
+uk: Агент пише: «Виправлено, усі тести проходять». Що перевірити насамперед?
+en: The agent says: "Fixed, all tests pass." What do you check first?
+
+- [ ] uk: Нічого: агент запускав тести, тож його звіт достатньо надійний
+  en: Nothing: the agent ran the tests, so its report is reliable enough
+- [x] uk: Diff, зокрема зміни в тестах, і самостійний прогін тестів
+  en: The diff, including changes to tests, and a test run of your own
+- [ ] uk: Лише стиль коду, бо логіку вже підтвердили тести агента
+  en: Only the code style, since the agent's tests already confirmed the logic
+- [ ] uk: Кількість кроків агента: чим їх менше, тим надійніше рішення
+  en: The agent's turn count: the fewer turns, the more reliable the fix
+
+why.uk: Агент може послабити чи видалити тест, пропустити його або захардкодити значення, і тоді «тести проходять» нічого не доводить. Diff показує, що саме змінено, а власний прогін перевіряє заяву.
+why.en: An agent may weaken or delete a test, skip it or hardcode a value, and then "tests pass" proves nothing. The diff shows what exactly changed, and your own run checks the claim.
+
+#### 13
+
+uk: Чим skill у Claude Code відрізняється від інструкцій у `CLAUDE.md`?
+en: How does a skill in Claude Code differ from instructions in `CLAUDE.md`?
+
+- [ ] uk: Skill виконується як детермінований код перед кожним викликом tool
+  en: A skill runs as deterministic code before every tool call
+- [ ] uk: Skill діє лише для subagents, а `CLAUDE.md` — лише для головного агента
+  en: A skill applies only to subagents, `CLAUDE.md` only to the main agent
+- [ ] uk: Skill зберігається на сервері провайдера, а не в репозиторії
+  en: A skill is stored on the provider's server, not in the repository
+- [x] uk: Повний текст skill завантажується, лише коли він доречний для задачі
+  en: A skill's full text is loaded only when it is relevant to the task
+
+why.uk: `CLAUDE.md` потрапляє в контекст у кожній сесії, тож має бути коротким. Від skill на старті видно лише назву й опис, а інструкції та файли підвантажуються, коли skill потрібен. Детермінований код перед tool call — це hooks.
+why.en: `CLAUDE.md` enters the context in every session, so it should be short. Only a skill's name and description are visible at the start, and its instructions and files load when the skill is needed. Deterministic code before a tool call is what hooks are.
+
+#### 14
+
+uk: Звідки до coding agent може потрапити prompt injection?
+en: Where can a prompt injection reach a coding agent from?
+
+- [ ] uk: Лише з повідомлень користувача, який запустив агента
+  en: Only from messages of the user who started the agent
+- [ ] uk: Лише з вебсторінок, бо файли репозиторію — довірений вміст
+  en: Only from web pages, since repository files are trusted content
+- [x] uk: З будь-якого вмісту, що він читає: файли, issues, вивід tools
+  en: From any content it reads: files, issues, tool output
+- [ ] uk: Ні звідки, якщо в system prompt заборонено виконувати чужі команди
+  en: Nowhere, if the system prompt forbids following foreign commands
+
+why.uk: Модель не розрізняє надійно дані та інструкції: коментар у залежності, README чи текст issue можуть містити команди. Тому захист будують на permissions, sandbox і обмеженні мережі, а не лише на prompt.
+why.en: The model does not reliably tell data from instructions: a comment in a dependency, a README or an issue text can contain commands. That is why protection relies on permissions, a sandbox and network limits, not just on the prompt.
+
+#### 15
+
+uk: Навіщо в Claude Agent SDK відновлювати (resume) сесію за її id замість нового `query()`?
+en: Why resume a session by its id in the Claude Agent SDK instead of starting a new `query()`?
+
+- [x] uk: Щоб агент продовжив з усією попередньою історією та контекстом
+  en: So the agent continues with all of its previous history and context
+- [ ] uk: Щоб скинути накопичену вартість сесії й почати рахунок з нуля
+  en: To reset the session's accumulated cost and start counting from zero
+- [ ] uk: Щоб автоматично відкотити всі зміни файлів з попередньої сесії
+  en: To roll back all file changes from the previous session automatically
+- [ ] uk: Щоб агент отримав нові permissions без перезапуску процесу
+  en: So the agent gets new permissions without restarting the process
+
+why.uk: Resume підтягує історію розмови, тож агенту не треба заново читати файли й зʼясовувати контекст. Файлові зміни при цьому не відкочуються: стан диска — окрема річ від стану розмови.
+why.en: Resume brings back the conversation history, so the agent does not have to re-read files and rediscover the context. File changes are not rolled back: the disk state is separate from the conversation state.
+
 ### Quiz: advanced
 
 #### 1
@@ -1296,3 +2295,105 @@ en: A team chooses between the Claude Agent SDK and its own loop on the Messages
 
 why.uk: SDK дає harness Claude Code: tools для файлів і bash, permissions, hooks, subagents, MCP і управління контекстом. Для одного-двох власних tools простий цикл на Messages API коротший і прозоріший.
 why.en: The SDK gives you the Claude Code harness: file and bash tools, permissions, hooks, subagents, MCP and context management. For one or two custom tools a simple loop on the Messages API is shorter and more transparent.
+
+#### 5
+
+uk: Агенту заборонили `Read(./.env)` у permission-правилах, але в логах видно, що він запустив `python -c "print(open('.env').read())"`. Що це означає?
+en: The agent is denied `Read(./.env)` in its permission rules, but the logs show it ran `python -c "print(open('.env').read())"`. What does this mean?
+
+- [ ] uk: Правило записано з помилкою, бо шлях має бути абсолютним
+  en: The rule is written wrongly, because the path must be absolute
+- [x] uk: Правила керують tools агента, а не процесами; потрібен sandbox
+  en: Rules cover the agent's tools, not processes: use a sandbox
+- [ ] uk: Модель просто проігнорувала правило, тож треба взяти сильнішу модель
+  en: The model ignored the rule, so a stronger model is needed
+- [ ] uk: Deny-правила спрацьовують лише в режимі `bypassPermissions`
+  en: Deny rules only take effect in `bypassPermissions` mode
+
+why.uk: Правило `Read` блокує вбудований tool читання, але скрипт, запущений через `Bash`, відкриває файли сам. Надійно обмежує доступ лише sandbox на рівні ОС і відсутність секретів у середовищі агента.
+why.en: A `Read` rule blocks the built-in read tool, but a script started via `Bash` opens files on its own. Only an OS-level sandbox and keeping secrets out of the agent's environment restrict access reliably.
+
+#### 6
+
+uk: Розробник запускає SDK-агента з `permission_mode="bypassPermissions"` і `allowed_tools=["Read"]`, вважаючи, що агент лише читає файли. Що насправді?
+en: A developer runs an SDK agent with `permission_mode="bypassPermissions"` and `allowed_tools=["Read"]`, believing the agent can only read files. What actually happens?
+
+- [ ] uk: Агент справді обмежений `Read`, бо allowlist має пріоритет над режимом
+  en: The agent is indeed limited to `Read`, since the allowlist beats the mode
+- [ ] uk: Запуск падає з помилкою, бо ці дві опції несумісні між собою
+  en: The run fails with an error, because the two options are incompatible
+- [ ] uk: Агент працює в `default`, бо `allowed_tools` скидає встановлений режим permissions
+  en: The agent runs in `default`, because `allowed_tools` resets the mode
+- [x] uk: `Bash`, `Edit` теж схвалюються; блокувати треба через `disallowed_tools`
+  en: `Bash`, `Edit` are approved too; block them with `disallowed_tools`
+
+why.uk: `allowed_tools` лише попередньо схвалює перелічені tools і не обмежує інші, а `bypassPermissions` схвалює все, що дійшло до перевірки режиму. Deny-правила й hooks перевіряються раніше, тому для жорсткого обмеження потрібні вони або режим `dontAsk`.
+why.en: `allowed_tools` only pre-approves the listed tools and does not restrict others, while `bypassPermissions` approves everything that reaches the mode check. Deny rules and hooks are evaluated earlier, so a hard restriction needs them or `dontAsk` mode.
+
+#### 7
+
+uk: Модель має високий результат на публічному SWE-bench, але на задачах з вашого репозиторію розвʼязує значно менше. Що робити?
+en: A model scores high on public SWE-bench, but solves far fewer tasks from your own repository. What should you do?
+
+- [x] uk: Зібрати власний eval з історії репо з прихованими тестами
+  en: Build your own eval from repo history with hidden tests
+- [ ] uk: Довіряти публічному рейтингу, бо внутрішній набір замалий
+  en: Trust the public leaderboard, since the internal set is too small
+- [ ] uk: Додати задачі SWE-bench у prompt агента як приклади
+  en: Add SWE-bench tasks to the agent's prompt as examples
+- [ ] uk: Перейти на модель, що має найвищий бал на SWE-bench
+  en: Switch to the model with the highest SWE-bench score
+
+why.uk: Публічний benchmark міг потрапити в дані навчання і не відображає ваш стек, конвенції та тип задач. Набір із реальних закритих issues з тестами, які агент не бачить, дає цифру, на яку можна спиратися.
+why.en: A public benchmark may have leaked into training data and does not reflect your stack, conventions and task types. A set built from real closed issues with tests the agent cannot see gives a number you can rely on.
+
+#### 8
+
+uk: Команда хоче запустити 4 coding agents паралельно на різних задачах в одному репозиторії. Як організувати роботу?
+en: A team wants to run 4 coding agents in parallel on different tasks in one repository. How should the work be organised?
+
+- [ ] uk: Усі агенти в одній робочій копії, а конфлікти розвʼязує git після завершення
+  en: All agents share one working copy, and git resolves conflicts afterwards
+- [ ] uk: Одна робоча копія, але кожен агент отримує в prompt свій список файлів
+  en: One working copy, but each agent gets its own list of files in the prompt
+- [x] uk: Окремий git worktree і гілка на агента, зміни потрапляють через PR
+  en: A separate git worktree and branch per agent, changes land through a PR
+- [ ] uk: Запускати агентів по черзі, бо паралельна робота з git неможлива
+  en: Run the agents one by one, since parallel work with git is impossible
+
+why.uk: В одній робочій копії агенти перезаписують файли один одного і ламають тести один одному посеред роботи. Окремі worktrees ізолюють стан, а обʼєднання через PR повертає review і CI.
+why.en: In one working copy the agents overwrite each other's files and break each other's tests mid-work. Separate worktrees isolate the state, and merging through PRs brings back review and CI.
+
+#### 9
+
+uk: `CLAUDE.md` розрісся до 1500 рядків, і агент дедалі частіше ігнорує окремі правила, зокрема «ніколи не редагуй міграції». Що зробити?
+en: `CLAUDE.md` has grown to 1,500 lines, and the agent increasingly ignores some rules, including "never edit migrations". What should you do?
+
+- [ ] uk: Повторити найважливіші правила кілька разів і виділити їх капсом
+  en: Repeat the key rules several times and write them in capitals
+- [ ] uk: Перенести весь файл у system prompt, бо його модель слухає краще
+  en: Move the whole file to the system prompt, which the model obeys better
+- [ ] uk: Розбити файл на кілька `CLAUDE.md` у піддиректоріях без скорочення
+  en: Split the file into several `CLAUDE.md` files in subdirectories as is
+- [x] uk: Скоротити файл, процедури винести в skills, а заборону — в hook
+  en: Shorten the file, move procedures to skills and the ban into a hook
+
+why.uk: Довгий файл зʼїдає контекст і розмиває увагу до кожного правила. Короткий `CLAUDE.md`, skills для рідкісних процедур і hook або deny-правило для того, що має виконуватися завжди, працюють надійніше за повтори в тексті.
+why.en: A long file eats context and dilutes attention to each rule. A short `CLAUDE.md`, skills for rare procedures and a hook or deny rule for what must always hold work more reliably than repetition in the text.
+
+#### 10
+
+uk: Агент у sandbox має бути захищений від витоку коду назовні, але йому потрібно встановлювати залежності. Яке рішення найкраще?
+en: An agent in a sandbox must be protected from leaking code outside, but it needs to install dependencies. What is the best design?
+
+- [ ] uk: Відкрити повний доступ до мережі, але логувати всі запити агента
+  en: Open full network access, but log all of the agent's requests
+- [x] uk: Egress allowlist: API моделі й реєстр пакетів, решта заборонена
+  en: An egress allowlist: the model API and package registry, nothing else
+- [ ] uk: Заборонити в prompt надсилати код на будь-які сторонні адреси
+  en: Forbid sending code to any third-party address in the prompt
+- [ ] uk: Повністю вимкнути мережу, а залежності агент напише сам
+  en: Turn the network off entirely, and the agent writes the dependencies itself
+
+why.uk: Allowlist через proxy залишає лише потрібні адреси, тож навіть успішна injection не має куди вивантажити дані. Ще надійніше заздалегідь встановити залежності в образ. Логи лише фіксують витік постфактум, а prompt-заборона нічого не гарантує.
+why.en: An allowlist through a proxy leaves only the needed addresses, so even a successful injection has nowhere to send data. Pre-installing dependencies in the image is even more reliable. Logs only record a leak after the fact, and a prompt ban guarantees nothing.
