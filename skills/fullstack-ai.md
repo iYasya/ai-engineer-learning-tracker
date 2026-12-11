@@ -410,7 +410,7 @@ en: A message list is rendered with `messages.map(...)`, and items can be added 
 - [ ] uk: `key` не потрібен, бо React порівнює елементи за вмістом
   en: No `key` is needed, because React compares items by content
 
-why.uk: React за `key` розуміє, який елемент є тим самим між рендерами, і зберігає його стан. З індексом після вставки на початок стан (наприклад, введений текст) переїде до іншого елемента, а випадковий ключ щоразу пересоздає всі елементи.
+why.uk: React за `key` розуміє, який елемент є тим самим між рендерами, і зберігає його стан. З індексом після вставки на початок стан (наприклад, введений текст) переїде до іншого елемента, а випадковий ключ щоразу перестворює всі елементи.
 why.en: React uses `key` to tell which element is the same between renders and preserves its state. With an index, after an insertion at the start the state (for example, typed text) moves to a different element, and a random key recreates every element on each render.
 
 ### Quiz: advanced
