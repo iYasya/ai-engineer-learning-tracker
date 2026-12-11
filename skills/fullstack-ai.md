@@ -938,8 +938,8 @@ en: The team wants to set `export const runtime = 'edge'` on the chat Route Hand
 - [ ] uk: Edge знімає ліміт часу виконання, тож довгі відповіді моделі ніколи не обріжуться
   en: Edge removes the execution time limit, so long model responses are never cut off
 
-why.uk: Node.js — runtime за замовчуванням, і в ньому працюють драйвери баз та Node SDK. Затримку відповіді моделі визначає сам провайдер, тож edge тут мало що дає, а сумісність ламає.
-why.en: Node.js is the default runtime, and database drivers and Node SDKs work in it. The model's latency is set by the provider, so edge gains little here and breaks compatibility.
+why.uk: Node.js — runtime за замовчуванням, і в ньому працюють драйвери баз та Node SDK. Затримку відповіді моделі визначає сам провайдер, тож edge тут мало що дає, а сумісність ламає. До того ж у Next.js 16 `runtime = 'edge'` у конфігурації сегмента позначено як deprecated.
+why.en: Node.js is the default runtime, and database drivers and Node SDKs work in it. The model's latency is set by the provider, so edge gains little here and breaks compatibility. Also, Next.js 16 marks `runtime = 'edge'` in the route segment config as deprecated.
 
 #### 9
 
@@ -1352,8 +1352,8 @@ en: A `transferMoney` tool needs approval: the user sees the amount and presses 
 - [ ] uk: Схвалення може загубитися в мережі; зберігати його в `localStorage` і надсилати, доки сервер не відповість
   en: The approval may get lost on the network; keep it in `localStorage` and resend it until the server answers
 
-why.uk: Схвалення з браузера — це дані користувача. Сервер має зберігати pending-виклик, приймати рішення лише для нього з тим самим входом і ще раз перевіряти права в `execute`; новіші версії AI SDK вміють ревалідувати й підписувати схвалення.
-why.en: An approval from the browser is user data. The server should store the pending call, accept a decision only for it with the same input, and check permissions again in `execute`; newer AI SDK versions can revalidate and sign approvals.
+why.uk: Схвалення з браузера — це дані користувача. Сервер має зберігати pending-виклик, приймати рішення лише для нього з тим самим входом і ще раз перевіряти права в `execute`; в AI SDK v7 з `experimental_toolApprovalSecret` сервер ще й криптографічно перевіряє, що схвалення видав саме він.
+why.en: An approval from the browser is user data. The server should store the pending call, accept a decision only for it with the same input, and check permissions again in `execute`; in AI SDK v7, `experimental_toolApprovalSecret` also lets the server cryptographically verify that it issued the approval.
 
 #### 6
 
