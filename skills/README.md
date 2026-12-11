@@ -98,6 +98,8 @@ Rules the importer enforces:
 - Targets: `| skill-slug | Middle | Senior |` with `0 <= Middle <= Senior <= 4` and `Senior >= 1`. A target may name a skill from any file; every skill defined in a direction file must be in its targets. Middle 0 marks a Senior-only skill.
 - Skill slugs are unique across all files; `requires:` names skills from any file; no cycles.
 - Every skill has all six subsections, at least one source, at least 2 tasks, at least 5 basic and 3 advanced questions.
+
+A quiz is a pool: one attempt asks a random sample of 8 basic or 5 advanced questions (`QUIZ_SIZE` in `tracker/skills.py`), or the whole pool when it is smaller. Aim for a pool of 15 basic and 10 advanced questions, so attempts differ.
 - A question has 3–5 options and exactly one `[x]`.
 - `<!-- comments -->` on their own lines are ignored; a comment inside a line of text is an error, so content cannot contain a literal `<!--`.
 - A section, subsection or `requires:` entry may not repeat.

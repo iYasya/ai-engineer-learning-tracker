@@ -3,25 +3,36 @@
 {% block content %}
 <nav class="crumbs"><a href="/skill/{{ skill.slug }}">← {{ t('quiz.back') }}</a></nav>
 <h1>{{ t('quiz.' ~ kind) }}: {{ tr(skill.title) }}</h1>
-<p class="muted">{{ t('quiz.hint') | replace('{p}', PASS_PERCENT) }}</p>
+<p class="muted">{{ t('quiz.hint') | replace('{n}', questions | length) | replace('{m}', pool) | replace('{p}', PASS_PERCENT) }}</p>
+<p class="muted small">{{ t('quiz.keys') }}</p>
 
 <form class="quiz" data-quiz="/api/skill/{{ skill.slug }}/quiz/{{ kind }}"
       data-passed="{{ t('quiz.passed') }}" data-failed="{{ t('quiz.failed') | replace('{p}', PASS_PERCENT) }}"
       data-answer-all="{{ t('quiz.answer_all') }}">
+  <div class="quiz-result panel" hidden></div>
+  <nav class="quiz-nav" aria-label="{{ t('quiz.questions') }}">
+    {% for q in questions %}
+      <button type="button" class="quiz-step secondary" data-goto="{{ loop.index0 }}"
+              {% if loop.first %}aria-current="step"{% endif %}>{{ loop.index }}</button>
+    {% endfor %}
+  </nav>
   {% for q in questions %}
-    <fieldset class="panel question" data-question="{{ q.id }}">
-      <legend><span class="muted">{{ loop.index }}.</span> {{ tr(q.text) | inline }}</legend>
+    <fieldset class="panel question" data-question="{{ q.id }}" {% if not loop.first %}hidden{% endif %}>
+      <legend><span class="muted">{{ loop.index }} / {{ loop.length }}.</span> {{ tr(q.text) | inline }}</legend>
       {% for index in orders[q.id] %}
         <label class="option" data-option="{{ index }}">
           <input type="radio" name="q{{ q.id }}" value="{{ index }}">
+          <kbd class="option-key">{{ 'ABCDEFGHIJ'[loop.index0] }}</kbd>
           <span>{{ tr(q.options[index].text) | inline }}</span>
         </label>
       {% endfor %}
       <p class="why" hidden></p>
     </fieldset>
   {% endfor %}
-  <div class="quiz-result panel" hidden></div>
-  <div class="actions">
+  <div class="actions quiz-actions">
+    <button type="button" class="secondary" data-move="-1" disabled>← {{ t('quiz.prev') }}</button>
+    <button type="button" class="secondary" data-move="1" {% if questions | length < 2 %}disabled{% endif %}>{{ t('quiz.next') }} →</button>
+    <span class="spacer"></span>
     <button type="submit">{{ t('quiz.submit') }}</button>
     <a class="button secondary" href="/skill/{{ skill.slug }}/quiz/{{ kind }}">{{ t('quiz.again') }}</a>
   </div>

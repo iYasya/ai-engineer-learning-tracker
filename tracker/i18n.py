@@ -173,10 +173,21 @@ STRINGS: dict[str, dict[str, str]] = {
     "quiz.basic": {"uk": "Базовий квіз", "en": "Basic quiz"},
     "quiz.advanced": {"uk": "Квіз на trade-offs", "en": "Trade-offs quiz"},
     "quiz.hint": {
-        "uk": "Питання й варіанти щоразу перемішуються. Прохідний бал — {p}%.",
-        "en": "Questions and options are shuffled every time. The pass mark is {p}%.",
+        "uk": "{n} випадкових питань із {m}; питання й варіанти щоразу перемішуються. "
+        "Прохідний бал — {p}%.",
+        "en": "{n} random questions out of {m}; questions and options are shuffled every time. "
+        "The pass mark is {p}%.",
     },
-    "quiz.submit": {"uk": "Перевірити", "en": "Check answers"},
+    "quiz.keys": {
+        "uk": "Клавіші: 1–9 і 0 — перейти до питання, ← → — попереднє й наступне, "
+        "A B C D — відповідь.",
+        "en": "Keys: 1–9 and 0 go to a question, ← → to the previous and next one, "
+        "A B C D pick an answer.",
+    },
+    "quiz.questions": {"uk": "Питання", "en": "Questions"},
+    "quiz.prev": {"uk": "Попереднє", "en": "Previous"},
+    "quiz.next": {"uk": "Наступне", "en": "Next"},
+    "quiz.submit": {"uk": "Перевірити всі", "en": "Check all answers"},
     "quiz.passed": {"uk": "Квіз пройдено", "en": "Quiz passed"},
     "quiz.failed": {"uk": "Не пройдено, потрібно {p}%", "en": "Not passed, {p}% needed"},
     "quiz.again": {"uk": "Пройти ще раз", "en": "Try again"},

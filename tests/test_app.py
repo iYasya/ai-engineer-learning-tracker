@@ -4,6 +4,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from tests.conftest import sql
+from tracker.skills import QUIZ_SIZE
 
 
 @pytest.mark.parametrize("lang", ["uk", "en"])
@@ -126,6 +127,33 @@ def test_incomplete_quiz_is_rejected_without_revealing_answers(client: TestClien
         assert response.status_code == 422
         assert "right" not in response.text
     assert sql("SELECT count(*) FROM quiz_attempts") == [(0,)]
+
+
+def test_quiz_asks_a_random_sample_of_the_pool(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setitem(QUIZ_SIZE, "basic", 3)
+    ids = question_ids()
+    seen = set()
+    for _ in range(20):
+        page = client.get("/skill/python/quiz/basic").text
+        shown = [int(q) for q in re.findall(r'data-question="(\d+)"', page)]
+        assert len(shown) == 3 and set(shown) <= set(ids)
+        assert len(re.findall(r"data-goto=", page)) == 3
+        seen |= set(shown)
+    assert seen == set(ids)
+    # The attempt is graded on the questions it answered, out of the sample size.
+    data = client.post(
+        "/api/skill/python/quiz/basic", json={"answers": {q: 0 for q in ids[2:]}}
+    ).json()
+    assert (data["correct"], data["total"], data["passed"]) == (3, 3, True)
+    assert [a["id"] for a in data["answers"]] == ids[2:]
+    for answers in (ids[:2], ids[:4]):
+        response = client.post(
+            "/api/skill/python/quiz/basic", json={"answers": {q: 0 for q in answers}}
+        )
+        assert response.status_code == 422 and "right" not in response.text
+    assert sql("SELECT count(*) FROM quiz_attempts") == [(1,)]
 
 
 def test_quiz_page_does_not_leak_the_answer(client: TestClient) -> None:

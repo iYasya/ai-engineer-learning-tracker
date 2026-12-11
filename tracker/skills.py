@@ -20,6 +20,8 @@ QUIZ_ADVANCED = "advanced"
 QUIZ_KINDS = (QUIZ_BASIC, QUIZ_ADVANCED)
 MIN_QUESTIONS = {QUIZ_BASIC: 5, QUIZ_ADVANCED: 3}
 MAX_QUESTIONS = 50  # per quiz; the quiz API accepts at most this many answers
+# Questions drawn at random from the pool for one attempt; at most 10, so keys 1-9 and 0 reach them.
+QUIZ_SIZE = {QUIZ_BASIC: 8, QUIZ_ADVANCED: 5}
 MIN_TASKS = 2
 MIN_OPTIONS, MAX_OPTIONS = 3, 5
 

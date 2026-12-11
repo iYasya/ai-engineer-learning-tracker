@@ -235,10 +235,11 @@ def create_app(
         skill = tree.by_slug.get(slug)
         if skill is None or kind not in m.QUIZ_KINDS:
             raise HTTPException(status_code=404, detail="quiz not found")
-        questions = await skills.load_questions(session, skill, kind)
-        # Shuffle questions and options per visit; option values stay the stored index.
+        pool = await skills.load_questions(session, skill, kind)
+        # A random sample of the pool in random order, options shuffled; option values stay
+        # the stored index.
         rng = random.Random()
-        rng.shuffle(questions)
+        questions = rng.sample(pool, skills.quiz_size(kind, len(pool)))
         orders = {q.id: rng.sample(range(len(q.options)), len(q.options)) for q in questions}
         return await render(
             request,
@@ -247,6 +248,7 @@ def create_app(
             skill=skill,
             kind=kind,
             questions=questions,
+            pool=len(pool),
             orders=orders,
             evidence=tree.evidence[skill.id],
         )

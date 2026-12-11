@@ -60,7 +60,9 @@ function noteBody(form) {
 document.addEventListener("change", async (event) => {
   const el = event.target;
   try {
-    if (el.matches("input[data-portfolio-item]")) {
+    if (el.matches("form[data-quiz] input[type=radio]")) {
+      quizMarkAnswered(el.form, el.closest("[data-question]"));
+    } else if (el.matches("input[data-portfolio-item]")) {
       await toggleTask(el, async () => {
         const data = await api("/api/portfolio-item", { id: Number(el.dataset.portfolioItem), done: el.checked });
         applyProgress(data.progress);
@@ -87,10 +89,65 @@ function applySkillState(data) {
   if (badge && badge.textContent.trim() !== `L${data.level}`) location.reload();
 }
 
+// --- quiz: one question at a time ------------------------------------------
+
+function quizQuestions(form) {
+  return [...form.querySelectorAll("[data-question]")];
+}
+
+function quizCurrent(form) {
+  return quizQuestions(form).findIndex((question) => !question.hidden);
+}
+
+function quizGo(form, index) {
+  const questions = quizQuestions(form);
+  if (index < 0 || index >= questions.length) return;
+  questions.forEach((question, i) => (question.hidden = i !== index));
+  form.querySelectorAll("[data-goto]").forEach((step, i) => {
+    if (i === index) step.setAttribute("aria-current", "step");
+    else step.removeAttribute("aria-current");
+  });
+  form.querySelector('[data-move="-1"]').disabled = index === 0;
+  form.querySelector('[data-move="1"]').disabled = index === questions.length - 1;
+}
+
+function quizMarkAnswered(form, question) {
+  const index = quizQuestions(form).indexOf(question);
+  form.querySelectorAll("[data-goto]")[index].classList.add("answered");
+}
+
+// Keys work by position, not by layout: Digit1 and KeyA also on a Ukrainian keyboard.
+document.addEventListener("keydown", (event) => {
+  const form = document.querySelector("form[data-quiz]");
+  if (!form || event.ctrlKey || event.metaKey || event.altKey) return;
+  if (event.target.matches?.("textarea, select, input:not([type=radio])")) return;
+  const current = quizCurrent(form);
+  const digit = /^Digit(\d)$/.exec(event.code);
+  const letter = /^Key([A-Z])$/.exec(event.code);
+  if (digit) {
+    quizGo(form, digit[1] === "0" ? 9 : Number(digit[1]) - 1);
+  } else if (event.code === "ArrowLeft" || event.code === "ArrowRight") {
+    quizGo(form, current + (event.code === "ArrowLeft" ? -1 : 1));
+  } else if (letter) {
+    const input = quizQuestions(form)[current].querySelectorAll("[data-option] input")[
+      letter[1].charCodeAt(0) - 65
+    ];
+    if (!input || input.disabled) return;
+    input.checked = true;
+    input.dispatchEvent(new Event("change", { bubbles: true }));
+  } else {
+    return;
+  }
+  event.preventDefault();
+});
+
 function showQuizResult(form, data) {
+  const steps = form.querySelectorAll("[data-goto]");
+  const questions = quizQuestions(form);
   for (const answer of data.answers) {
     const question = form.querySelector(`[data-question="${answer.id}"]`);
     question.classList.add(answer.ok ? "ok" : "wrong");
+    steps[questions.indexOf(question)].classList.add(answer.ok ? "ok" : "wrong");
     question.querySelectorAll("[data-option]").forEach((label) => {
       const index = Number(label.dataset.option);
       label.classList.toggle("right", index === answer.right);
@@ -109,7 +166,7 @@ function showQuizResult(form, data) {
   result.classList.toggle("passed", data.passed);
   result.hidden = false;
   form.querySelector('button[type="submit"]').hidden = true;
-  result.scrollIntoView({ behavior: "smooth", block: "center" });
+  result.scrollIntoView({ behavior: "smooth", block: "nearest" });
 }
 
 document.addEventListener("input", (event) => {
@@ -125,13 +182,14 @@ document.addEventListener("submit", async (event) => {
   if (form.matches("[data-quiz]")) {
     event.preventDefault();
     const answers = {};
-    let missing = false;
-    form.querySelectorAll("[data-question]").forEach((question) => {
+    const questions = quizQuestions(form);
+    questions.forEach((question) => {
       const chosen = question.querySelector("input:checked");
       if (chosen) answers[question.dataset.question] = Number(chosen.value);
-      else missing = true;
     });
-    if (missing) {
+    const missing = questions.findIndex((question) => !question.querySelector("input:checked"));
+    if (missing >= 0) {
+      quizGo(form, missing);
       toast(form.dataset.answerAll, true);
       return;
     }
@@ -187,6 +245,15 @@ document.addEventListener("submit", async (event) => {
 document.addEventListener("click", async (event) => {
   const el = event.target.closest("button");
   if (!el) return;
+  const quiz = el.closest("form[data-quiz]");
+  if (quiz && el.matches("[data-goto]")) {
+    quizGo(quiz, Number(el.dataset.goto));
+    return;
+  }
+  if (quiz && el.matches("[data-move]")) {
+    quizGo(quiz, quizCurrent(quiz) + Number(el.dataset.move));
+    return;
+  }
   const note = el.closest("[data-note]");
   if (!note) return;
   if (el.matches("[data-note-edit]") || el.matches("[data-note-cancel]")) {

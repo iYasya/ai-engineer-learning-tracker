@@ -13,6 +13,7 @@ from sqlalchemy.orm import selectinload
 
 from tracker import journal
 from tracker import models as m
+from tracker import skills as sk
 from tracker import tree as t
 from tracker.errors import InvalidInput, NotFound
 
@@ -243,6 +244,11 @@ async def load_skill_tasks(session: AsyncSession, skill: m.Skill) -> list[m.Skil
     )
 
 
+def quiz_size(kind: str, pool: int) -> int:
+    """How many questions one attempt asks: the sample size, or the whole pool if it is smaller."""
+    return min(sk.QUIZ_SIZE[kind], pool)
+
+
 async def load_questions(session: AsyncSession, skill: m.Skill, kind: str) -> list[m.QuizQuestion]:
     if kind not in m.QUIZ_KINDS:
         raise NotFound(f"unknown quiz {kind!r}")
@@ -309,12 +315,16 @@ async def grade_quiz(
     questions = await load_questions(session, skill, kind)
     if not questions:
         raise NotFound(f"skill {slug!r} has no {kind} quiz")
-    ids = {q.id for q in questions}
-    if set(answers) - ids:
+    if set(answers) - {q.id for q in questions}:
         # Ids change on every `tracker import`, so a page opened before it is stale.
         raise InvalidInput("this quiz has changed since the page was opened: reload the page")
-    if missing := ids - set(answers):
-        raise InvalidInput(f"answer every question: {len(missing)} left")
+    # An attempt is a random sample of the pool: grade the questions it answered.
+    size = quiz_size(kind, len(questions))
+    if len(answers) < size:
+        raise InvalidInput(f"answer every question: {size - len(answers)} left")
+    if len(answers) > size:
+        raise InvalidInput(f"a {kind} quiz has {size} questions: reload the page")
+    questions = [q for q in questions if q.id in answers]
     results = []
     for question in questions:
         right = next(i for i, o in enumerate(question.options) if o["correct"])
