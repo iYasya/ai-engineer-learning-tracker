@@ -983,8 +983,8 @@ requires: nextjs, llm-apis, tool-calling
 
 ### Description
 
-uk: AI SDK як шар над провайдерами в TypeScript. AI SDK Core: `generateText` і `streamText`, structured output за Zod-схемою, tools з `inputSchema` і `execute`, багатокрокові tool loops з обмеженням через `stopWhen`. AI SDK UI: hook `useChat`, повідомлення як `UIMessage` з типізованими `parts` (текст, tool calls, джерела, reasoning), stream protocol між Route Handler і клієнтом. Generative UI: рендер tool calls за станом (вхід стрімиться, вхід готовий, результат, помилка) як React-компонентів і підтвердження небезпечних дій користувачем. Зупинка й повтор генерації, стани помилок, збереження історії, облік usage на повідомлення та зміна провайдера без змін UI. Завдання орієнтовані на AI SDK v5 (`inputSchema`, `stopWhen`, `UIMessage`); новіші версії можуть змінювати API й додають вбудоване підтвердження викликів tools, тож звіряйтеся з документацією актуальної версії.
-en: The AI SDK as a provider layer in TypeScript. AI SDK Core: `generateText` and `streamText`, structured output with a Zod schema, tools with `inputSchema` and `execute`, multi-step tool loops capped with `stopWhen`. AI SDK UI: the `useChat` hook, messages as `UIMessage` with typed `parts` (text, tool calls, sources, reasoning), the stream protocol between a Route Handler and the client. Generative UI: rendering tool calls by state (input streaming, input ready, output, error) as React components, and user confirmation of dangerous actions. Stopping and regenerating, error states, persisting history, usage tracking per message and switching providers without UI changes. The tasks target AI SDK v5 (`inputSchema`, `stopWhen`, `UIMessage`); newer versions may change the API and add built-in tool approval, so check the docs for the current version.
+uk: AI SDK як шар над провайдерами в TypeScript. AI SDK Core: `generateText` і `streamText`, structured output за Zod-схемою, tools з `inputSchema` і `execute`, багатокрокові tool loops з обмеженням через `stopWhen`. AI SDK UI: hook `useChat`, повідомлення як `UIMessage` з типізованими `parts` (текст, tool calls, джерела, reasoning), stream protocol між Route Handler і клієнтом. Generative UI: рендер tool calls за станом (вхід стрімиться, вхід готовий, результат, помилка) як React-компонентів і підтвердження небезпечних дій користувачем. Зупинка й повтор генерації, стани помилок, збереження історії, облік usage на повідомлення та зміна провайдера без змін UI. Завдання орієнтовані на AI SDK v7 (`inputSchema`, `stopWhen` з `isStepCount`, `UIMessage`, вбудоване підтвердження викликів tools через `toolApproval`); між мажорними версіями API змінюється, тож звіряйтеся з документацією актуальної версії.
+en: The AI SDK as a provider layer in TypeScript. AI SDK Core: `generateText` and `streamText`, structured output with a Zod schema, tools with `inputSchema` and `execute`, multi-step tool loops capped with `stopWhen`. AI SDK UI: the `useChat` hook, messages as `UIMessage` with typed `parts` (text, tool calls, sources, reasoning), the stream protocol between a Route Handler and the client. Generative UI: rendering tool calls by state (input streaming, input ready, output, error) as React components, and user confirmation of dangerous actions. Stopping and regenerating, error states, persisting history, usage tracking per message and switching providers without UI changes. The tasks target AI SDK v7 (`inputSchema`, `stopWhen` with `isStepCount`, `UIMessage`, built-in tool approval via `toolApproval`); the API changes between major versions, so check the docs for the current version.
 
 ### Sources
 
@@ -1036,8 +1036,8 @@ why.en: An agent answer is a sequence of different events: text, a tool call, it
 
 #### 2
 
-uk: Що робить `stopWhen: stepCountIs(5)` у `streamText` з tools?
-en: What does `stopWhen: stepCountIs(5)` do in `streamText` with tools?
+uk: Що робить `stopWhen: isStepCount(5)` у `streamText` з tools?
+en: What does `stopWhen: isStepCount(5)` do in `streamText` with tools?
 
 - [ ] uk: Обмежує відповідь пʼятьма реченнями
   en: Limits the answer to five sentences
