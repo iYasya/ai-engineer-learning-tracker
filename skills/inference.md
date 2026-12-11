@@ -176,6 +176,151 @@ en: How does bf16 differ from fp16?
 why.uk: Обидва формати займають 2 байти. bf16 має 8 біт exponent, як fp32, тому рідко переповнюється, але має лише 7 біт mantissa проти 10 у fp16. Через це більшість сучасних LLM навчають і запускають у bf16.
 why.en: Both formats take 2 bytes. bf16 has 8 exponent bits like fp32, so it rarely overflows, but only 7 mantissa bits versus 10 in fp16. That is why most modern LLMs are trained and served in bf16.
 
+#### 7
+
+uk: GPU має десятки гігабайтів HBM і лише кілька десятків мегабайтів on-chip памʼяті (registers, shared memory, L1, L2). Яке твердження про них правильне?
+en: A GPU has tens of gigabytes of HBM and only a few tens of megabytes of on-chip memory (registers, shared memory, L1, L2). Which statement about them is correct?
+
+- [ ] uk: On-chip памʼять більша, але повільніша, тому саме в ній тримають ваги моделі
+  en: On-chip memory is larger but slower, so model weights live there
+- [x] uk: HBM велика, але повільніша, тож kernels повторно використовують дані on-chip
+  en: HBM is large but slower, so kernels reuse data held on-chip
+- [ ] uk: HBM — це RAM хоста, до якої GPU звертається через PCIe
+  en: HBM is host RAM that the GPU reaches over PCIe
+- [ ] uk: On-chip памʼять призначена лише для KV cache і недоступна kernels
+  en: On-chip memory is reserved for the KV cache and closed to kernels
+
+why.uk: HBM розташована поруч із чипом на тому самому корпусі, має великий обсяг, але bandwidth набагато нижчу, ніж у on-chip SRAM. Тому швидкі kernels (зокрема FlashAttention) завантажують блоки даних on-chip і роблять над ними якомога більше роботи, перш ніж записати результат у HBM.
+why.en: HBM sits next to the chip in the same package and is large, but its bandwidth is far lower than on-chip SRAM. So fast kernels (FlashAttention among them) load data tiles on-chip and do as much work on them as possible before writing results back to HBM.
+
+#### 8
+
+uk: Модель має 32 шари, 8 KV heads, `head_dim` 128, а KV cache зберігається в bf16. Скільки памʼяті займе KV cache однієї послідовності на 8192 токени?
+en: A model has 32 layers, 8 KV heads, `head_dim` 128, and the KV cache is stored in bf16. How much memory does the KV cache of one 8192-token sequence take?
+
+- [ ] 512 MiB
+- [ ] 4 GiB
+- [x] 1 GiB
+- [ ] 32 MiB
+
+why.uk: На токен: 2 (K і V) × 32 шари × 8 KV heads × 128 × 2 байти = 128 KiB, а на 8192 токени — 1 GiB. 4 GiB вийде, якщо рахувати 32 query heads замість KV heads, 512 MiB — якщо забути множник 2 за K і V.
+why.en: Per token: 2 (K and V) × 32 layers × 8 KV heads × 128 × 2 bytes = 128 KiB, and for 8192 tokens 1 GiB. Counting 32 query heads instead of KV heads gives 4 GiB, and forgetting the factor of 2 for K and V gives 512 MiB.
+
+#### 9
+
+uk: Модель на 8B параметрів у bf16 запущено на GPU з memory bandwidth 2 TB/s. Яка приблизна верхня межа швидкості decode для одного запиту?
+en: An 8B-parameter model in bf16 runs on a GPU with 2 TB/s of memory bandwidth. What is the rough upper bound on decode speed for a single request?
+
+- [ ] uk: Близько 1000 tokens/s
+  en: About 1000 tokens/s
+- [ ] uk: Близько 16 tokens/s
+  en: About 16 tokens/s
+- [ ] uk: Близько 250 tokens/s
+  en: About 250 tokens/s
+- [x] uk: Близько 125 tokens/s
+  en: About 125 tokens/s
+
+why.uk: Ваги займають близько 16 GB, і кожен токен потребує прочитати їх усі: 2 TB/s ÷ 16 GB ≈ 125 tokens/s. Реальна швидкість нижча, бо ще читається KV cache і є накладні витрати, а 250 tokens/s вийшло б лише з int8-вагами.
+why.en: The weights take about 16 GB, and every token has to read all of them: 2 TB/s ÷ 16 GB ≈ 125 tokens/s. The real speed is lower because the KV cache is read too and there is overhead, and 250 tokens/s would need int8 weights.
+
+#### 10
+
+uk: GPU має пікові 1000 TFLOPS у bf16 і memory bandwidth 4 TB/s. Операція має arithmetic intensity 50 FLOPs на байт. Яку максимальну продуктивність вона може досягти за roofline-моделлю?
+en: A GPU has a peak of 1000 bf16 TFLOPS and 4 TB/s of memory bandwidth. An op has an arithmetic intensity of 50 FLOPs per byte. What is the most it can reach according to the roofline model?
+
+- [x] 200 TFLOPS
+- [ ] 1000 TFLOPS
+- [ ] 50 TFLOPS
+- [ ] 800 TFLOPS
+
+why.uk: Ridge point цього GPU — 1000 TFLOPS ÷ 4 TB/s = 250 FLOPs на байт. Операція з intensity 50 лежить лівіше, тобто memory-bound, і її стеля — 50 × 4 TB/s = 200 TFLOPS. Пікові 1000 TFLOPS досяжні лише для операцій з intensity від 250.
+why.en: The ridge point of this GPU is 1000 TFLOPS ÷ 4 TB/s = 250 FLOPs per byte. An op with intensity 50 lies to the left of it, so it is memory-bound and its ceiling is 50 × 4 TB/s = 200 TFLOPS. The 1000 TFLOPS peak is reachable only for ops with an intensity of 250 or more.
+
+#### 11
+
+uk: Чому пікові bf16 TFLOPS з datasheet стосуються matmul, а не softmax чи LayerNorm?
+en: Why do the peak bf16 TFLOPS from a datasheet apply to matmuls and not to softmax or LayerNorm?
+
+- [ ] uk: Softmax і LayerNorm завжди рахуються в fp32 на CPU, а не на GPU
+  en: Softmax and LayerNorm are always computed in fp32 on the CPU, not on the GPU
+- [ ] uk: Datasheet рахує лише операції, які заздалегідь оптимізував компілятор
+  en: The datasheet counts only ops the compiler has optimised in advance
+- [x] uk: Пік дають tensor cores, а вони виконують лише матричні множення
+  en: Tensor cores give the peak, and they only do matrix multiplies
+- [ ] uk: Softmax і LayerNorm не потребують жодних обчислень на GPU
+  en: Softmax and LayerNorm need no computation on the GPU at all
+
+why.uk: Більшість пікових FLOPs дають tensor cores, які виконують matrix multiply-accumulate над невеликими блоками в низьких точностях. Поелементні операції та редукції йдуть на звичайних CUDA cores і до того ж memory-bound, тому їх намагаються злити (fuse) з іншими kernels.
+why.en: Most of the peak FLOPs come from tensor cores, which do matrix multiply-accumulate on small tiles in low precision. Elementwise ops and reductions run on regular CUDA cores and are memory-bound anyway, so they are usually fused into other kernels.
+
+#### 12
+
+uk: `nvidia-smi` показує «CUDA Version: 12.8», а в контейнері встановлено CUDA 12.4. Що означає число з `nvidia-smi`?
+en: `nvidia-smi` shows "CUDA Version: 12.8", while the container has CUDA 12.4 installed. What does the `nvidia-smi` number mean?
+
+- [ ] uk: Версію CUDA Toolkit, встановленого на хості
+  en: The version of the CUDA Toolkit installed on the host
+- [x] uk: Найновішу версію CUDA, яку підтримує драйвер
+  en: The newest CUDA version the driver supports
+- [ ] uk: Версію CUDA, яку обовʼязково має мати контейнер
+  en: The CUDA version the container is required to have
+- [ ] uk: Версію CUDA, з якою зібрано PyTorch у системі
+  en: The CUDA version the system's PyTorch was built with
+
+why.uk: `nvidia-smi` показує версію драйвера і найвищу версію CUDA, яку він підтримує, а не встановлений toolkit. Контейнер із CUDA 12.4 працює на такому драйвері, бо драйвери сумісні з попередніми версіями CUDA, а от образ із новішою CUDA, ніж підтримує драйвер, зазвичай не запуститься.
+why.en: `nvidia-smi` shows the driver version and the highest CUDA version it supports, not an installed toolkit. A container with CUDA 12.4 runs on this driver because drivers are backward compatible with older CUDA versions, while an image needing newer CUDA than the driver supports usually fails to start.
+
+#### 13
+
+uk: `nvidia-smi topo -m` на сервері з 4 GPU показує `NV4` між GPU0 і GPU1, а `SYS` між GPU0 і GPU2. Яку пару краще взяти для tensor parallelism на 2 GPU?
+en: On a 4-GPU server `nvidia-smi topo -m` shows `NV4` between GPU0 and GPU1 and `SYS` between GPU0 and GPU2. Which pair is better for tensor parallelism over 2 GPUs?
+
+- [ ] uk: GPU0 і GPU2, бо `SYS` означає спільну системну памʼять
+  en: GPU0 and GPU2, because `SYS` means shared system memory
+- [ ] uk: Байдуже, бо tensor parallelism не передає даних між GPU
+  en: Either, because tensor parallelism moves no data between GPUs
+- [ ] uk: GPU0 і GPU2, бо `NV4` означає 4 віртуальні GPU на одній карті
+  en: GPU0 and GPU2, because `NV4` means 4 virtual GPUs on one card
+- [x] uk: GPU0 і GPU1, бо `NV4` означає звʼязок через NVLink
+  en: GPU0 and GPU1, because `NV4` means they are linked by NVLink
+
+why.uk: `NV#` означає прямий звʼязок через # ліній NVLink, а `SYS` — шлях через PCIe і міжпроцесорний звʼязок між NUMA-вузлами, тобто найповільніший варіант. Tensor parallelism робить all-reduce на кожному шарі, тож пара з NVLink дає набагато меншу затримку комунікації.
+why.en: `NV#` means a direct link over # NVLink lanes, while `SYS` means a path over PCIe and the inter-socket link between NUMA nodes, the slowest option. Tensor parallelism runs an all-reduce in every layer, so the NVLink pair has far lower communication latency.
+
+#### 14
+
+uk: На одному GPU 80 GB треба запустити три невеликі моделі різних команд так, щоб OOM чи сплеск навантаження в однієї не зачіпав інших. Що з цього підходить?
+en: Three small models from different teams must run on one 80 GB GPU so that an OOM or a load spike in one does not affect the others. Which option fits?
+
+- [x] uk: MIG: розділити GPU на ізольовані інстанси з власною памʼяттю та SM
+  en: MIG: split the GPU into isolated instances with their own memory and SMs
+- [ ] uk: Time-slicing: він ділить GPU по черзі й заодно ізолює памʼять процесів
+  en: Time-slicing: it shares the GPU in turns and also isolates process memory
+- [ ] uk: NVLink: він обʼєднує три процеси в один спільний контекст CUDA
+  en: NVLink: it merges the three processes into one shared CUDA context
+- [ ] uk: Запустити три процеси, бо драйвер сам ділить памʼять порівну
+  en: Start three processes, since the driver splits memory equally itself
+
+why.uk: MIG (Multi-Instance GPU) на підтримуваних датацентрових GPU ділить карту на кілька апаратно ізольованих інстансів із власною памʼяттю, кешем і SM. Time-slicing і звичайні процеси ділять одну памʼять без ізоляції, тож один процес може забрати всю VRAM. Ціна MIG — фіксовані розміри інстансів.
+why.en: MIG (Multi-Instance GPU) on supported data-centre GPUs splits the card into several hardware-isolated instances with their own memory, cache and SMs. Time-slicing and plain processes share one memory pool without isolation, so one process can take all the VRAM. The price of MIG is fixed instance sizes.
+
+#### 15
+
+uk: Після інференсу `torch.cuda.memory_allocated()` показує 15 GB, а `nvidia-smi` для цього процесу — 18 GB. Звідки різниця?
+en: After inference `torch.cuda.memory_allocated()` shows 15 GB, while `nvidia-smi` shows 18 GB for the process. Where does the gap come from?
+
+- [ ] uk: `nvidia-smi` рахує в GiB, а PyTorch — у GB
+  en: `nvidia-smi` counts in GiB, while PyTorch counts in GB
+- [ ] uk: Різниця — це витік памʼяті в драйвері, який зникне після reboot
+  en: The gap is a driver memory leak that a reboot will clear
+- [x] uk: PyTorch тримає звільнені блоки в кеші, плюс є контекст CUDA
+  en: PyTorch caches freed blocks, plus the CUDA context
+- [ ] uk: `nvidia-smi` додає памʼять, яку займають ваги в RAM хоста
+  en: `nvidia-smi` adds the memory the weights take in host RAM
+
+why.uk: Caching allocator PyTorch не повертає звільнену памʼять драйверу, а тримає її для наступних алокацій, і це видно в `torch.cuda.memory_reserved()`. Ще кілька сотень мегабайтів займає контекст CUDA, і `nvidia-smi` бачить усе це як зайняту памʼять.
+why.en: PyTorch's caching allocator does not return freed memory to the driver but keeps it for later allocations, which `torch.cuda.memory_reserved()` shows. The CUDA context takes a few hundred megabytes more, and `nvidia-smi` sees all of it as used.
+
 ### Quiz: advanced
 
 #### 1
@@ -245,6 +390,108 @@ en: An internal assistant on a 3B model gets a few requests per minute. The team
 
 why.uk: Вартість токена — це ціна GPU-години, поділена на реально згенеровані токени. При низькому трафіку дорогий GPU майже весь час простоює, а модель 3B вміщається й на картці на 24 GB. Порівнюють ціну й latency на своєму навантаженні, а не пікові характеристики.
 why.en: Cost per token is the GPU-hour price divided by the tokens actually generated. At low traffic an expensive GPU sits idle almost all the time, while a 3B model fits on a 24 GB card. Compare price and latency on your own load, not peak specs.
+
+#### 5
+
+uk: Вам пропонують новий GPU з удвічі вищими піковими TFLOPS, але з тією самою memory bandwidth. Що зміниться для LLM-сервісу?
+en: You are offered a new GPU with twice the peak TFLOPS but the same memory bandwidth. What changes for an LLM service?
+
+- [ ] uk: Усе прискориться вдвічі, бо inference LLM обмежений обчисленнями
+  en: Everything gets twice as fast, because LLM inference is compute-bound
+- [ ] uk: Нічого, бо inference LLM завжди memory-bound
+  en: Nothing, because LLM inference is always memory-bound
+- [ ] uk: Лише decode одного запиту прискориться вдвічі
+  en: Only single-request decode gets twice as fast
+- [x] uk: Prefill і великий batch прискоряться, decode одного запиту — ні
+  en: Prefill and large batches speed up; single-request decode does not
+
+why.uk: Prefill множить ваги на тисячі токенів одразу і має високу arithmetic intensity, тож він compute-bound, як і decode з дуже великим batch. Decode одного запиту читає всі ваги заради одного токена, і його стеля задана bandwidth, тому TTFT для довгих prompts покращиться, а швидкість потоку для одного користувача майже ні.
+why.en: Prefill multiplies the weights by thousands of tokens at once and has high arithmetic intensity, so it is compute-bound, as is decode with a very large batch. Single-request decode reads all weights for one token, and bandwidth sets its ceiling, so TTFT on long prompts improves while one user's streaming speed barely changes.
+
+#### 6
+
+uk: Щоб зекономити памʼять, модель на 1B запустили у vLLM з `--enforce-eager`. Decode з малим batch став помітно повільнішим. Чому?
+en: To save memory, a 1B model was started in vLLM with `--enforce-eager`. Small-batch decode became noticeably slower. Why?
+
+- [ ] uk: Eager-режим вимикає tensor cores і рахує все в fp32
+  en: Eager mode turns off the tensor cores and computes everything in fp32
+- [x] uk: Без CUDA graphs кожен крок запускає сотні дрібних kernels з CPU
+  en: Without CUDA graphs each step launches hundreds of kernels from the CPU
+- [ ] uk: Eager-режим вимикає KV cache, і кожен токен потребує нового prefill
+  en: Eager mode turns off the KV cache, so every new token needs a fresh prefill
+- [ ] uk: `--enforce-eager` обмежує batch одним запитом
+  en: `--enforce-eager` limits the batch to a single request
+
+why.uk: Для малої моделі кожен kernel кроку decode виконується мікросекунди, і час іде на запуск kernels з CPU, а GPU простоює між ними. CUDA graphs записують послідовність kernels один раз і відтворюють її одним викликом, а `--enforce-eager` їх вимикає. Економія памʼяті тут невелика, а втрата швидкості суттєва.
+why.en: For a small model each kernel of a decode step runs for microseconds, so time goes into launching kernels from the CPU while the GPU idles between them. CUDA graphs record the kernel sequence once and replay it with one call, and `--enforce-eager` turns them off. The memory saved is small, while the speed lost is large.
+
+#### 7
+
+uk: PyTorch падає з OOM: «Tried to allocate 2.00 GiB», хоча в повідомленні сказано, що 6 GiB «reserved but unallocated». Що найімовірніше і що зробити?
+en: PyTorch fails with OOM: "Tried to allocate 2.00 GiB", although the message says 6 GiB are "reserved but unallocated". What is most likely, and what do you do?
+
+- [ ] uk: Памʼять GPU пошкоджена, тож треба перевірити ECC-помилки і замінити карту
+  en: The GPU memory is faulty, so check the ECC errors and replace the card
+- [ ] uk: Перейти з fp16 на bf16, бо bf16 займає менше памʼяті
+  en: Move from fp16 to bf16, since bf16 takes less memory
+- [ ] uk: Збільшити batch, щоб allocator виділяв памʼять більшими блоками
+  en: Raise the batch so the allocator hands out larger blocks
+- [x] uk: Фрагментація allocator: `expandable_segments:True` або менший пік
+  en: Allocator fragmentation: `expandable_segments:True` or a lower peak
+
+why.uk: Вільна зарезервована памʼять розбита на шматки, жоден з яких не вміщає суцільні 2 GiB. Документація PyTorch радить для цього `PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True`, а також варто зменшити пікове використання (batch, довжину контексту). bf16 і fp16 обидва займають 2 байти.
+why.en: The free reserved memory is split into pieces, none of which holds a contiguous 2 GiB. The PyTorch docs suggest `PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True` for this, and lowering peak usage (batch, context length) helps too. bf16 and fp16 both take 2 bytes.
+
+#### 8
+
+uk: GPU на 80 GiB, `--gpu-memory-utilization 0.9`. Ваги займають 16 GiB, активації та інші накладні витрати — ще 4 GiB. KV cache — 128 KiB на токен. Скільки запитів з повним контекстом 32k токенів вміститься одночасно?
+en: An 80 GiB GPU, `--gpu-memory-utilization 0.9`. The weights take 16 GiB, activations and other overhead another 4 GiB. The KV cache is 128 KiB per token. How many requests with a full 32k-token context fit at once?
+
+- [ ] uk: Близько 15
+  en: About 15
+- [x] uk: Близько 13
+  en: About 13
+- [ ] uk: Близько 52
+  en: About 52
+- [ ] uk: Близько 6
+  en: About 6
+
+why.uk: Бюджет — 0.9 × 80 = 72 GiB, після ваг і накладних витрат на KV cache лишається 52 GiB. Один запит на 32k токенів займає 32k × 128 KiB = 4 GiB, тож вміщається близько 13. 15 виходить, якщо забути про ліміт 0.9, а з PagedAttention коротші запити дають більшу concurrency.
+why.en: The budget is 0.9 × 80 = 72 GiB, and after the weights and overhead 52 GiB remain for the KV cache. One 32k-token request takes 32k × 128 KiB = 4 GiB, so about 13 fit. Forgetting the 0.9 limit gives 15, and with PagedAttention shorter requests allow higher concurrency.
+
+#### 9
+
+uk: Ridge point GPU у bf16 — близько 300 FLOPs на байт. Приблизно з якого batch decode щільної bf16-моделі перестає бути memory-bound, якщо не враховувати читання KV cache?
+en: A GPU's bf16 ridge point is about 300 FLOPs per byte. Roughly from what batch size does decode of a dense bf16 model stop being memory-bound, ignoring KV cache reads?
+
+- [ ] uk: З batch близько 2, бо 2 FLOPs на параметр уже дають compute-bound
+  en: From a batch of about 2, since 2 FLOPs per parameter already make it compute-bound
+- [ ] uk: З batch близько 150, бо кожен параметр займає 2 байти
+  en: From a batch of about 150, since each parameter takes 2 bytes
+- [x] uk: З batch близько 300, бо intensity decode приблизно дорівнює batch
+  en: From a batch of about 300, since decode intensity roughly equals the batch size
+- [ ] uk: Ніколи, бо decode memory-bound за будь-якого batch
+  en: Never, because decode is memory-bound at any batch size
+
+why.uk: Крок decode робить близько 2 × параметри × batch FLOPs і читає 2 × параметри байтів ваг, тож intensity ≈ batch. Отже, частина з вагами стає compute-bound десь із batch ~300. Але читання KV cache росте разом із batch і контекстом, тому attention лишається memory-bound і на практиці межа зсувається.
+why.en: A decode step does about 2 × parameters × batch FLOPs and reads 2 × parameters bytes of weights, so intensity ≈ batch. The weight part therefore becomes compute-bound around a batch of ~300. But KV cache reads grow with batch and context, so attention stays memory-bound and in practice the threshold moves.
+
+#### 10
+
+uk: FP8-чекпойнт моделі запускають у vLLM на A100 (Ampere), де немає FP8 tensor cores. Чого очікувати?
+en: An FP8 checkpoint of a model runs in vLLM on an A100 (Ampere), which has no FP8 tensor cores. What should you expect?
+
+- [x] uk: Weight-only режим: ваги менші, але matmul рахується в 16 бітах
+  en: Weight-only mode: smaller weights, but matmuls run in 16 bits
+- [ ] uk: Таке саме прискорення обчислень, як на Hopper, через емуляцію FP8
+  en: The same compute speed-up as on Hopper through FP8 emulation
+- [ ] uk: Модель не завантажиться, бо FP8 вимагає апаратної підтримки
+  en: The model will not load, since FP8 always requires hardware support
+- [ ] uk: vLLM конвертує ваги у fp32, тож памʼяті знадобиться вдвічі більше
+  en: vLLM converts weights to fp32, so twice the memory is needed
+
+why.uk: На GPU без нативного FP8 vLLM запускає такі моделі як W8A16 через Marlin kernels: ваги зберігаються в 8 бітах і економлять памʼять та bandwidth, але обчислення йдуть у 16 бітах. Прискорення compute-bound частин, як на Hopper, Ada чи Blackwell, тут не буде.
+why.en: On GPUs without native FP8, vLLM runs such models as W8A16 through Marlin kernels: weights stay in 8 bits and save memory and bandwidth, but the math runs in 16 bits. There is no speed-up of compute-bound parts as on Hopper, Ada or Blackwell.
 
 ## Skill: model-serving
 
@@ -392,6 +639,159 @@ en: What does streaming a reply over SSE improve first of all?
 why.uk: Зі streaming користувач бачить перші токени через TTFT, а не після завершення всієї відповіді. Загальний час, throughput і вартість від цього майже не змінюються.
 why.en: With streaming the user sees the first tokens after TTFT instead of after the whole reply. Total time, throughput and cost barely change.
 
+#### 7
+
+uk: vLLM не стартує з помилкою, що `max_model_len` 131072 більший за кількість токенів, які вміщаються в KV cache. Що зробити насамперед?
+en: vLLM fails to start with an error that `max_model_len` 131072 is larger than the number of tokens that fit in the KV cache. What do you do first?
+
+- [ ] uk: Збільшити `--max-num-seqs`, щоб розподілити контекст між запитами
+  en: Raise `--max-num-seqs` to spread the context across requests
+- [ ] uk: Вимкнути KV cache, бо для довгого контексту він не потрібен
+  en: Turn off the KV cache, since long contexts do not really need it
+- [x] uk: Зменшити `--max-model-len` до потрібної довжини контексту
+  en: Lower `--max-model-len` to the context length you actually need
+- [ ] uk: Змінити `rope_scaling` у `config.json`, щоб скоротити контекст
+  en: Change `rope_scaling` in `config.json` to shorten the context
+
+why.uk: За замовчуванням vLLM бере максимальний контекст із конфігу моделі, і KV cache має вмістити хоча б одну таку послідовність. Якщо памʼяті не вистачає, задають меншу `--max-model-len`, вищу `--gpu-memory-utilization` або додають GPU через tensor parallelism.
+why.en: By default vLLM takes the maximum context from the model config, and the KV cache must hold at least one such sequence. If memory is short, set a smaller `--max-model-len`, a higher `--gpu-memory-utilization`, or add GPUs with tensor parallelism.
+
+#### 8
+
+uk: Що робить `vllm serve ... --tensor-parallel-size 2`?
+en: What does `vllm serve ... --tensor-parallel-size 2` do?
+
+- [x] uk: Ділить ваги кожного шару між 2 GPU з all-reduce після шару
+  en: Splits each layer's weights across 2 GPUs with an all-reduce per layer
+- [ ] uk: Запускає дві копії моделі й ділить між ними вхідні запити
+  en: Starts two copies of the model and splits incoming requests between them
+- [ ] uk: Кладе першу половину шарів на один GPU, а другу — на інший
+  en: Puts the first half of the layers on one GPU and the second half on the other
+- [ ] uk: Обробляє prefill на одному GPU, а decode — на іншому
+  en: Handles prefill on one GPU and decode on the other
+
+why.uk: Tensor parallelism ділить ваги кожного шару між GPU, тож обидва працюють над кожним токеном і обмінюються результатами через all-reduce. Дві копії — це data parallelism, поділ шарів — pipeline parallelism, а окремі prefill і decode — disaggregation.
+why.en: Tensor parallelism splits each layer's weights across GPUs, so both work on every token and exchange results through all-reduce. Two copies is data parallelism, splitting layers is pipeline parallelism, and separate prefill and decode is disaggregation.
+
+#### 9
+
+uk: Команда починає новий self-hosted LLM-сервіс і хоче взяти Text Generation Inference (TGI) від Hugging Face. Що варто знати?
+en: A team is starting a new self-hosted LLM service and wants to use Hugging Face's Text Generation Inference (TGI). What should they know?
+
+- [ ] uk: TGI — єдиний сервер з OpenAI-compatible API, тож альтернатив немає
+  en: TGI is the only server with an OpenAI-compatible API, so there is no alternative
+- [ ] uk: TGI вбудовано в vLLM, тож обидва варіанти однакові
+  en: TGI is built into vLLM, so both options are the same
+- [ ] uk: TGI підтримує лише моделі, що зберігаються в GGUF
+  en: TGI only supports models stored in GGUF
+- [x] uk: TGI у maintenance mode, а HF радить vLLM, SGLang та інші рушії
+  en: TGI is in maintenance mode, and HF points to vLLM, SGLang and others
+
+why.uk: Hugging Face перевела TGI в maintenance mode: приймаються лише дрібні виправлення, а для нових деплоїв радять vLLM, SGLang, llama.cpp та інші рушії. Брати його для нового сервісу означає відмовитися від нових моделей і оптимізацій.
+why.en: Hugging Face moved TGI to maintenance mode: only minor fixes are accepted, and new deployments are pointed to vLLM, SGLang, llama.cpp and other engines. Picking it for a new service means giving up new models and optimisations.
+
+#### 10
+
+uk: Розробник хоче запускати модель на 8B офлайн на своєму MacBook для локальних експериментів. Що підходить найкраще?
+en: A developer wants to run an 8B model offline on their MacBook for local experiments. What fits best?
+
+- [ ] uk: vLLM з tensor parallelism, бо він найшвидший у будь-якому середовищі
+  en: vLLM with tensor parallelism, since it is fastest in every setting
+- [x] uk: Ollama або llama.cpp з квантизованою GGUF-моделлю
+  en: Ollama or llama.cpp with a quantized GGUF model
+- [ ] uk: TensorRT-LLM, бо він оптимізований під Apple Silicon
+  en: TensorRT-LLM, since it is optimised for Apple Silicon
+- [ ] uk: Kubernetes-кластер із vLLM, піднятий у Docker Desktop
+  en: A Kubernetes cluster with vLLM inside Docker Desktop
+
+why.uk: llama.cpp і Ollama (зручна обгортка над ним) запускають GGUF-моделі на CPU, Apple Silicon та споживчих GPU і також мають OpenAI-compatible API. vLLM і TensorRT-LLM створені для серверних GPU і багатьох одночасних користувачів, а TensorRT-LLM працює лише на GPU NVIDIA.
+why.en: llama.cpp and Ollama (a convenient wrapper around it) run GGUF models on CPUs, Apple Silicon and consumer GPUs and also expose an OpenAI-compatible API. vLLM and TensorRT-LLM are built for server GPUs and many concurrent users, and TensorRT-LLM runs only on NVIDIA GPUs.
+
+#### 11
+
+uk: Що таке RadixAttention у SGLang?
+en: What is RadixAttention in SGLang?
+
+- [ ] uk: Новий тип attention-шару, який треба додати в модель і донавчити
+  en: A new attention layer type that has to be added to the model and trained
+- [ ] uk: Спосіб ділити attention heads між GPU для tensor parallelism
+  en: A way of splitting attention heads across GPUs for tensor parallelism
+- [ ] uk: Режим, що прибирає KV cache, щоб обслужити більше запитів
+  en: A mode that drops the KV cache to serve more requests
+- [x] uk: Radix tree з KV cache попередніх запитів для спільних префіксів
+  en: A radix tree of earlier requests' KV cache for shared prefixes
+
+why.uk: SGLang зберігає KV cache завершених запитів у radix tree і автоматично перевикористовує його для нових запитів зі спільним префіксом: system prompt, few-shot прикладів, історії чату чи гілок агента. Модель при цьому не змінюється, а рідко потрібні гілки витісняються за LRU.
+why.en: SGLang keeps the KV cache of finished requests in a radix tree and reuses it automatically for new requests that share a prefix: a system prompt, few-shot examples, chat history or agent branches. The model itself does not change, and rarely used branches are evicted by LRU.
+
+#### 12
+
+uk: Pod з vLLM у Kubernetes потрапляє в restart loop: ваги вантажаться кілька хвилин, а liveness probe на `/health` починає перевірки через 30 секунд. Що виправити?
+en: A vLLM pod in Kubernetes ends up in a restart loop: the weights take several minutes to load, while a liveness probe on `/health` starts checking after 30 seconds. What do you fix?
+
+- [ ] uk: Прибрати всі probes, щоб Kubernetes не втручався
+  en: Remove all probes so Kubernetes does not interfere
+- [ ] uk: Перевіряти `/health` частіше, щоб швидше зловити готовність
+  en: Check `/health` more often to catch readiness sooner
+- [x] uk: Додати startupProbe з часом, що покриває завантаження ваг
+  en: Add a startupProbe long enough to cover weight loading
+- [ ] uk: Замінити liveness probe на періодичну перевірку `nvidia-smi`
+  en: Replace the liveness probe with a periodic `nvidia-smi` check
+
+why.uk: Поки vLLM вантажить ваги, `/health` ще не відповідає, і liveness probe вбиває pod до завершення старту. startupProbe відкладає liveness і readiness, доки сервер не підніметься, а readiness на `/health` не пускає трафік на непрогріту репліку. Без probes зависання ніхто не помітить.
+why.en: While vLLM loads the weights `/health` does not answer yet, and the liveness probe kills the pod before startup finishes. A startupProbe holds off liveness and readiness until the server is up, and readiness on `/health` keeps traffic off a replica that is not ready. Without probes nobody notices a hang.
+
+#### 13
+
+uk: На дашборді `vllm:kv_cache_usage_perc` тримається біля 100%, а `vllm:num_requests_waiting` постійно більше нуля. Що це означає?
+en: On the dashboard `vllm:kv_cache_usage_perc` stays near 100% and `vllm:num_requests_waiting` is constantly above zero. What does it mean?
+
+- [x] uk: Памʼяті під KV cache не вистачає, і нові запити чекають у черзі
+  en: KV cache memory is short, and new requests wait in the queue
+- [ ] uk: Сервер працює ідеально, бо памʼять GPU використовується повністю
+  en: The server is running perfectly, since GPU memory is fully used
+- [ ] uk: Prefix caching зламався й треба очистити кеш
+  en: Prefix caching is broken and the cache has to be cleared
+- [ ] uk: Клієнти надсилають запити з неправильним chat template
+  en: Clients are sending requests with a wrong chat template
+
+why.uk: Запит у черзі чекає, доки звільниться місце в KV cache для нових блоків. Постійна черга при повному кеші означає брак потужності: потрібні нові репліки, більше памʼяті (quantization, FP8 KV cache, більше GPU) або коротші контексти.
+why.en: A queued request waits until there is room in the KV cache for new blocks. A constant queue with a full cache means a lack of capacity: you need more replicas, more memory (quantization, an FP8 KV cache, more GPUs) or shorter contexts.
+
+#### 14
+
+uk: Яке твердження про NVIDIA TensorRT-LLM і Triton Inference Server правильне?
+en: Which statement about NVIDIA TensorRT-LLM and Triton Inference Server is correct?
+
+- [ ] uk: Triton — мова для написання GPU kernels, а TensorRT-LLM — формат файлів
+  en: Triton is a language for writing GPU kernels; TensorRT-LLM is a file format
+- [ ] uk: Обидва однаково добре працюють на GPU NVIDIA, AMD та Apple
+  en: Both run equally well on NVIDIA, AMD and Apple GPUs
+- [x] uk: TensorRT-LLM прискорює LLM на GPU NVIDIA, Triton може його хостити
+  en: TensorRT-LLM optimises LLMs for NVIDIA GPUs; Triton can serve it
+- [ ] uk: Обидва — внутрішні модулі vLLM, що вмикаються прапорцем
+  en: Both are internal vLLM modules turned on by a flag
+
+why.uk: TensorRT-LLM — бібліотека NVIDIA з оптимізованими kernels і runtime для LLM на її GPU. Triton Inference Server — універсальний сервер для моделей різних фреймворків, і TensorRT-LLM — один із його backends. Мову kernels Triton від OpenAI легко сплутати з ним, але це окремий проєкт.
+why.en: TensorRT-LLM is NVIDIA's library of optimised kernels and runtime for LLMs on its GPUs. Triton Inference Server is a general server for models from many frameworks, and TensorRT-LLM is one of its backends. OpenAI's Triton kernel language is easy to confuse with it, but it is a separate project.
+
+#### 15
+
+uk: Що таке expert parallelism під час serving MoE-моделі?
+en: What is expert parallelism when serving an MoE model?
+
+- [ ] uk: Кожен GPU тримає повну копію моделі й обробляє лише свої запити
+  en: Every GPU holds a full copy of the model and handles only its own requests
+- [ ] uk: Router запускає всіх експертів для кожного токена паралельно
+  en: The router runs every expert for every token in parallel
+- [x] uk: Експерти розкладені між GPU, токени йдуть до GPU свого експерта
+  en: Experts are spread across GPUs, and tokens go to their expert's GPU
+- [ ] uk: Кожен експерт є окремою моделлю у своєму vLLM-деплої
+  en: Each expert is a separate model in its own vLLM deployment
+
+why.uk: В expert parallelism цілі експерти MoE-шарів розкладено по різних GPU, а токени після router пересилаються до GPU з потрібним експертом і назад через all-to-all. Повна копія на кожному GPU — це data parallelism, а router активує лише кілька експертів на токен.
+why.en: In expert parallelism whole experts of the MoE layers are placed on different GPUs, and after the router tokens are sent to the GPU holding their expert and back through all-to-all. A full copy on every GPU is data parallelism, and the router activates only a few experts per token.
+
 ### Quiz: advanced
 
 #### 1
@@ -461,6 +861,108 @@ en: You have 10 fine-tuned variants of one base model (LoRA), each with low traf
 
 why.uk: vLLM з `--enable-lora` тримає одну копію базових ваг і застосовує різні адаптери до запитів в одному batch. Адаптер обирають полем `model` у запиті. Десять повних деплоїв займуть десять GPU, які переважно простоюють, а злиття адаптерів змішує їхню поведінку.
 why.en: vLLM with `--enable-lora` keeps one copy of the base weights and applies different adapters to requests in the same batch. The adapter is picked by the request's `model` field. Ten full deployments would take ten mostly idle GPUs, and merging the adapters blends their behaviour.
+
+#### 5
+
+uk: Модель має 64 attention heads і 8 KV heads. У вас 3 вільні GPU, і `vllm serve` з `--tensor-parallel-size 3` падає на старті. Чому і що робити?
+en: A model has 64 attention heads and 8 KV heads. You have 3 free GPUs, and `vllm serve` with `--tensor-parallel-size 3` fails at startup. Why, and what do you do?
+
+- [ ] uk: Tensor parallelism працює лише на одному GPU, тож треба TP=1
+  en: Tensor parallelism works on one GPU only, so use TP=1
+- [x] uk: Heads не діляться на 3 порівну, тож брати TP=2 або PP=3
+  en: Heads do not split evenly by 3, so use TP=2 or PP=3
+- [ ] uk: Для TP потрібен NVLink, тож на PCIe він завжди падає
+  en: TP requires NVLink, so it always fails on PCIe
+- [ ] uk: vLLM підтримує лише TP=8, тож треба ще 5 GPU
+  en: vLLM only supports TP=8, so 5 more GPUs are needed
+
+why.uk: Tensor parallelism ділить attention heads між GPU, тож кількість heads має ділитися на TP. 64 на 3 не ділиться, тому беруть TP=2 (або TP=4, якщо додати GPU) чи pipeline parallelism, який ділить шари, а не heads. Через PCIe TP працює, хоч і повільніше.
+why.en: Tensor parallelism splits the attention heads across GPUs, so the head count must be divisible by TP. 64 is not divisible by 3, so use TP=2 (or TP=4 with one more GPU) or pipeline parallelism, which splits layers rather than heads. TP does work over PCIe, only slower.
+
+#### 6
+
+uk: Модель потребує 16 GPU: два вузли по 8 GPU з NVLink усередині та значно повільнішою мережею між вузлами. Яку конфігурацію parallelism обрати?
+en: A model needs 16 GPUs: two nodes of 8 GPUs with NVLink inside and a much slower network between the nodes. Which parallelism setup do you pick?
+
+- [ ] uk: TP=16, щоб усі GPU рахували кожен шар разом
+  en: TP=16 so all GPUs compute every layer together
+- [ ] uk: Data parallelism на 16 GPU, кожен з повною копією моделі
+  en: Data parallelism over 16 GPUs, each with a full model copy
+- [ ] uk: PP=16, щоб кожен GPU мав одну шістнадцяту шарів
+  en: PP=16 so each GPU holds one sixteenth of the layers
+- [x] uk: TP=8 усередині вузла і PP=2 між вузлами
+  en: TP=8 within a node and PP=2 across nodes
+
+why.uk: Tensor parallelism робить all-reduce на кожному шарі, тож його тримають у межах швидкого NVLink. Pipeline parallelism передає між етапами лише активації на межі шарів, тому він терпиміший до повільної мережі. Data parallelism неможливий, бо модель не вміщається на один GPU, а PP=16 дає довгий конвеєр із простоями.
+why.en: Tensor parallelism runs an all-reduce in every layer, so it is kept within fast NVLink. Pipeline parallelism only passes activations at layer boundaries between stages, so it tolerates a slow network better. Data parallelism is impossible since the model does not fit on one GPU, and PP=16 makes a long pipeline full of bubbles.
+
+#### 7
+
+uk: Велику MoE-модель із сотнями експертів запускають на 8 GPU з `--enable-expert-parallel` замість чистого tensor parallelism. Який головний ризик цього вибору?
+en: A large MoE model with hundreds of experts runs on 8 GPUs with `--enable-expert-parallel` instead of pure tensor parallelism. What is the main risk of this choice?
+
+- [x] uk: Перекіс навантаження: GPU з популярними експертами гальмують крок
+  en: Uneven load: GPUs holding popular experts become bottlenecks
+- [ ] uk: Кожен GPU мусить тримати копії всіх експертів, і памʼяті не вистачить
+  en: Every GPU must hold copies of all experts, so memory runs out
+- [ ] uk: Router перестає працювати, і токени йдуть до випадкових експертів
+  en: The router stops working, and tokens go to random experts
+- [ ] uk: Expert parallelism вимикає KV cache для attention-шарів
+  en: Expert parallelism turns off the KV cache for attention layers
+
+why.uk: З expert parallelism кожен GPU тримає свою частину експертів цілими, а токени розсилаються через all-to-all, що уникає дрібного поділу матриць експертів. Але router розподіляє токени нерівномірно, і GPU з популярними експертами гальмує весь крок, тому потрібен балансувальник (наприклад, EPLB) і моніторинг.
+why.en: With expert parallelism each GPU holds its share of experts whole, and tokens are dispatched through all-to-all, avoiding fine-grained splits of expert matrices. But the router spreads tokens unevenly, and a GPU with popular experts slows the whole step, so you need load balancing (for example, EPLB) and monitoring.
+
+#### 8
+
+uk: Під піковим навантаженням у логах vLLM зʼявляються попередження про preemption, а p99 latency окремих запитів різко зростає. Що відбувається?
+en: Under peak load the vLLM logs show preemption warnings, and the p99 latency of some requests jumps sharply. What is happening?
+
+- [ ] uk: Kubernetes витісняє pods через брак CPU на вузлі
+  en: Kubernetes is evicting pods because the node is short of CPU
+- [ ] uk: Клієнти скасовують запити, і сервер їх перезапускає
+  en: Clients cancel requests and the server restarts them
+- [x] uk: KV cache заповнився: vLLM витісняє запити, а потім перераховує їх
+  en: The KV cache is full: vLLM evicts requests and recomputes them later
+- [ ] uk: Scheduler переключився на статичний batching через перевантаження
+  en: The scheduler switched back to static batching because of the overload
+
+why.uk: Коли запитам, що вже виконуються, потрібні нові блоки KV cache, а вільних немає, vLLM витісняє частину запитів і пізніше перераховує їхній prefill. Це рятує від OOM, але дорого коштує в latency. Допомагають нижчий `--max-num-seqs`, більше памʼяті під KV cache або більше реплік, а лічильник preemptions варто моніторити.
+why.en: When running requests need new KV cache blocks and none are free, vLLM preempts some requests and later recomputes their prefill. This prevents OOM but costs a lot of latency. A lower `--max-num-seqs`, more memory for the KV cache or more replicas help, and the preemption counter is worth monitoring.
+
+#### 9
+
+uk: Чотири репліки vLLM з prefix caching стоять за round-robin load balancer. Запити мають довгі спільні system prompts і багатокрокові чати, але hit rate prefix cache низький. Що змінити?
+en: Four vLLM replicas with prefix caching sit behind a round-robin load balancer. Requests share long system prompts and multi-turn chats, yet the prefix cache hit rate is low. What do you change?
+
+- [ ] uk: Вимкнути prefix caching, бо з кількома репліками він не працює
+  en: Turn off prefix caching, since it does not work with several replicas
+- [ ] uk: Обʼєднати всі репліки в одну з tensor parallelism на 4 GPU
+  en: Merge all replicas into one with tensor parallelism over 4 GPUs
+- [ ] uk: Збільшити `--gpu-memory-utilization`, щоб кеш тримав більше префіксів
+  en: Raise `--gpu-memory-utilization` so the cache keeps more prefixes
+- [x] uk: Маршрутизувати з урахуванням префікса або сесії, а не round-robin
+  en: Route by prefix or session affinity instead of round-robin
+
+why.uk: Кожна репліка має свій KV cache, і round-robin розкидає продовження однієї розмови по різних репліках, тож кожна заново рахує prefill. Prefix-aware або cache-aware routing (наприклад, у SGLang router чи llm-d) надсилає схожі запити туди, де префікс уже в кеші, але треба стежити, щоб навантаження лишалося рівномірним.
+why.en: Each replica has its own KV cache, and round-robin scatters the turns of one conversation across replicas, so each recomputes the prefill. Prefix-aware or cache-aware routing (for example, in the SGLang router or llm-d) sends similar requests where the prefix is already cached, while keeping the load balanced.
+
+#### 10
+
+uk: vLLM-деплой перевели на модель іншого сімейства, залишивши прапорці `--enable-auto-tool-choice --tool-call-parser hermes`. Агент перестав викликати tools: `tool_calls` порожні, а JSON виклику приходить текстом у `content`. Що найімовірніше?
+en: A vLLM deployment was moved to a model from another family, keeping the flags `--enable-auto-tool-choice --tool-call-parser hermes`. The agent stopped calling tools: `tool_calls` is empty and the call JSON arrives as text in `content`. What is most likely?
+
+- [ ] uk: OpenAI SDK не розбирає `tool_calls` у відповідях сторонніх серверів
+  en: The OpenAI SDK does not parse `tool_calls` in replies from third-party servers
+- [ ] uk: Tool calling у vLLM працює лише в streaming, тож потрібен `stream=True`
+  en: vLLM tool calling only works when streaming, so `stream=True` is required
+- [x] uk: Parser не відповідає формату нової моделі: взяти її parser і template
+  en: The parser does not match the new model's format: use its parser and template
+- [ ] uk: Нова модель надто креативна, і `temperature` 0 поверне `tool_calls`
+  en: The new model is too creative, and `temperature` 0 will restore `tool_calls`
+
+why.uk: Модель генерує виклик tool у власному форматі спецтокенів чи JSON, а `--tool-call-parser` витягує його з тексту в поле `tool_calls`. Parser і chat template мають відповідати сімейству моделі (наприклад, `hermes`, `llama3_json`, `mistral`), тому зміну моделі перевіряють контрактними тестами на tool calling.
+why.en: The model emits a tool call in its own special-token or JSON format, and `--tool-call-parser` extracts it from the text into the `tool_calls` field. The parser and chat template must match the model family (for example, `hermes`, `llama3_json`, `mistral`), so a model change is checked with tool-calling contract tests.
 
 ## Skill: quantization
 
@@ -600,6 +1102,155 @@ en: After int4 quantization perplexity rose by only 2%. Can you consider quality
 why.uk: Perplexity усереднює якість передбачення по всьому тексту й може приховати сильну деградацію в математиці, коді, довгому контексті чи неанглійських мовах. Рішення приймають за eval на своїх задачах.
 why.en: Perplexity averages prediction quality over all text and can hide strong degradation in maths, code, long context or non-English languages. Decide using evals on your own tasks.
 
+#### 7
+
+uk: У конфігу GPTQ стоїть `group_size=128`. Що це означає?
+en: A GPTQ config has `group_size=128`. What does it mean?
+
+- [ ] uk: Квантизуються лише 128 найважливіших шарів моделі
+  en: Only the 128 most important layers of the model are quantized
+- [x] uk: Кожна група зі 128 сусідніх ваг отримує власний scale
+  en: Each group of 128 adjacent weights gets its own scale
+- [ ] uk: Calibration виконується батчами по 128 прикладів
+  en: Calibration runs in batches of 128 samples each
+- [ ] uk: Ваги округлюються до 128 можливих значень, тобто до 7 біт
+  en: Weights are rounded to 128 possible values, that is, 7 bits
+
+why.uk: Замість одного scale на весь канал кожна група зі 128 сусідніх ваг має свій scale (і zero-point), тож outlier псує точність лише своєї групи. Менші групи точніші, але додають більше памʼяті на scales.
+why.en: Instead of one scale per channel, each group of 128 adjacent weights has its own scale (and zero-point), so an outlier only hurts the precision of its own group. Smaller groups are more accurate but add more memory for scales.
+
+#### 8
+
+uk: Чим у llama.cpp відрізняються Q4_K_M і Q4_K_S?
+en: How do Q4_K_M and Q4_K_S differ in llama.cpp?
+
+- [ ] uk: Q4_K_M призначений для Mac (Metal), а Q4_K_S — для серверів
+  en: Q4_K_M is meant for Macs (Metal), and Q4_K_S is meant for servers
+- [ ] uk: Q4_K_S зберігає всі тензори в 4 бітах, а Q4_K_M — у 8 бітах
+  en: Q4_K_S stores all its tensors in 4 bits, and Q4_K_M in 8 bits
+- [x] uk: M лишає частину тензорів у вищих типах, тож він трохи більший
+  en: M keeps some tensors in higher-bit types, so it is a bit larger
+- [ ] uk: Q4_K_M розрахований на середній контекст, а Q4_K_S — на короткий
+  en: Q4_K_M targets medium-length contexts and Q4_K_S short ones
+
+why.uk: Обидва — 4-бітні k-quants з блоками і scales. Суфікси S/M/L показують, скільки чутливих тензорів (частину attention і FFN) збережено у вищих типах на кшталт Q6_K: M — частий компроміс між розміром і якістю.
+why.en: Both are 4-bit k-quants with blocks and scales. The S/M/L suffixes show how many sensitive tensors (part of attention and FFN) are kept in higher types such as Q6_K: M is a common balance between size and quality.
+
+#### 9
+
+uk: Чим NF4 з bitsandbytes відрізняється від звичайного int4?
+en: How does NF4 from bitsandbytes differ from plain int4?
+
+- [x] uk: Рівні NF4 стоять у квантилях нормального розподілу
+  en: NF4 levels sit at normal-distribution quantiles
+- [ ] uk: NF4 — це 4-бітний float з нативною апаратною підтримкою на всіх GPU
+  en: NF4 is a 4-bit float with native hardware support on every GPU
+- [ ] uk: NF4 пакує по 4 ваги в один байт замість двох
+  en: NF4 packs four weights into each byte instead of two
+- [ ] uk: NF4 квантизує і ваги, і активації, на відміну від int4
+  en: NF4 quantizes both weights and activations, unlike int4
+
+why.uk: Ваги нейромереж розподілені приблизно нормально, тому NF4 ставить 16 рівнів щільніше біля нуля, а не рівномірно, як int4. Це формат зберігання з QLoRA: перед множенням ваги деквантизуються в bf16.
+why.en: Neural network weights are roughly normally distributed, so NF4 places its 16 levels more densely near zero instead of evenly like int4. It is a storage format from QLoRA: weights are dequantized to bf16 before the multiplication.
+
+#### 10
+
+uk: Чим post-training quantization (GPTQ, AWQ) відрізняється від quantization-aware training (QAT)?
+en: How does post-training quantization (GPTQ, AWQ) differ from quantization-aware training (QAT)?
+
+- [ ] uk: PTQ дає вищу якість за QAT за будь-якої розрядності й розміру моделі
+  en: PTQ gives better quality than QAT at any bit width and model size
+- [ ] uk: QAT працює без GPU, а PTQ потребує кластера для навчання
+  en: QAT works without GPUs, while PTQ needs a training cluster
+- [ ] uk: PTQ квантизує лише активації, а QAT — лише ваги моделі
+  en: PTQ quantizes only activations, and QAT only the weights
+- [x] uk: PTQ не потребує навчання, а QAT імітує quantization під час навчання
+  en: PTQ needs no training; QAT simulates quantization while training
+
+why.uk: PTQ бере вже навчену модель і на невеликій calibration-вибірці підбирає квантизовані ваги. QAT додає імітацію округлення у forward під час навчання чи донавчання, тож модель адаптується й на низьких бітах зазвичай втрачає менше, але це коштує ресурсів на навчання.
+why.en: PTQ takes an already trained model and picks quantized weights using a small calibration sample. QAT adds simulated rounding to the forward pass during training or fine-tuning, so the model adapts and usually loses less at low bit widths, but it costs training compute.
+
+#### 11
+
+uk: Чому для ваг і активацій в inference зазвичай обирають FP8 E4M3, а не E5M2?
+en: Why is FP8 E4M3 usually chosen over E5M2 for weights and activations in inference?
+
+- [ ] uk: E4M3 займає менше памʼяті, ніж E5M2, для того самого тензора
+  en: E4M3 takes less memory than E5M2 for the same tensor
+- [x] uk: E4M3 має більше біт мантиси, тож він точніший
+  en: E4M3 has more mantissa bits, so it is more precise
+- [ ] uk: E5M2 не підтримують tensor cores жодного GPU
+  en: E5M2 is not supported by the tensor cores of any GPU
+- [ ] uk: E4M3 зберігає цілі числа, а E5M2 — дробові значення
+  en: E4M3 stores integers, while E5M2 stores fractional values
+
+why.uk: Обидва формати займають 8 біт. E4M3 віддає більше біт мантисі й точніше передає значення, а ширший діапазон E5M2 корисніший для градієнтів у навчанні. Вужчий діапазон E4M3 компенсують scales.
+why.en: Both formats take 8 bits. E4M3 gives more bits to the mantissa and represents values more precisely, while the wider range of E5M2 suits gradients in training better. Scales make up for the narrower range of E4M3.
+
+#### 12
+
+uk: Що зберігає microscaling-формат на кшталт MXFP4?
+en: What does a microscaling format such as MXFP4 store?
+
+- [ ] uk: Один scale на весь тензор і 4-бітні значення
+  en: One scale for the whole tensor plus 4-bit values
+- [ ] uk: 4-бітні індекси в один codebook, спільний для всієї моделі
+  en: 4-bit indices into one codebook shared by the whole model
+- [x] uk: Невеликі блоки 4-бітних значень, у кожного блоку свій scale
+  en: Small blocks of 4-bit values, each block with its own scale
+- [ ] uk: Лише знак і порядок кожної ваги, зовсім без мантиси
+  en: Only the sign and exponent of each weight, with no mantissa
+
+why.uk: MX-формати ділять тензор на маленькі блоки (у MXFP4 — по 32 значення) зі спільним scale, тож діапазон підлаштовується під кожен блок. NVFP4 бере ще менші блоки (по 16) з FP8-scale.
+why.en: MX formats split a tensor into small blocks (32 values in MXFP4) with a shared scale, so the range adapts to each block. NVFP4 uses even smaller blocks (16 values) with an FP8 scale.
+
+#### 13
+
+uk: Симетрична int8 quantization: максимальне за модулем значення в тензорі 2.54, а scale = absmax / 127. У яке ціле число перейде вага 0.5?
+en: Symmetric int8 quantization: the largest absolute value in the tensor is 2.54, and scale = absmax / 127. Which integer does the weight 0.5 become?
+
+- [ ] 50
+- [ ] 64
+- [ ] 127
+- [x] 25
+
+why.uk: scale = 2.54 / 127 = 0.02, тож q = round(0.5 / 0.02) = 25. Значення 127 отримає лише сама вага 2.54, а 50 відповідало б вазі 1.0.
+why.en: scale = 2.54 / 127 = 0.02, so q = round(0.5 / 0.02) = 25. Only the weight 2.54 itself maps to 127, and 50 would correspond to a weight of 1.0.
+
+#### 14
+
+uk: Модель на 8B завантажили в 4-bit NF4, і ваги зменшилися приблизно вчетверо. Але з контекстом 32k все одно виникає OOM. Чому?
+en: An 8B model was loaded in 4-bit NF4, and the weights shrank about fourfold. But with a 32k context it still runs out of memory. Why?
+
+- [x] uk: KV cache лишається в bf16 і росте з довжиною контексту
+  en: The KV cache stays in bf16 and grows with context length
+- [ ] uk: NF4 деквантизує всю модель у bf16 перед кожним запитом
+  en: NF4 dequantizes the whole model to bf16 before each request
+- [ ] uk: 4-бітні ваги займають більше памʼяті на довгому контексті
+  en: 4-bit weights take more memory on a long context
+- [ ] uk: bitsandbytes вимикає KV cache, тож усе рахується наново
+  en: bitsandbytes turns off the KV cache, so all is recomputed
+
+why.uk: Weight quantization зменшує лише ваги. KV cache має свій dtype (зазвичай bf16) і росте лінійно з кількістю токенів, тож на довгому контексті може перевищити розмір ваг. Його зменшують окремо: FP8 KV cache, коротший контекст, менший batch.
+why.en: Weight quantization shrinks only the weights. The KV cache has its own dtype (usually bf16) and grows linearly with the number of tokens, so on a long context it can exceed the weights. It is reduced separately: an FP8 KV cache, a shorter context, a smaller batch.
+
+#### 15
+
+uk: Що робить `bnb_4bit_use_double_quant=True` у `BitsAndBytesConfig`?
+en: What does `bnb_4bit_use_double_quant=True` do in `BitsAndBytesConfig`?
+
+- [ ] uk: Квантизує модель двічі, щоб зменшити похибку округлення
+  en: Quantizes the model twice to reduce rounding error
+- [x] uk: Квантизує самі scales, щоб заощадити ще трохи памʼяті
+  en: Quantizes the scales themselves to save more memory
+- [ ] uk: Зберігає дві копії ваг: у 4 і в 16 бітах
+  en: Keeps two copies of the weights: in 4 and 16 bits
+- [ ] uk: Вмикає одночасно 4-бітні ваги та 4-бітні активації
+  en: Enables both 4-bit weights and 4-bit activations
+
+why.uk: У 4-бітному bitsandbytes кожен блок ваг має свій scale, і ці scales теж займають памʼять. Double quantization (з QLoRA) квантизує їх ще раз і заощаджує частку біта на параметр майже без втрати якості.
+why.en: In 4-bit bitsandbytes every block of weights has its own scale, and these scales take memory too. Double quantization (from QLoRA) quantizes them again and saves a fraction of a bit per parameter with almost no quality loss.
+
 ### Quiz: advanced
 
 #### 1
@@ -686,6 +1337,91 @@ en: A team wants to run an NVFP4 checkpoint on a fleet of A100s for the speed of
 
 why.uk: MXFP4 і NVFP4 зберігають 4-бітні значення з блоковим scale, але апаратне прискорення FP4 є на новіших GPU (Blackwell). На A100 у кращому разі лишається економія памʼяті з dequantization, а часто формат взагалі не підтримується, тож швидкість треба міряти, а для такого парку обирати int4 AWQ або GPTQ чи FP8-аналог залежно від підтримки.
 why.en: MXFP4 and NVFP4 store 4-bit values with a block scale, but hardware acceleration of FP4 exists on newer GPUs (Blackwell). On an A100 at best you keep the memory savings with dequantization, and often the format is not supported at all, so speed has to be measured, and for such a fleet you pick int4 AWQ or GPTQ or an FP8 option depending on support.
+
+#### 6
+
+uk: W8A8 int8-модель зі статичними per-tensor scales активацій калібрували на коротких чат-репліках. На довгих запитах з кодом якість різко впала. Що найімовірніше?
+en: A W8A8 int8 model with static per-tensor activation scales was calibrated on short chat turns. On long code requests quality dropped sharply. What is most likely?
+
+- [ ] uk: Int8-кернели не підтримують prompts, довші за calibration-приклади
+  en: Int8 kernels do not support prompts longer than the calibration samples
+- [ ] uk: PTQ ніколи не працює для коду, тож потрібен повний QAT
+  en: PTQ never works for code, so the model needs full QAT instead
+- [x] uk: Активації виходять за відкалібрований діапазон і обрізаються
+  en: Activations exceed the calibrated range and get clipped
+- [ ] uk: KV cache переповнився, бо int8-активації займають більше памʼяті
+  en: The KV cache overflowed because int8 activations take more memory
+
+why.uk: Static scale фіксується за статистикою calibration, і якщо реальні активації ширші, значення обрізаються. Dynamic per-token scales рахуються під час inference для кожного токена: трохи дорожче, але стійкіше до зсуву розподілу. Інша опція — calibration на даних, схожих на трафік.
+why.en: A static scale is fixed from calibration statistics, and if real activations are wider, values get clipped. Dynamic per-token scales are computed at inference time for each token: slightly more expensive but robust to distribution shift. Another option is calibration on data that resembles traffic.
+
+#### 7
+
+uk: Для compute-bound сервісу хочуть W8A8 int8, але наївна quantization активацій ламає якість через outliers. Що робить SmoothQuant?
+en: For a compute-bound service the team wants W8A8 int8, but naive activation quantization breaks quality because of outliers. What does SmoothQuant do?
+
+- [ ] uk: Рахує outlier-канали окремим fp16-матмулом, а решту — в int8
+  en: Runs outlier channels in a separate fp16 matmul, the rest in int8
+- [x] uk: Масштабує канали так, що outliers активацій переходять у ваги
+  en: Rescales channels so activation outliers move into the weights
+- [ ] uk: Обнуляє outlier-канали, бо вони несуть мало корисного сигналу
+  en: Zeroes out outlier channels, since they carry little useful signal
+- [ ] uk: Донавчає модель так, щоб в активаціях більше не було outliers
+  en: Fine-tunes the model so that activations stop having outliers
+
+why.uk: SmoothQuant ділить кожен канал активацій на коефіцієнт і множить на нього відповідні ваги, тож добуток не змінюється, а діапазони вирівнюються й обидва тензори добре квантизуються в int8. Ділення можна вбудувати в попередній LayerNorm. Окремий fp16-матмул для outliers — це підхід LLM.int8(), він повільніший.
+why.en: SmoothQuant divides each activation channel by a factor and multiplies the matching weights by it, so the product is unchanged while the ranges even out and both tensors quantize well to int8. The division can be folded into the preceding LayerNorm. A separate fp16 matmul for outliers is the LLM.int8() approach, which is slower.
+
+#### 8
+
+uk: Ви квантизуєте велику MoE-модель у W4A16. Які шари зазвичай лишають у вищій точності і чому?
+en: You are quantizing a large MoE model to W4A16. Which layers are usually kept at higher precision, and why?
+
+- [ ] uk: Експертні FFN, бо саме в них зосереджені знання моделі
+  en: The expert FFNs, because the model's knowledge lives there
+- [ ] uk: Усі attention-шари, бо MoE-експерти не терплять змішаної точності
+  en: All attention layers, because MoE experts cannot handle mixed precision
+- [ ] uk: Embeddings і LayerNorm, а все інше квантизують до 2 біт
+  en: Embeddings and LayerNorm, while everything else goes to 2 bits
+- [x] uk: Router і `lm_head`: вони малі, а похибка змінює вибір експертів
+  en: The router and `lm_head`: small, yet errors change expert choice
+
+why.uk: Більшість памʼяті MoE-моделі — у вагах експертів, тож їх quantization дає основний виграш. Router важить мало, але похибка в ньому перекидає токени на інших експертів, а `lm_head` прямо визначає logits, тому обидва зазвичай додають в `ignore`.
+why.en: Most of an MoE model's memory sits in the expert weights, so quantizing them gives the main gain. The router is tiny, but an error in it sends tokens to other experts, and `lm_head` directly sets the logits, so both are usually added to `ignore`.
+
+#### 9
+
+uk: Сервіс на моделі 1.5B у bf16 працює на GPU 24 GB, і команда хоче перейти на int4 GPTQ «заради економії памʼяті». Що тут найважливіше врахувати?
+en: A service runs a 1.5B model in bf16 on a 24 GB GPU, and the team wants to move to int4 GPTQ "to save memory". What matters most here?
+
+- [ ] uk: Малі моделі мають менше outliers, тож int4 для них майже без втрат
+  en: Small models have fewer outliers, so int4 is nearly lossless for them
+- [x] uk: Виграш у памʼяті малий, а малі моделі в int4 зазвичай втрачають більше
+  en: The memory gain is small, and small models usually lose more in int4
+- [ ] uk: Int4 звільнить місце під KV cache і вчетверо прискорить prefill
+  en: Int4 frees room for the KV cache and makes prefill four times faster
+- [ ] uk: GPTQ працює лише для моделей від 7B, тож треба брати AWQ
+  en: GPTQ only works for models from 7B up, so AWQ is needed instead
+
+why.uk: Ваги 1.5B у bf16 займають близько 3 GB, тож int4 звільнить лише ~2 GB із 24, а KV cache і так має багато місця. Водночас у малої моделі менше надлишковості, і похибка округлення сильніше бʼє по якості, тому для неї частіше лишають bf16 або FP8 і перевіряють eval.
+why.en: A 1.5B model takes about 3 GB in bf16, so int4 frees only ~2 GB of 24, and the KV cache already has plenty of room. Meanwhile a small model has less redundancy, so rounding error hurts quality more, which is why it usually stays in bf16 or FP8, checked with evals.
+
+#### 10
+
+uk: На 100 прикладах з `temperature` 0.7 int4-версія набрала 78%, а bf16 — 76%. Команда пише: «quantization покращила якість». Що не так?
+en: On 100 examples at `temperature` 0.7 the int4 version scored 78% and bf16 scored 76%. The team writes: "quantization improved quality". What is wrong?
+
+- [ ] uk: Нічого: int4 часто працює як регуляризація й покращує модель
+  en: Nothing: int4 often acts as regularisation and improves the model
+- [ ] uk: Треба порівнювати лише perplexity, бо eval-задачі нестабільні
+  en: Only perplexity should be compared, as eval tasks are unstable
+- [ ] uk: Треба підняти `temperature` до 1.0, щоб побачити справжню різницю між ними
+  en: Raise `temperature` to 1.0 to see the real difference between them
+- [x] uk: Це шум: порівнювати попарно, з фіксованим decoding і на більшій вибірці
+  en: It is noise: compare per example, fix decoding, use more data
+
+why.uk: На 100 прикладах стандартна похибка точності близько 4 п.п., тож 2 п.п. — це шум, а sampling додає ще варіації. Порівнюють на тих самих прикладах (попарно, з розбором розбіжностей), з greedy decoding або кількома seeds і на більшій доменній вибірці.
+why.en: On 100 examples the standard error of accuracy is about 4 points, so 2 points is noise, and sampling adds more variance. Compare on the same examples (paired, reviewing the disagreements), with greedy decoding or several seeds, and on a larger domain sample.
 
 ## Skill: inference-optimization
 
@@ -831,6 +1567,155 @@ en: When does prefix caching give the biggest effect?
 why.uk: Prefix caching перевикористовує KV-блоки вже обробленого спільного префікса (system prompt, few-shot приклади, історія чату), тож prefill рахується лише для нової частини. На унікальних запитах і на decode він майже нічого не дає.
 why.en: Prefix caching reuses the KV blocks of an already processed shared prefix (system prompt, few-shot examples, chat history), so prefill runs only for the new part. On unique requests and on decode it gives almost nothing.
 
+#### 7
+
+uk: Що з цього правда про FlashAttention?
+en: Which of these is true about FlashAttention?
+
+- [ ] uk: Це наближена attention, яка жертвує точністю заради швидкості
+  en: An approximate attention that trades some accuracy for higher speed
+- [ ] uk: Вона кешує результати attention між запитами зі спільним prompt
+  en: It caches attention outputs between requests that share a prompt
+- [x] uk: Точна attention, яку рахують блоками в on-chip памʼяті без матриці n×n у HBM
+  en: Exact attention computed in on-chip tiles, without an n×n matrix in HBM
+- [ ] uk: Вона дає моделі змогу працювати з контекстом, довшим за той, на якому її навчали
+  en: It lets models run at context lengths beyond what they were trained on
+
+why.uk: FlashAttention ділить Q, K, V на блоки, рахує softmax онлайн у швидкій on-chip памʼяті й не записує повну матрицю scores у HBM. Результат математично той самий, а виграш — у меншому трафіку й лінійній памʼяті, тоді як кількість операцій лишається квадратичною.
+why.en: FlashAttention splits Q, K and V into tiles, computes softmax online in fast on-chip memory and never writes the full score matrix to HBM. The result is mathematically the same; the gain is less memory traffic and linear memory, while the operation count stays quadratic.
+
+#### 8
+
+uk: Чим EAGLE відрізняється від класичного speculative decoding з окремою draft-моделлю?
+en: How does EAGLE differ from classic speculative decoding with a separate draft model?
+
+- [ ] uk: EAGLE пропускає перевірку чернетки цільовою моделлю, тому він швидший
+  en: EAGLE skips the target model's check of the draft, which makes it faster
+- [ ] uk: EAGLE бере чернетку з повторів у prompt, тож навчання йому не потрібне
+  en: EAGLE takes drafts from repeats in the prompt, so it needs no training
+- [ ] uk: EAGLE — це будь-яка менша модель того ж сімейства зі спільним tokenizer
+  en: EAGLE is any smaller model of the same family with a shared tokenizer
+- [x] uk: Draft — легка голова на прихованих станах цільової моделі, навчена під неї
+  en: The draft is a light head on the target's hidden states, trained for it
+
+why.uk: EAGLE-голова (зазвичай один шар transformer) передбачає наступні токени за прихованими станами самої цільової моделі, тому вона дешева й має високий acceptance rate. Але її навчають під конкретну цільову модель, а остаточне рішення, як і в інших методах, ухвалює перевірка цільовою моделлю.
+why.en: An EAGLE head (usually one transformer layer) predicts upcoming tokens from the target model's own hidden states, so it is cheap and has a high acceptance rate. But it is trained for a specific target model, and as in the other methods the target model's verification has the final say.
+
+#### 9
+
+uk: SLO для запиту: TTFT < 1 с і TPOT < 50 мс. Конфіг A дає 1200 токенів/с, але 30% запитів порушують SLO. Конфіг B дає 900 токенів/с, і всі запити вкладаються в SLO. Що покаже goodput?
+en: The per-request SLO is TTFT < 1 s and TPOT < 50 ms. Config A gives 1200 tokens/s, but 30% of requests break the SLO. Config B gives 900 tokens/s, and every request meets the SLO. What will goodput show?
+
+- [ ] uk: A кращий, бо goodput — це пікові tokens/s сервера
+  en: A is better, because goodput is the server's peak tokens/s
+- [x] uk: Goodput рахує лише запити в межах SLO, тож тут B попереду
+  en: Goodput counts only requests within SLO, so B is ahead here
+- [ ] uk: Goodput — це частка запитів без HTTP-помилок, тож вони рівні
+  en: Goodput is the share of requests without HTTP errors, so they tie
+- [ ] uk: Goodput — це throughput, поділений на кількість GPU
+  en: Goodput is throughput divided by the number of GPUs used
+
+why.uk: Goodput — це throughput лише тих запитів, що вклалися в SLO. У A корисними лишаються приблизно 70% від 1200, тобто близько 840 токенів/с, що менше за 900 у B. Тому конфіги порівнюють за goodput, а не за піковими tokens/s.
+why.en: Goodput is the throughput of only the requests that met the SLO. In A about 70% of 1200 remains useful, roughly 840 tokens/s, which is less than B's 900. That is why configs are compared on goodput, not peak tokens/s.
+
+#### 10
+
+uk: Розробник міряє matmul так: `t = time.time(); y = x @ w; print(time.time() - t)`. Для матриць 1024 і 8192 на GPU час майже однаковий. Чому?
+en: A developer times a matmul like this: `t = time.time(); y = x @ w; print(time.time() - t)`. On the GPU the time is almost the same for 1024 and 8192 matrices. Why?
+
+- [ ] uk: Великі матриці повністю потрапляють у кеш L2 і рахуються так само швидко
+  en: Large matrices fit entirely in L2 cache, so they are computed just as fast
+- [x] uk: Kernels запускаються асинхронно, і без синхронізації видно лише запуск
+  en: Kernels launch asynchronously, so without a sync you only time the launch
+- [ ] uk: PyTorch рахує matmul на CPU, доки розмір тензора не перевищить поріг
+  en: PyTorch runs the matmul on the CPU until the tensor size exceeds a threshold
+- [ ] uk: `time.time()` на машинах з GPU не має точності, меншої за секунду
+  en: `time.time()` has no sub-second precision on machines with a GPU
+
+why.uk: CUDA-операції PyTorch ставляться в чергу stream і одразу повертають керування, тож вимір без синхронізації показує лише накладні витрати запуску. Правильно робити прогрів, а потім міряти через `torch.cuda.Event` або `torch.cuda.synchronize()` до й після, а для повної картини брати `torch.profiler`.
+why.en: PyTorch CUDA ops are queued on a stream and return immediately, so timing without synchronization shows only the launch overhead. The right way is a warm-up, then timing with `torch.cuda.Event` or `torch.cuda.synchronize()` before and after, and `torch.profiler` for the full picture.
+
+#### 11
+
+uk: Модель вміщається на один GPU. Що дасть запуск 4 реплік (data parallelism) за load balancer?
+en: The model fits on one GPU. What does running 4 replicas (data parallelism) behind a load balancer give?
+
+- [x] uk: Більше паралельних запитів, а TPOT одного запиту майже той самий
+  en: More concurrent requests, but per-request TPOT barely changes
+- [ ] uk: Кожен запит генерується вчетверо швидше, бо його ділять між GPU
+  en: Each request generates four times faster as it is split across GPUs
+- [ ] uk: Спільний KV cache на 4 GPU, тож context window зросте вчетверо
+  en: A shared KV cache over 4 GPUs, so the context window grows fourfold
+- [ ] uk: Нічого, бо vLLM використовує лише перший GPU на вузлі
+  en: Nothing, because vLLM only ever uses the first GPU on a node
+
+why.uk: Кожна репліка — незалежна копія моделі, тож пропускна здатність росте майже лінійно, а швидкість генерації одного запиту лишається тією самою. Знизити latency окремого запиту можна через tensor parallelism, speculative decoding або quantization.
+why.en: Each replica is an independent copy of the model, so capacity grows almost linearly while the generation speed of a single request stays the same. Per-request latency is lowered with tensor parallelism, speculative decoding or quantization.
+
+#### 12
+
+uk: Для якого навантаження n-gram speculative decoding (prompt lookup) дасть найбільше прискорення?
+en: For which workload does n-gram speculative decoding (prompt lookup) give the biggest speed-up?
+
+- [x] uk: Редагування коду чи тексту, де відповідь копіює шматки prompt
+  en: Editing code or text where the reply copies parts of the prompt
+- [ ] uk: Генерація креативних історій з високою `temperature` і довгими відповідями
+  en: Creative story generation at a high `temperature` with long replies
+- [ ] uk: Короткі відповіді «так/ні» на унікальні, не повʼязані запитання
+  en: Short yes/no answers to unique, unrelated questions
+- [ ] uk: Переклад тексту на мову, якої взагалі немає в prompt
+  en: Translation into a language that is absent from the prompt
+
+why.uk: N-gram speculation шукає в контексті послідовність, що збігається з останніми токенами, і пропонує її продовження як чернетку. Це працює, коли вихід повторює вхід (правки коду, витяг із документів), а на новому тексті чернетки майже завжди відхиляються.
+why.en: N-gram speculation looks in the context for a sequence matching the latest tokens and proposes its continuation as the draft. It works when the output repeats the input (code edits, extraction from documents), while on new text the drafts are almost always rejected.
+
+#### 13
+
+uk: Що таке MTP (multi-token prediction) у контексті speculative decoding?
+en: What is MTP (multi-token prediction) in the context of speculative decoding?
+
+- [ ] uk: Режим, у якому сервер повертає кілька альтернативних відповідей
+  en: A mode where the server returns several alternative replies
+- [ ] uk: Окрема маленька модель того ж сімейства, яка пише чернетку для великої
+  en: A separate small model of the same family that writes drafts for the big one
+- [ ] uk: Пошук продовження в тексті, який уже є в prompt
+  en: Looking up a continuation in text already present in the prompt
+- [x] uk: Модулі, навчені разом з моделлю передбачати наступні токени, як draft
+  en: Modules trained with the model to predict later tokens, used as draft
+
+why.uk: Деякі моделі (наприклад, DeepSeek-V3) навчені з MTP-модулями, що передбачають кілька наступних токенів, і під час inference їх використовують як вбудований draft без окремої моделі. Окрема мала модель — це класичний draft model, а пошук у prompt — n-gram.
+why.en: Some models (for example, DeepSeek-V3) are trained with MTP modules that predict several upcoming tokens, and at inference time they serve as a built-in draft without a separate model. A separate small model is the classic draft model, and lookup in the prompt is n-gram.
+
+#### 14
+
+uk: У vLLM `block_size` 16 і prefix caching увімкнено. Перший запит уже оброблено. Другий має ті самі перші 40 токенів prompt, а далі відрізняється. Скільки токенів його prompt візьметься з кешу?
+en: vLLM has `block_size` 16 and prefix caching on. The first request has already been processed. The second shares its first 40 prompt tokens and differs after that. How many of its prompt tokens come from the cache?
+
+- [ ] 40
+- [ ] 16
+- [x] 32
+- [ ] 0
+
+why.uk: vLLM кешує лише повні блоки, а hash блоку залежить від усіх попередніх токенів. Перші два блоки (32 токени) збігаються повністю, а третій містить і спільні, і різні токени, тож його рахують заново. 16 вийшло б, якби кешувався лише перший блок, а 40 — за кешування з точністю до токена.
+why.en: vLLM caches only full blocks, and a block's hash depends on all earlier tokens. The first two blocks (32 tokens) match fully, while the third mixes shared and different tokens, so it is recomputed. 16 would mean only the first block is cached, and 40 would need token-level caching.
+
+#### 15
+
+uk: Prompts короткі, але в пік TTFT зріс з 0.2 до 3 с, а TPOT майже не змінився. Що найімовірніше?
+en: Prompts are short, but at peak TTFT grew from 0.2 to 3 s while TPOT barely changed. What is most likely?
+
+- [ ] uk: Модель довше «думає» над першим токеном, коли запитів багато
+  en: The model "thinks" longer about the first token under many requests
+- [x] uk: Запити чекають у черзі планувальника, а TTFT включає це очікування
+  en: Requests wait in the scheduler queue, and TTFT includes that wait
+- [ ] uk: Під навантаженням tokenizer переходить у повільний режим
+  en: Under load the tokenizer switches into a slower mode
+- [ ] uk: TTFT рахує генерацію всієї відповіді, тож росте з навантаженням
+  en: TTFT counts generating the whole reply, so it grows with load
+
+why.uk: TTFT вимірюють від надсилання запиту, тож він включає час у черзі, поки для запиту немає місця в batch чи KV cache. Стабільний TPOT означає, що запущені запити генеруються нормально, а бракує ємності: допоможуть більше реплік або більше памʼяті під KV cache.
+why.en: TTFT is measured from when the request is sent, so it includes time in the queue while there is no room in the batch or KV cache. A stable TPOT means running requests generate normally and capacity is short: more replicas or more memory for the KV cache help.
+
 ### Quiz: advanced
 
 #### 1
@@ -917,3 +1802,88 @@ en: A team sized GPUs for an MoE model by its active parameters (10B of 100B tot
 
 why.uk: Активні параметри визначають обчислення на токен (і тому швидкість), але router обирає експертів окремо для кожного токена, тож усі експерти мають бути в памʼяті, а розмір ваг відповідає загальним параметрам (тут близько 200 GB у bf16). Для такої моделі потрібні кілька GPU з tensor або expert parallelism, quantization, а на кількох вузлах ще й pipeline або data parallelism.
 why.en: Active parameters set the compute per token (and so the speed), but the router picks experts per token, so all experts must be in memory and the weight size follows the total parameters (about 200 GB in bf16 here). Such a model needs several GPUs with tensor or expert parallelism, quantization, and across several nodes pipeline or data parallelism as well.
+
+#### 6
+
+uk: Для draft-моделі збільшили `num_speculative_tokens` з 3 до 8, і ITL погіршився. Чому?
+en: With a draft model, `num_speculative_tokens` was raised from 3 to 8, and ITL got worse. Why?
+
+- [ ] uk: Більше чернеткових токенів змінює розподіл відповідей цільової моделі
+  en: More draft tokens change the target model's output distribution
+- [ ] uk: KV cache draft-моделі витісняє ваги цільової моделі з GPU
+  en: The draft model's KV cache pushes the target weights off the GPU
+- [ ] uk: vLLM обмежує batch одним запитом, коли чернетка довша за пʼять токенів
+  en: vLLM limits the batch to a single request when drafts exceed five tokens
+- [x] uk: Далекі токени чернетки приймаються рідко, а draft усіх 8 коштує щокроку
+  en: Later draft tokens are rarely accepted, but drafting all 8 still costs
+
+why.uk: Токен чернетки приймається лише тоді, коли прийняті всі попередні, тож очікувана кількість прийнятих токенів швидко насичується, а draft генерує всі k послідовно і цільова модель перевіряє їх усі. Оптимальне k підбирають за acceptance rate на своєму трафіку.
+why.en: A draft token is accepted only if all earlier ones were, so the expected number of accepted tokens saturates quickly, while the draft generates all k in sequence and the target model verifies them all. The best k is tuned from the acceptance rate on your own traffic.
+
+#### 7
+
+uk: Та сама модель і та сама concurrency: на запитах з контекстом 100k TPOT помітно вищий, ніж на запитах на 2k. Чому?
+en: Same model, same concurrency: with 100k-token contexts TPOT is noticeably higher than with 2k-token ones. Why?
+
+- [ ] uk: На довгому контексті модель повторює весь prefill prompt на кожному кроці
+  en: On long contexts the model reruns the full prefill at every single step
+- [x] uk: Кожен крок decode читає весь KV cache запиту, а він росте з контекстом
+  en: Each decode step reads the whole KV cache, which grows with context
+- [ ] uk: FlashAttention вимикається для контексту, довшого за 32k токенів
+  en: FlashAttention is switched off for contexts longer than 32k tokens
+- [ ] uk: Довгий контекст збільшує розмір ваг, які читаються на кожному кроці
+  en: A long context makes the weights read at every step larger
+
+why.uk: Ваги читаються один раз на крок для всього batch, а KV cache — окремо для кожного запиту, тож на 100k він стає основним трафіком памʼяті. Допомагають моделі з GQA чи MLA, FP8 KV cache та обмеження concurrency для довгих запитів.
+why.en: Weights are read once per step for the whole batch, but the KV cache is read separately for each request, so at 100k it becomes the main memory traffic. Models with GQA or MLA, an FP8 KV cache and limiting concurrency for long requests help.
+
+#### 8
+
+uk: Навантаження: документи на 30k токенів, відповіді на 150 токенів, а на початку всіх prompts спільний шаблон інструкцій. Яка оптимізація, найімовірніше, дасть найменше?
+en: The workload: 30k-token documents, 150-token replies, and every prompt starts with a shared instruction template. Which optimization is likely to give the least?
+
+- [x] uk: Speculative decoding для швидшої генерації відповіді
+  en: Speculative decoding to speed up reply generation
+- [ ] uk: FP8 W8A8 на GPU з FP8 tensor cores для швидшого prefill
+  en: FP8 W8A8 on a GPU with FP8 tensor cores for a faster prefill
+- [ ] uk: Prefix caching для спільного шаблону інструкцій
+  en: Prefix caching for the shared instruction template
+- [ ] uk: FP8 KV cache, щоб одночасно вміщалося більше запитів на 30k
+  en: An FP8 KV cache so more 30k-token requests fit at once
+
+why.uk: Тут більшість часу йде на prefill 30k токенів, а decode 150 токенів — мала частка, тож speculative decoding, що прискорює лише decode, мало що змінить. Prefix caching зрізає спільний prefill, FP8-матмули прискорюють compute-bound prefill, а FP8 KV cache вміщає більше довгих запитів.
+why.en: Most of the time here goes to prefilling 30k tokens, and decoding 150 tokens is a small share, so speculative decoding, which only speeds up decode, changes little. Prefix caching cuts the shared prefill, FP8 matmuls speed up the compute-bound prefill, and an FP8 KV cache fits more long requests.
+
+#### 9
+
+uk: Hit rate prefix caching уночі 80%, а в пік падає до 20%, хоча шаблони prompts ті самі. Що найімовірніше?
+en: The prefix caching hit rate is 80% at night but drops to 20% at peak, although the prompt templates are the same. What is most likely?
+
+- [ ] uk: Під навантаженням vLLM автоматично вимикає prefix caching, щоб захистити latency
+  en: Under load vLLM automatically turns prefix caching off to protect latency
+- [x] uk: Кешовані блоки лежать у вільній памʼяті KV і витісняються, коли її бракує
+  en: Cached blocks live in free KV memory and get evicted when it runs short
+- [ ] uk: У пік відповіді довші, а кеш зберігає лише output-токени
+  en: At peak replies are longer, and the cache stores only output tokens
+- [ ] uk: Hash префіксів залежить від часу доби, тож кеш скидається
+  en: Prefix hashes depend on the time of day, so the cache gets reset
+
+why.uk: Prefix cache не має окремої памʼяті: блоки завершених запитів лишаються в пулі KV cache, доки їх не витіснять за LRU під нові запити. У пік активні запити займають майже всю памʼять, і кеш витісняється раніше, ніж до нього повернуться. Допомагають більше памʼяті під KV (FP8 KV cache, більше реплік) і cache-aware routing.
+why.en: The prefix cache has no separate memory: blocks of finished requests stay in the KV cache pool until LRU eviction hands them to new requests. At peak, active requests take almost all memory, and the cache is evicted before anyone comes back to it. More KV memory (FP8 KV cache, more replicas) and cache-aware routing help.
+
+#### 10
+
+uk: Нічна задача: класифікувати 10M документів, latency не важлива, важить лише вартість. Який підхід правильний?
+en: A nightly job: classify 10M documents; latency does not matter, only cost does. Which approach is right?
+
+- [ ] uk: Мінімізувати TTFT: малий `--max-num-seqs` і speculative decoding
+  en: Minimise TTFT: a small `--max-num-seqs` and speculative decoding
+- [ ] uk: Tensor parallelism на всі GPU, щоб кожен документ проходив найшвидше
+  en: Tensor parallelism across all GPUs so each document finishes fastest
+- [x] uk: Максимізувати throughput: великі batches, DP-репліки, ігнорувати ITL
+  en: Maximise throughput: big batches, data-parallel replicas, ignore ITL
+- [ ] uk: Надсилати документи по одному, щоб уникнути preemption
+  en: Send documents one at a time to avoid any preemption
+
+why.uk: Без SLO на latency мірило — вартість документа, тобто throughput на GPU-годину. Великий batch повністю завантажує GPU, а data parallelism масштабується без комунікацій, тоді як TP і speculative decoding купують latency ціною throughput.
+why.en: With no latency SLO the measure is cost per document, that is, throughput per GPU-hour. Large batches fully load the GPU and data parallelism scales without communication, while TP and speculative decoding buy latency at the cost of throughput.
