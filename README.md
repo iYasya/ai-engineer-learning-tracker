@@ -60,7 +60,7 @@ Ready for a Middle position means the Middle targets of the chosen direction are
 | ML Engineer | `document-intelligence-pipeline` |
 | Data Engineer for AI | `document-intelligence-pipeline`, `enterprise-knowledge-assistant` |
 | Multimodal | `ai-creative-studio`, `document-intelligence-pipeline` |
-| Voice AI | no dedicated project yet: use the `realtime-voice` skill project |
+| Voice AI | `voice-support-agent` |
 | AI Product | `ai-copilot-workspace`, `rails-ai-features` |
 | AI Solutions / Architect | `enterprise-knowledge-assistant`, `ai-business-automation-agent` |
 | Full-stack AI | `ai-copilot-workspace`, `rails-ai-features` |
