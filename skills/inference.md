@@ -804,8 +804,8 @@ en: What does TPOT measure?
 
 - [ ] uk: Час від надсилання запиту до першого токена
   en: The time from sending a request to the first token
-- [ ] uk: Токени, які сервер генерує за секунду для всіх запитів
-  en: Tokens the server generates per second across all requests
+- [ ] uk: Сумарну кількість токенів, які сервер генерує за секунду для всіх запитів
+  en: The total number of tokens the server generates per second across all requests
 - [x] uk: Середній час на один output-токен після першого в межах запиту
   en: The average time per output token after the first one within a request
 - [ ] uk: Час обробки одного токена prompt під час prefill
@@ -906,8 +906,8 @@ why.en: Splitting lets you scale and tune the phases separately and removes thei
 uk: Команда оцінила GPU під MoE-модель за активними параметрами (10B із 100B загальних, приблизно 20 GB у bf16), але сервер падає з OOM на старті. Чому?
 en: A team sized GPUs for an MoE model by its active parameters (10B of 100B total, about 20 GB in bf16), but the server runs out of memory at startup. Why?
 
-- [ ] uk: Router завантажує всі експерти в KV cache під час prefill
-  en: The router loads all experts into the KV cache during prefill
+- [ ] uk: Під час prefill router завантажує ваги всіх експертів у KV cache кожного запиту
+  en: During prefill the router loads every expert's weights into each request's KV cache
 - [ ] uk: MoE-моделі не підтримують quantization, тож ваги завжди у bf16
   en: MoE models do not support quantization, so weights are always bf16
 - [x] uk: Різні токени йдуть до різних експертів, тож у памʼяті мають бути ваги всіх експертів

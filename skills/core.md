@@ -1970,14 +1970,14 @@ why.en: Repeating a `PUT` or a `DELETE` leaves the same state, so clients and pr
 uk: Запит запускає генерацію, що триває кілька хвилин. Яку відповідь повернути одразу?
 en: A request starts a generation that takes several minutes. What response should be returned right away?
 
-- [ ] uk: 200 OK з порожнім тілом, а результат клієнт потім знайде сам
-  en: 200 OK with an empty body, and the client finds the result later on its own
+- [ ] uk: 200 OK з порожнім тілом, а результат клієнт потім знайде сам у списку своїх ресурсів
+  en: 200 OK with an empty body, and the client later finds the result in its list of resources
 - [ ] uk: 201 Created з результатом, тримаючи зʼєднання відкритим до кінця генерації
   en: 201 Created with the result, keeping the connection open until generation ends
 - [x] uk: 202 Accepted з `Location` на ресурс задачі, за яким клієнт стежить за статусом
   en: 202 Accepted with a `Location` pointing at a job resource where the client follows the status
-- [ ] uk: 504 Gateway Timeout, щоб клієнт повторив запит пізніше
-  en: 504 Gateway Timeout, so the client retries the request later
+- [ ] uk: 504 Gateway Timeout, щоб клієнт повторив той самий запит пізніше, коли задача завершиться
+  en: 504 Gateway Timeout, so the client retries the same request later, once the job is done
 
 why.uk: 202 означає «прийнято, але ще не виконано». Статус задачі можна опитувати з підказкою інтервалу (`poll_interval`), отримати через webhook або стрімити через SSE.
 why.en: 202 means "accepted but not done yet". The job status can be polled with an interval hint (`poll_interval`), delivered by a webhook or streamed over SSE.
@@ -1989,12 +1989,12 @@ en: How does `PUT` differ from `PATCH`?
 
 - [x] uk: `PUT` замінює ресурс повністю переданим представленням, `PATCH` змінює лише вказані поля
   en: `PUT` replaces the resource with the full representation sent, `PATCH` changes only the given fields
-- [ ] uk: `PUT` створює ресурси, а `PATCH` їх видаляє
-  en: `PUT` creates resources and `PATCH` deletes them
-- [ ] uk: `PATCH` завжди ідемпотентний, а `PUT` — ні
-  en: `PATCH` is always idempotent and `PUT` is not
-- [ ] uk: Різниці немає, це синоніми з різних версій HTTP
-  en: There is no difference, they are synonyms from different HTTP versions
+- [ ] uk: `PUT` створює нові ресурси за вказаним URL, а `PATCH` видаляє наявні поля чи ресурси повністю
+  en: `PUT` creates new resources at the given URL, while `PATCH` deletes existing fields or whole resources
+- [ ] uk: `PATCH` завжди ідемпотентний, бо змінює лише поля, а `PUT` — ні, бо перезаписує весь ресурс
+  en: `PATCH` is always idempotent since it touches only fields, while `PUT` is not since it rewrites everything
+- [ ] uk: Різниці немає: це синоніми з різних версій HTTP, і сервери обробляють їх однаково
+  en: There is no difference: they are synonyms from different HTTP versions, and servers handle them alike
 
 why.uk: Відсутнє в `PUT` поле означає, що його треба очистити, а в `PATCH` — що його не чіпають. `PATCH` не гарантує ідемпотентність, наприклад операція «додати елемент у список».
 why.en: A field missing from a `PUT` means it should be cleared, while in a `PATCH` it means it is left alone. `PATCH` is not guaranteed idempotent, for example an "append to a list" operation.
@@ -2004,14 +2004,14 @@ why.en: A field missing from a `PUT` means it should be cleared, while in a `PAT
 uk: Що лежить в основі gRPC?
 en: What is gRPC built on?
 
-- [ ] uk: HTTP/1.1 і JSON, як у REST, але з іншими URL
-  en: HTTP/1.1 and JSON, like REST, but with different URLs
-- [ ] uk: WebSocket і текстові повідомлення у форматі GraphQL
-  en: WebSocket and text messages in GraphQL format
+- [ ] uk: HTTP/1.1 і JSON, як у REST, але з іншими URL і обовʼязковою схемою у форматі OpenAPI
+  en: HTTP/1.1 and JSON, like REST, but with different URLs and a mandatory schema written in OpenAPI
+- [ ] uk: WebSocket і текстові повідомлення у форматі GraphQL, які сервер парсить за SDL-схемою
+  en: WebSocket and text messages in GraphQL format, which the server parses against an SDL schema
 - [x] uk: HTTP/2 і бінарний protobuf з контрактом у `.proto`, з якого генерують клієнт і сервер
   en: HTTP/2 and binary protobuf with a `.proto` contract from which the client and server are generated
-- [ ] uk: Власний TCP-протокол, який не проходить через жодні проксі
-  en: A custom TCP protocol that cannot pass through any proxy
+- [ ] uk: Власний TCP-протокол, який не проходить через проксі й потребує окремого порту на сервері
+  en: A custom TCP protocol that cannot pass through proxies and needs a dedicated port on the server
 
 why.uk: Звідси сильні сторони (компактні повідомлення, streaming в обидва боки, строгий контракт) і обмеження: браузер не викликає gRPC напряму, потрібен gRPC-Web або проксі.
 why.en: This gives its strengths (compact messages, streaming both ways, a strict contract) and its limits: a browser cannot call gRPC directly and needs gRPC-Web or a proxy.
@@ -2021,14 +2021,14 @@ why.en: This gives its strengths (compact messages, streaming both ways, a stric
 uk: Яку проблему насамперед розвʼязує GraphQL?
 en: What problem does GraphQL mainly solve?
 
-- [ ] uk: Робить запити швидшими за REST завдяки бінарному формату
-  en: It makes requests faster than REST thanks to a binary format
+- [ ] uk: Робить запити швидшими за REST завдяки бінарному формату й постійному зʼєднанню з сервером
+  en: It makes requests faster than REST thanks to a binary wire format and a persistent server connection
 - [x] uk: Клієнт одним запитом отримує саме ті поля й звʼязки, які йому потрібні, без over- і under-fetching
   en: A client gets exactly the fields and relations it needs in one request, without over- or under-fetching
-- [ ] uk: Автоматично кешує всі відповіді на рівні HTTP
-  en: It caches every response automatically at the HTTP level
-- [ ] uk: Замінює базу даних, бо зберігає дані за схемою
-  en: It replaces the database, since it stores data by schema
+- [ ] uk: Автоматично кешує всі відповіді на рівні HTTP, тож CDN віддає повторні запити без сервера
+  en: It caches every response automatically at the HTTP level, so a CDN serves repeat queries without the server
+- [ ] uk: Замінює базу даних, бо зберігає дані за схемою і сам виконує запити до таблиць
+  en: It replaces the database, since it stores data by schema and runs the table queries itself
 
 why.uk: Це зручно для фронтенду з багатьма повʼязаними сутностями. Ціна — складніше HTTP-кешування (один endpoint, зазвичай `POST`), N+1 у resolvers і потреба обмежувати дорогі запити.
 why.en: This suits a frontend with many related entities. The cost is harder HTTP caching (one endpoint, usually `POST`), N+1 in resolvers and the need to limit expensive queries.
@@ -2038,12 +2038,12 @@ why.en: This suits a frontend with many related entities. The cost is harder HTT
 uk: Як краще стрімити токени LLM-відповіді в браузер для звичайного чату?
 en: What is the better way to stream LLM answer tokens to the browser in a regular chat?
 
-- [ ] uk: WebSocket, бо SSE не працює через HTTP
-  en: WebSocket, because SSE does not work over HTTP
-- [ ] uk: gRPC server streaming напряму з браузера
-  en: gRPC server streaming directly from the browser
-- [ ] uk: Опитувати endpoint раз на 100 мс
-  en: Poll an endpoint every 100 ms
+- [ ] uk: WebSocket, бо SSE не працює через HTTP і браузери блокують його за корпоративними проксі
+  en: WebSocket, because SSE does not work over HTTP and browsers block it behind corporate proxies
+- [ ] uk: gRPC server streaming напряму з браузера, бо protobuf стискає токени краще за текст
+  en: gRPC server streaming directly from the browser, since protobuf compresses tokens better than text
+- [ ] uk: Опитувати endpoint раз на 100 мс і дописувати нові токени, які зʼявилися з минулого запиту
+  en: Poll an endpoint every 100 ms and append the new tokens that appeared since the previous request
 - [x] uk: SSE: односпрямований стрім поверх звичайного HTTP, простий клієнт і стандартний reconnect
   en: SSE: a one-way stream over plain HTTP with a simple client and standard reconnects
 
@@ -2210,14 +2210,14 @@ why.en: GraphQL returns partial data: a failing nullable field becomes `null` pl
 uk: Клієнт надіслав `POST /generations`, отримав timeout і повторив запит. Сервер обробив обидва, і користувач заплатив двічі. Як це виправити?
 en: A client sent `POST /generations`, got a timeout and retried. The server processed both and the user paid twice. How do you fix this?
 
-- [ ] uk: Заборонити клієнтам повторювати запити після timeout
-  en: Forbid clients from retrying after a timeout
+- [ ] uk: Заборонити клієнтам повторювати запити після timeout і показувати користувачу помилку з проханням перевірити баланс
+  en: Forbid clients from retrying after a timeout and show the user an error asking them to check their balance first
 - [x] uk: `Idempotency-Key` від клієнта: сервер зберігає ключ і відповідь і на повтор повертає збережену відповідь
   en: A client-sent `Idempotency-Key`: the server stores the key and the response and returns the stored response on a retry
-- [ ] uk: Замінити `POST` на `GET`, бо `GET` ідемпотентний
-  en: Replace `POST` with `GET`, since `GET` is idempotent
-- [ ] uk: Збільшити timeout клієнта, щоб повторів не було
-  en: Raise the client timeout so retries never happen
+- [ ] uk: Замінити `POST` на `GET`, бо `GET` ідемпотентний і повтор не створить нової генерації
+  en: Replace `POST` with `GET`, since `GET` is idempotent and a retry will not start a new generation
+- [ ] uk: Збільшити timeout клієнта до кількох хвилин, щоб він дочекався відповіді й повторів не було
+  en: Raise the client timeout to several minutes so it waits for the response and retries never happen
 
 why.uk: Timeout не означає, що запит не виконався, тому повтори неминучі. Ключ ще повʼязують з хешем тіла запиту, щоб той самий ключ з іншим тілом давав помилку, а не чужу відповідь.
 why.en: A timeout does not mean the request did not run, so retries are unavoidable. The key is also tied to a hash of the request body, so the same key with a different body gives an error, not someone else's response.
@@ -2227,14 +2227,14 @@ why.en: A timeout does not mean the request did not run, so retries are unavoida
 uk: Стрічка документів гортається через `?offset=N&limit=20`, а нові документи додаються постійно. Що не так і що краще?
 en: A document feed is paged with `?offset=N&limit=20` while new documents keep arriving. What is wrong and what is better?
 
-- [ ] uk: Нічого: offset-пагінація стабільна, якщо є індекс
-  en: Nothing: offset pagination is stable as long as there is an index
-- [ ] uk: Треба збільшити `limit` до 1000, щоб клієнт отримав усе за раз
-  en: Raise `limit` to 1000 so the client gets everything at once
+- [ ] uk: Нічого: offset-пагінація стабільна, якщо є індекс за датою створення, а `limit` невеликий
+  en: Nothing: offset pagination is stable as long as there is an index on the creation date and `limit` stays small
+- [ ] uk: Збільшити `limit` до 1000, щоб клієнт отримав усе за один запит і сторінки не встигали зсунутися
+  en: Raise `limit` to 1000 so the client gets everything in one request before the pages have time to shift
 - [x] uk: Вставки зсувають сторінки, тож зʼявляються дублікати й пропуски, а великий `OFFSET` повільний. Краще keyset-пагінація з курсором
   en: Inserts shift the pages, producing duplicates and gaps, and a large `OFFSET` is slow. Keyset pagination with a cursor is better
-- [ ] uk: Треба кешувати всі сторінки в Redis на першому запиті
-  en: Cache every page in Redis on the first request
+- [ ] uk: Кешувати всі сторінки в Redis на першому запиті, щоб наступні сторінки бачили той самий знімок даних без нових вставок
+  en: Cache every page in Redis on the first request, so later pages see the same snapshot of the data without new inserts
 
 why.uk: Keyset-запит (`WHERE (created_at, id) < (:c, :i) ORDER BY ... LIMIT 20`) стабільний і використовує індекс на будь-якій глибині. Курсор роблять непрозорим, щоб можна було змінити його вміст.
 why.en: A keyset query (`WHERE (created_at, id) < (:c, :i) ORDER BY ... LIMIT 20`) is stable and uses the index at any depth. The cursor is kept opaque so its contents can change.
@@ -2244,12 +2244,12 @@ why.en: A keyset query (`WHERE (created_at, id) < (:c, :i) ORDER BY ... LIMIT 20
 uk: GraphQL-запит повертає 50 документів з автором кожного, і в логах 51 SQL-запит. Як це виправити?
 en: A GraphQL query returns 50 documents with each one's author, and the logs show 51 SQL queries. How do you fix it?
 
-- [ ] uk: Перейти на REST, бо в GraphQL N+1 не виправляється
-  en: Switch to REST, since N+1 cannot be fixed in GraphQL
-- [ ] uk: Завжди завантажувати авторів у resolver документів, навіть коли їх не запитали
-  en: Always load authors in the documents resolver, even when they were not requested
-- [ ] uk: Кешувати кожного автора в Redis на 24 години
-  en: Cache each author in Redis for 24 hours
+- [ ] uk: Перейти на REST, бо в GraphQL N+1 не виправляється: кожен resolver завжди робить власний запит
+  en: Switch to REST, since N+1 cannot be fixed in GraphQL: every resolver always runs its own query
+- [ ] uk: Завжди завантажувати авторів у resolver документів через `JOIN`, навіть коли клієнт їх зовсім не запитав
+  en: Always load authors in the documents resolver with a `JOIN`, even when the client did not request them
+- [ ] uk: Кешувати кожного автора в Redis на 24 години, щоб повторні запити до БД зникли самі
+  en: Cache each author in Redis for 24 hours so the repeated database queries go away on their own
 - [x] uk: DataLoader: resolvers просять авторів за id, а loader збирає їх у пачку і робить один запит `WHERE id IN (...)`
   en: A DataLoader: resolvers ask for authors by id and the loader batches them into one `WHERE id IN (...)` query
 
@@ -2263,12 +2263,12 @@ en: A public GraphQL endpoint went down from a query nested 15 levels deep (`doc
 
 - [x] uk: Ліміти глибини і складності запиту, timeouts, а для власних клієнтів — persisted queries
   en: Query depth and complexity limits, timeouts, and persisted queries for first-party clients
-- [ ] uk: Rate limit на кількість HTTP-запитів за хвилину
-  en: A rate limit on HTTP requests per minute
-- [ ] uk: Вимкнення HTTPS, щоб запити оброблялися швидше
-  en: Turning off HTTPS so requests are processed faster
-- [ ] uk: Більший сервер, бо GraphQL просто потребує більше памʼяті
-  en: A bigger server, since GraphQL simply needs more memory
+- [ ] uk: Rate limit на кількість HTTP-запитів за хвилину з однієї IP, щоб клієнт не завалив сервер
+  en: A per-IP rate limit on HTTP requests per minute, so one client cannot flood the server
+- [ ] uk: Вимкнення HTTPS, щоб сервер не витрачав CPU на TLS і встигав обробляти глибокі запити
+  en: Turning off HTTPS so the server spends no CPU on TLS and keeps up with deep queries
+- [ ] uk: Більший сервер, бо GraphQL просто потребує більше памʼяті для розбору вкладених запитів
+  en: A bigger server, since GraphQL simply needs more memory to parse nested queries
 
 why.uk: Один GraphQL-запит може коштувати як тисячі REST-викликів, тому лічильник HTTP-запитів не захищає. Обмежують вартість самого запиту, а persisted queries дозволяють виконувати лише заздалегідь відомі запити.
 why.en: One GraphQL query can cost as much as thousands of REST calls, so a counter of HTTP requests does not protect. The cost of the query itself is limited, and persisted queries allow only known queries to run.
@@ -2278,14 +2278,14 @@ why.en: One GraphQL query can cost as much as thousands of REST calls, so a coun
 uk: У `.proto` видалили поле `string title = 3;`, а пізніше додали `int32 page_count = 3;`. Що станеться зі старими клієнтами?
 en: In a `.proto`, the field `string title = 3;` was removed and later `int32 page_count = 3;` was added. What happens to old clients?
 
-- [ ] uk: Нічого: protobuf зіставляє поля за назвою
-  en: Nothing: protobuf matches fields by name
-- [x] uk: Старі клієнти читатимуть поле 3 за старим типом і отримають зіпсовані дані або помилку декодування. Номер треба було позначити `reserved`
-  en: Old clients read field 3 with the old type and get corrupted data or a decode error. The number should have been marked `reserved`
-- [ ] uk: Сервер відмовиться стартувати, доки всі клієнти не оновляться
-  en: The server refuses to start until every client upgrades
-- [ ] uk: gRPC автоматично конвертує `string` в `int32`
-  en: gRPC converts `string` into `int32` automatically
+- [ ] uk: Нічого: protobuf зіставляє поля за назвою, тож старі клієнти просто перестануть бачити `title` у відповіді сервера
+  en: Nothing: protobuf matches fields by name, so old clients simply stop seeing `title` in the server's responses
+- [x] uk: Старі клієнти читатимуть поле 3 за старим типом: зіпсовані дані або помилка декодування. Номер треба було позначити `reserved`
+  en: Old clients read field 3 with the old type: corrupted data or a decode error. The number should have been marked `reserved`
+- [ ] uk: Сервер відмовиться стартувати, бо перевіряє сумісність `.proto` з усіма клієнтами, доки ті не оновляться
+  en: The server refuses to start, because it checks `.proto` compatibility with every client until they all upgrade
+- [ ] uk: gRPC автоматично конвертує `string` в `int32` під час декодування, а нечислові значення замінює на 0, тож нічого не зламається
+  en: gRPC automatically converts `string` to `int32` while decoding and replaces non-numeric values with 0, so nothing breaks
 
 why.uk: У бінарному форматі поле ідентифікується номером, а не назвою. `reserved` для номерів і назв плюс `buf breaking` у CI не дають повторно використати номер.
 why.en: In the binary format a field is identified by its number, not its name. `reserved` for numbers and names plus `buf breaking` in CI prevent a number from being reused.
@@ -2295,14 +2295,14 @@ why.en: In the binary format a field is identified by its number, not its name. 
 uk: Система має публічний API для партнерів, внутрішні виклики між Python-сервісами з високим RPS і streaming, і фронтенд, який збирає екран з багатьох сутностей. Який розподіл стилів розумний?
 en: A system has a public API for partners, internal calls between Python services with high RPS and streaming, and a frontend that builds screens from many entities. Which split of styles makes sense?
 
-- [ ] uk: GraphQL усюди, бо він найгнучкіший
-  en: GraphQL everywhere, since it is the most flexible
-- [ ] uk: gRPC усюди, бо він найшвидший, а партнери згенерують клієнти
-  en: gRPC everywhere, since it is fastest and partners can generate clients
+- [ ] uk: GraphQL усюди, бо він найгнучкіший і один endpoint покриває і партнерів, і сервіси
+  en: GraphQL everywhere, since it is the most flexible and one endpoint serves partners and services alike
+- [ ] uk: gRPC усюди, бо він найшвидший, а партнери згенерують клієнти з `.proto`-файлів
+  en: gRPC everywhere, since it is fastest and partners can generate clients from the `.proto` files
 - [x] uk: REST з OpenAPI для партнерів, gRPC всередині, GraphQL або REST як BFF для фронтенду
   en: REST with OpenAPI for partners, gRPC internally, and GraphQL or REST as a BFF for the frontend
-- [ ] uk: REST усюди, бо для внутрішніх викликів streaming не потрібен
-  en: REST everywhere, since internal calls never need streaming
+- [ ] uk: REST усюди, бо для внутрішніх викликів streaming не потрібен, а один стиль простіше підтримувати
+  en: REST everywhere, since internal calls never need streaming and a single style is easier to maintain
 
 why.uk: Для партнерів важлива доступність з будь-якої мови і кешування, всередині — строгий контракт, швидкість і streaming, а фронтенду — гнучкі вибірки. Один стиль на все зазвичай оптимізує під одного клієнта коштом інших.
 why.en: Partners need access from any language and caching, internal calls need a strict contract, speed and streaming, and the frontend needs flexible queries. One style for everything usually optimises for one client at the others' expense.
@@ -2312,12 +2312,12 @@ why.en: Partners need access from any language and caching, internal calls need 
 uk: Два користувачі одночасно відкрили документ і зберегли зміни через `PATCH`. Зміни першого зникли. Як цього уникнути на рівні API?
 en: Two users opened a document at the same time and saved changes with `PATCH`. The first user's changes vanished. How do you prevent this at the API level?
 
-- [ ] uk: Блокувати документ на весь час, поки він відкритий у будь-кого
-  en: Lock the document the whole time anyone has it open
-- [ ] uk: Приймати лише останній запит і повертати 200 обом
-  en: Accept only the last request and return 200 to both
-- [ ] uk: Перейти з `PATCH` на `PUT`, бо `PUT` ідемпотентний
-  en: Switch from `PATCH` to `PUT`, since `PUT` is idempotent
+- [ ] uk: Блокувати документ на весь час, поки він відкритий у будь-кого, і знімати блокування після закриття вкладки
+  en: Lock the document the whole time anyone has it open, and release the lock when their browser tab closes
+- [ ] uk: Приймати лише останній запит і повертати 200 обом, бо `PATCH` і так змінює лише передані поля
+  en: Accept only the last request and return 200 to both, since `PATCH` only changes the fields sent anyway
+- [ ] uk: Перейти з `PATCH` на `PUT`, бо `PUT` ідемпотентний і другий запис не перезапише перший
+  en: Switch from `PATCH` to `PUT`, since `PUT` is idempotent and a second write cannot overwrite the first
 - [x] uk: Optimistic concurrency: `ETag` версії в `GET`, `If-Match` у `PATCH`, і 412, якщо версія вже змінилася
   en: Optimistic concurrency: a version `ETag` on `GET`, `If-Match` on `PATCH`, and a 412 if the version has changed
 
@@ -2528,8 +2528,8 @@ en: You need a list of all users with their document counts, including users who
   en: `INNER JOIN` with `WHERE count(*) >= 0`, to keep the empty groups too
 - [x] uk: `LEFT JOIN` документів і `count(d.id)` з `GROUP BY u.id`; користувачі без документів отримають 0
   en: `LEFT JOIN` to documents and `count(d.id)` with `GROUP BY u.id`; users without documents get 0
-- [ ] uk: `CROSS JOIN` користувачів і документів, а потім фільтр за збігом `user_id` у `HAVING`
-  en: `CROSS JOIN` users and documents, then filter on a matching `user_id` in `HAVING`
+- [ ] uk: `CROSS JOIN` користувачів і документів, а потім фільтр за збігом `user_id` у `HAVING` після групування
+  en: `CROSS JOIN` users and documents, then filter on a matching `user_id` in `HAVING` after grouping
 
 why.uk: `INNER JOIN` відкидає користувачів без збігу, а `LEFT JOIN` зберігає їх з NULL. `count(d.id)` не рахує NULL, тож дає 0, а `count(*)` дав би 1. `WHERE` фільтрує рядки до групування, `HAVING` — групи після агрегатів.
 why.en: `INNER JOIN` drops users with no match, while `LEFT JOIN` keeps them with NULLs. `count(d.id)` ignores NULLs and gives 0, whereas `count(*)` would give 1. `WHERE` filters rows before grouping, `HAVING` filters groups after aggregates.
@@ -3168,12 +3168,12 @@ why.en: A separate step runs once, its failure is visible before the new version
 uk: Для Python-сервісу обирають базовий образ. Чому `python:*-slim` часто кращий за Alpine?
 en: Choosing a base image for a Python service: why is `python:*-slim` often better than Alpine?
 
-- [ ] uk: Alpine не має пакетів Python 3, тож інтерпретатор доводиться збирати з сирців у кожній збірці
-  en: Alpine does not ship Python 3 packages, so the interpreter has to be compiled from source in every build
-- [ ] uk: Slim-образ завжди менший за Alpine, бо Debian вирізає документацію й локалі, які Alpine залишає в образі
-  en: The slim image is always smaller than Alpine, because Debian strips the docs and locales that Alpine keeps
-- [ ] uk: Alpine не можна запускати від non-root користувача, бо в BusyBox немає `useradd` і повʼязаних інструментів
-  en: Alpine cannot run as a non-root user, because BusyBox lacks `useradd` and the tooling around it
+- [ ] uk: Alpine не має пакетів Python 3 у своєму репозиторії, тож інтерпретатор доводиться збирати з сирців у кожній збірці, і образ росте вдвічі
+  en: Alpine does not ship Python 3 packages in its repository, so the interpreter has to be compiled from source in every build and the final image doubles in size
+- [ ] uk: Slim-образ завжди менший за Alpine, бо Debian вирізає документацію, локалі й man-сторінки, які Alpine залишає в образі заради сумісності
+  en: The slim image is always smaller than Alpine, because Debian strips the docs, locales and man pages that Alpine keeps in the image for compatibility
+- [ ] uk: Alpine не можна запускати від non-root користувача, бо в BusyBox немає `useradd` і повʼязаних інструментів, а Kubernetes вимагає non-root для production
+  en: Alpine cannot run as a non-root user, because BusyBox lacks `useradd` and the tooling around it, while Kubernetes requires non-root in production
 - [x] uk: Alpine має musl: для більшості популярних пакетів є musllinux wheels, але лишаються прогалини (частина ML/наукових стеків), відмінності musl від glibc і довші збірки
   en: Alpine uses musl: most popular packages ship musllinux wheels, but gaps remain (some ML/scientific stacks), musl behaves differently from glibc, and builds are slower
 
@@ -3381,14 +3381,14 @@ en: Event-driven document ingestion: the API (a modular monolith) stores the doc
 uk: Чим event відрізняється від command?
 en: How does an event differ from a command?
 
-- [ ] uk: Event завжди синхронний, а command завжди передається асинхронно через чергу
-  en: An event is always synchronous, while a command always travels asynchronously through a queue
+- [ ] uk: Event завжди синхронний, а command завжди передається асинхронно через чергу, тому відповіді на нього не буває
+  en: An event is always synchronous, while a command always travels asynchronously through a queue, so it never gets a reply back
 - [x] uk: Event повідомляє, що щось уже сталося, і не знає своїх отримувачів; command просить конкретного отримувача щось зробити
   en: An event states that something already happened and does not know its receivers; a command asks a specific receiver to do something
-- [ ] uk: Різниці немає: це дві назви одного повідомлення в різних брокерах
-  en: There is no difference: they are two names for the same message in different brokers
-- [ ] uk: Command можна надіслати лише через REST, а event — лише через Kafka
-  en: A command can only be sent over REST, and an event only through Kafka
+- [ ] uk: Різниці немає: це дві назви одного повідомлення в різних брокерах, а вибір залежить лише від звички команди
+  en: There is no difference: they are two names for the same message in different brokers, and the choice is only team habit
+- [ ] uk: Command можна надіслати лише через REST, а event — лише через Kafka, бо лише вона зберігає історію подій
+  en: A command can only be sent over REST, and an event only through Kafka, since only Kafka keeps the event history
 
 why.uk: `document.uploaded` — event: producer не знає, хто його слухає, і нових consumers додають без змін у ньому. `summarize_document` — command з одним очікуваним виконавцем.
 why.en: `document.uploaded` is an event: the producer does not know who listens, and new consumers are added without changing it. `summarize_document` is a command with one expected handler.
@@ -3415,12 +3415,12 @@ why.en: That is why consumers must be idempotent. FIFO queues give ordering with
 uk: Consumer отримав повідомлення з SQS і впав, не видаливши його. Що станеться?
 en: A consumer received a message from SQS and crashed without deleting it. What happens?
 
-- [ ] uk: Повідомлення втрачено, бо SQS видаляє його в момент отримання
-  en: The message is lost, because SQS deletes it on receipt
-- [ ] uk: Повідомлення одразу переходить у DLQ без повторних спроб
-  en: The message moves straight to the DLQ without further attempts
-- [ ] uk: Черга блокується, доки цей самий consumer не перезапуститься
-  en: The queue is blocked until the same consumer restarts
+- [ ] uk: Повідомлення втрачено, бо SQS видаляє його з черги одразу, щойно consumer його отримав
+  en: The message is lost, because SQS deletes it as soon as a consumer receives it from the queue
+- [ ] uk: Повідомлення одразу переходить у DLQ без повторних спроб, бо consumer не підтвердив обробку
+  en: The message moves straight to the DLQ without further attempts, because the consumer never acknowledged it
+- [ ] uk: Черга блокується, доки цей самий consumer не перезапуститься й не видалить повідомлення
+  en: The queue is blocked until the same consumer restarts and deletes the message itself
 - [x] uk: Після visibility timeout повідомлення знову стане видимим і його отримає інший consumer
   en: After the visibility timeout the message becomes visible again and another consumer receives it
 
@@ -3434,12 +3434,12 @@ en: What is a dead-letter queue for?
 
 - [x] uk: Щоб повідомлення, які раз у раз падають, не блокували обробку і їх можна було розібрати й повторити окремо
   en: So messages that keep failing do not block processing and can be inspected and retried separately
-- [ ] uk: Щоб зберігати копію кожного успішно обробленого повідомлення для аудиту
-  en: To keep a copy of every successfully processed message for auditing
-- [ ] uk: Щоб пришвидшити доставку пріоритетних повідомлень в обхід основної черги
-  en: To speed up delivery of priority messages by bypassing the main queue
-- [ ] uk: Щоб автоматично видаляти повідомлення старші за 14 днів
-  en: To delete messages older than 14 days automatically
+- [ ] uk: Щоб зберігати копію кожного успішно обробленого повідомлення для аудиту й повторного програвання подій
+  en: To keep a copy of every successfully processed message for auditing and replaying events later
+- [ ] uk: Щоб пришвидшити доставку пріоритетних повідомлень в обхід основної черги, коли вона переповнена
+  en: To speed up delivery of priority messages by bypassing the main queue when it is overloaded
+- [ ] uk: Щоб автоматично видаляти повідомлення старші за 14 днів, які consumer так і не встиг прочитати
+  en: To delete messages older than 14 days automatically once the consumer has failed to read them in time
 
 why.uk: Без DLQ poison message повертається в чергу безкінечно і марнує ресурси. На глибину DLQ ставлять alert, а після виправлення повідомлення повертають через redrive.
 why.en: Without a DLQ a poison message returns to the queue forever and wastes resources. An alert goes on the DLQ depth, and after the fix messages are moved back with a redrive.
@@ -3466,14 +3466,14 @@ why.en: From one queue each message goes to only one consumer (competing consume
 uk: Чим Kafka принципово відрізняється від SQS?
 en: How does Kafka fundamentally differ from SQS?
 
-- [ ] uk: Kafka не гарантує збереження повідомлень і тримає їх лише в памʼяті брокера
-  en: Kafka does not persist messages and keeps them only in the broker's memory
-- [ ] uk: Kafka підтримує лише одного consumer на topic
-  en: Kafka supports only one consumer per topic
+- [ ] uk: Kafka не гарантує збереження повідомлень і тримає їх лише в памʼяті брокера, тож після рестарту вони зникають
+  en: Kafka does not persist messages and keeps them only in broker memory, so they vanish after a restart
+- [ ] uk: Kafka підтримує лише одного consumer на topic, тому для кількох сервісів треба копіювати topic
+  en: Kafka supports only one consumer per topic, so several services need their own copy of the topic
 - [x] uk: Kafka — це лог: повідомлення лишаються після читання, кожна consumer group веде свій offset і може перечитати події
   en: Kafka is a log: messages stay after reading, each consumer group tracks its own offset and can replay events
-- [ ] uk: Kafka гарантує глобальний порядок повідомлень на весь topic
-  en: Kafka guarantees a global message order across the whole topic
+- [ ] uk: Kafka гарантує глобальний порядок повідомлень на весь topic, незалежно від кількості партицій
+  en: Kafka guarantees a global message order across the whole topic, regardless of the partition count
 
 why.uk: Порядок у Kafka гарантується лише в межах партиції, тому ключ (наприклад, id документа) визначає, що йде по порядку. Retention і replay — головна причина брати Kafka замість черги.
 why.en: Kafka guarantees order only within a partition, so the key (for example the document id) decides what stays in order. Retention and replay are the main reasons to pick Kafka over a queue.
@@ -3483,14 +3483,14 @@ why.en: Kafka guarantees order only within a partition, so the key (for example 
 uk: Коли синхронний REST-виклик між сервісами кращий за асинхронне повідомлення?
 en: When is a synchronous REST call between services better than an asynchronous message?
 
-- [ ] uk: Коли обробка триває кілька хвилин і може впасти посередині
-  en: When processing takes several minutes and may fail halfway
+- [ ] uk: Коли обробка триває кілька хвилин і може впасти посередині, тож викликач має бачити помилку одразу
+  en: When processing takes several minutes and may fail halfway, so the caller must see the error at once
 - [x] uk: Коли викликачу потрібна відповідь зараз, щоб продовжити, наприклад перевірка прав перед показом даних
   en: When the caller needs the answer now to continue, for example a permission check before showing data
-- [ ] uk: Коли ту саму подію мають отримати кілька незалежних сервісів
-  en: When several independent services must receive the same event
-- [ ] uk: Коли сервіс-отримувач часто недоступний і навантаження має піки
-  en: When the receiving service is often down and the load has spikes
+- [ ] uk: Коли ту саму подію мають отримати кілька незалежних сервісів, і кожен має відповісти викликачу
+  en: When several independent services must receive the same event and each must reply to the caller
+- [ ] uk: Коли сервіс-отримувач часто недоступний і навантаження має піки, бо так помилку видно відразу
+  en: When the receiving service is often down and the load spikes, since the failure then shows up at once
 
 why.uk: Черга розвʼязує часову залежність: отримувач може бути недоступний, навантаження вирівнюється. Але якщо результат потрібен для відповіді користувачу прямо зараз, асинхронність лише ускладнить потік.
 why.en: A queue removes temporal coupling: the receiver may be down and load is smoothed out. But when the result is needed for the user's response right now, async only complicates the flow.
@@ -3634,14 +3634,14 @@ why.en: A queue smooths spikes: messages wait while consumers pull them at their
 uk: Сервіс записує документ у PostgreSQL, а потім публікує подію в SNS. Процес падає між commit і публікацією. Що це за проблема і як її вирішують?
 en: A service writes a document to PostgreSQL and then publishes an event to SNS. The process crashes between the commit and the publish. What is the problem and how is it solved?
 
-- [ ] uk: Проблеми немає: SNS сам повторить публікацію після перезапуску процесу
-  en: There is no problem: SNS retries the publish itself after the process restarts
-- [ ] uk: Спершу публікувати подію, а потім робити commit, тоді нічого не загубиться
-  en: Publish the event first and commit afterwards, then nothing is lost
+- [ ] uk: Проблеми немає: SNS сам повторить публікацію після перезапуску процесу, бо зберігає незавершені запити
+  en: There is no problem: SNS retries the publish itself after the process restarts, since it keeps unfinished requests
+- [ ] uk: Спершу публікувати подію, а потім робити commit, тоді нічого не загубиться, бо consumer дочекається запису
+  en: Publish the event first and commit afterwards, then nothing is lost, since the consumer will wait for the row to appear
 - [x] uk: Dual write: подія губиться. Рішення — transactional outbox: подія пишеться в ту саму транзакцію, а relay публікує її окремо
   en: A dual write: the event is lost. The fix is a transactional outbox: the event is written in the same transaction and a relay publishes it separately
-- [ ] uk: Огорнути commit і публікацію в одну розподілену транзакцію через two-phase commit між PostgreSQL і SNS
-  en: Wrap the commit and the publish in one distributed transaction with two-phase commit between PostgreSQL and SNS
+- [ ] uk: Огорнути commit і публікацію в одну розподілену транзакцію через two-phase commit між PostgreSQL і SNS, щоб обидві дії пройшли разом
+  en: Wrap the commit and the publish in one distributed transaction with two-phase commit between PostgreSQL and SNS, so both succeed or fail together
 
 why.uk: Зміна порядку лише міняє проблему: подія про документ, якого немає. SNS не підтримує 2PC. Outbox дає at-least-once публікацію, тому consumers все одно мають бути ідемпотентними.
 why.en: Swapping the order only swaps the problem: an event about a document that does not exist. SNS does not support 2PC. An outbox gives at-least-once publishing, so consumers must still be idempotent.
@@ -3651,14 +3651,14 @@ why.en: Swapping the order only swaps the problem: an event about a document tha
 uk: Visibility timeout черги — 30 секунд, а виклик LLM у consumer триває до 2 хвилин. Що відбувається і як виправити?
 en: The queue's visibility timeout is 30 seconds and the LLM call in the consumer takes up to 2 minutes. What happens and how do you fix it?
 
-- [ ] uk: SQS сам продовжить timeout, бо бачить, що consumer ще працює
-  en: SQS extends the timeout by itself because it sees the consumer is still working
+- [ ] uk: SQS сам продовжить timeout, бо бачить, що consumer ще тримає відкрите зʼєднання, і поверне повідомлення в чергу лише після розриву зʼєднання або завершення процесу
+  en: SQS extends the timeout by itself because it sees the consumer still holding an open connection, and requeues the message only after that connection drops or the process exits
 - [x] uk: Повідомлення стає видимим посеред обробки і його бере інший consumer. Треба timeout більший за максимальну обробку або heartbeat через `ChangeMessageVisibility`
   en: The message becomes visible mid-processing and another consumer takes it. Set a timeout above the maximum processing time or send heartbeats with `ChangeMessageVisibility`
-- [ ] uk: Повідомлення одразу йде в DLQ, бо обробка перевищила timeout
-  en: The message goes straight to the DLQ because processing exceeded the timeout
-- [ ] uk: Нічого не відбувається, бо timeout рахується лише після видалення повідомлення
-  en: Nothing happens, because the timeout only starts counting after the message is deleted
+- [ ] uk: Повідомлення одразу йде в DLQ, бо обробка перевищила timeout, і щоб це виправити, треба збільшити `maxReceiveCount` у redrive policy
+  en: The message goes straight to the DLQ because processing exceeded the timeout; the fix is to raise `maxReceiveCount` in the redrive policy
+- [ ] uk: Нічого не відбувається, бо timeout рахується лише після видалення повідомлення, тож довгі виклики LLM на чергу не впливають
+  en: Nothing happens, because the timeout only starts counting after the message is deleted, so long LLM calls do not affect the queue
 
 why.uk: Це типове джерело подвійних LLM-викликів і подвійних витрат. Heartbeat краще за величезний timeout: якщо consumer справді впав, повідомлення повернеться швидко.
 why.en: This is a common source of duplicate LLM calls and double spend. A heartbeat beats a huge timeout: if the consumer really died, the message comes back quickly.
@@ -3685,12 +3685,12 @@ why.en: Within a group a partition is read by one consumer to keep order. The pa
 uk: Команда з 4 інженерів починає новий AI-продукт і пропонує одразу 8 мікросервісів. Що розумніше?
 en: A team of 4 engineers starts a new AI product and proposes 8 microservices from day one. What is wiser?
 
-- [ ] uk: 8 мікросервісів, бо так система одразу масштабується і її легше змінювати
-  en: 8 microservices, because the system then scales from day one and is easier to change
+- [ ] uk: 8 мікросервісів одразу, бо так кожен компонент масштабується окремо, команда швидше міняє код, а розділяти моноліт пізніше завжди дорожче й довше, ніж почати з сервісів
+  en: 8 microservices from day one, because each component then scales on its own, the team changes code faster, and splitting a monolith later always costs more than starting with services
 - [x] uk: Modular monolith з чіткими межами модулів, а окремі сервіси виносити, коли є реальна причина: інший профіль навантаження (GPU, LLM-воркери), незалежний деплой чи окрема команда
   en: A modular monolith with clear module boundaries, splitting out services when there is a real reason: a different load profile (GPU, LLM workers), independent deploys or a separate team
-- [ ] uk: Один моноліт без меж між модулями, бо межі можна провести пізніше без зусиль
-  en: One monolith without module boundaries, since boundaries can be drawn later with no effort
+- [ ] uk: Один моноліт без меж між модулями, бо межі можна провести пізніше без зусиль, а на старті важливіше швидко показати першу версію
+  en: One monolith without module boundaries, since boundaries can be drawn later with no effort, and shipping a first version fast matters more at the start
 - [ ] uk: Serverless-функцію на кожен endpoint, бо це те саме, що мікросервіси, але дешевше
   en: A serverless function per endpoint, since it is the same as microservices but cheaper
 
@@ -3702,31 +3702,31 @@ why.en: Microservices cost network failures, distributed transactions, and separ
 uk: Після зміни embedding-моделі треба перебудувати індекс з усіх подій `document.*` за останні 60 днів. Який брокер для цього підходить?
 en: After an embedding model change you must rebuild the index from all `document.*` events of the last 60 days. Which broker fits?
 
-- [ ] uk: SQS, бо можна збільшити retention черги до 60 днів
-  en: SQS, because the queue retention can be raised to 60 days
-- [ ] uk: RabbitMQ, бо він зберігає всі повідомлення після ack
-  en: RabbitMQ, because it keeps every message after the ack
-- [ ] uk: SNS, бо він зберігає історію опублікованих повідомлень для нових підписників
-  en: SNS, because it keeps a history of published messages for new subscribers
+- [ ] uk: SQS, бо можна збільшити retention черги до 60 днів і перечитати всі повідомлення ще раз
+  en: SQS, because the queue retention can be raised to 60 days and every message read again
+- [ ] uk: RabbitMQ, бо він зберігає всі повідомлення після ack, і їх можна знову відправити в чергу для нового consumer
+  en: RabbitMQ, because it keeps every message after the ack, so they can be pushed back into the queue
+- [ ] uk: Standard SNS topic, бо він зберігає історію опублікованих повідомлень для нових підписників
+  en: A standard SNS topic, because it keeps a history of published messages for new subscribers
 - [x] uk: Kafka (або Kinesis) з відповідним retention: нова consumer group перечитує події з потрібного offset
   en: Kafka (or Kinesis) with a matching retention: a new consumer group replays events from the right offset
 
-why.uk: SQS тримає повідомлення максимум 14 днів і видаляє їх після обробки, RabbitMQ видаляє після ack, SNS не зберігає історію. Replay — сильна сторона логу, а для черг джерелом правди лишається БД.
-why.en: SQS keeps messages for at most 14 days and deletes them after processing, RabbitMQ deletes them after the ack, and SNS keeps no history. Replay is the log's strength; with queues the database stays the source of truth.
+why.uk: SQS тримає повідомлення максимум 14 днів і видаляє їх після обробки, RabbitMQ видаляє після ack, standard SNS topic не зберігає історію (archive і replay є лише у FIFO topics). Replay — сильна сторона логу, а для черг джерелом правди лишається БД.
+why.en: SQS keeps messages for at most 14 days and deletes them after processing, RabbitMQ deletes them after the ack, and a standard SNS topic keeps no history (archive and replay exist only for FIFO topics). Replay is the log's strength; with queues the database stays the source of truth.
 
 #### 6
 
 uk: Замовлення в AI-сервісі проходить кроки: списати кредити, запустити генерацію, надіслати результат. Генерація впала після списання. Як координувати такий процес між сервісами?
 en: An order in an AI service goes through steps: charge credits, run the generation, deliver the result. The generation failed after the charge. How do you coordinate such a process across services?
 
-- [ ] uk: Розподілена транзакція через two-phase commit між усіма сервісами
-  en: A distributed transaction with two-phase commit across all services
+- [ ] uk: Розподілена транзакція через two-phase commit між усіма сервісами, щоб списання відкотилося автоматично
+  en: A distributed transaction with two-phase commit across all services, so the charge rolls back automatically
 - [x] uk: Saga: кожен крок — локальна транзакція, а при збої виконуються компенсуючі дії, наприклад повернення кредитів
   en: A saga: each step is a local transaction, and on failure compensating actions run, such as refunding the credits
-- [ ] uk: Повторювати генерацію безкінечно, доки вона не пройде, бо кредити вже списано
-  en: Retry the generation forever until it succeeds, since the credits are already charged
-- [ ] uk: Нічого не робити: клієнт сам звернеться в підтримку
-  en: Do nothing: the client will contact support on their own
+- [ ] uk: Повторювати генерацію безкінечно, доки вона не пройде, бо кредити вже списано й відкотити їх не можна
+  en: Retry the generation forever until it succeeds, since the credits are already charged and cannot be rolled back
+- [ ] uk: Нічого не робити: клієнт сам звернеться в підтримку, і кредити повернуть вручну
+  en: Do nothing: the client will contact support, and the credits get refunded by hand
 
 why.uk: 2PC між сервісами і брокерами майже не застосовний. Saga буває хореографією (сервіси реагують на події) або оркестрацією (координатор, наприклад Temporal), і кожен крок має компенсацію.
 why.en: 2PC across services and brokers is rarely practical. A saga is either choreographed (services react to events) or orchestrated (a coordinator such as Temporal), and every step has a compensation.
@@ -5354,14 +5354,14 @@ why.en: `bisect_left` is a binary search: it returns the first position where `a
 uk: Дано масив чисел, треба для кожного елемента знайти найближчий елемент праворуч, що більший за нього, за O(n). Який підхід підходить?
 en: Given an array of numbers, find for each element the nearest element to its right that is greater, in O(n). Which approach fits?
 
-- [ ] uk: Два вкладені цикли: для кожного елемента шукати вправо, поки не знайдеться більший
-  en: Two nested loops: for each element scan to the right until a greater one is found
-- [ ] uk: Відсортувати масив і для кожного елемента взяти наступний за ним у відсортованому порядку
-  en: Sort the array and for each element take the one after it in sorted order
+- [ ] uk: Два вкладені цикли: для кожного елемента шукати вправо, поки не знайдеться більший, з раннім виходом із внутрішнього циклу
+  en: Two nested loops: for each element scan to the right until a greater one is found, breaking out of the inner loop early
+- [ ] uk: Відсортувати масив і для кожного елемента взяти наступний за ним у відсортованому порядку через бінарний пошук
+  en: Sort the array and for each element take the one after it in sorted order, found with a binary search
 - [x] uk: Monotonic stack: іти за індексами, а коли поточний елемент більший за вершину стеку, знімати її і записувати відповідь
   en: A monotonic stack: walk the indices, and when the current element is greater than the top, pop it and record the answer
-- [ ] uk: Побудувати `heapq` з усіх елементів і по черзі діставати мінімум для кожної позиції
-  en: Build a `heapq` of all elements and pop the minimum for each position in turn
+- [ ] uk: Побудувати `heapq` з усіх елементів і по черзі діставати мінімум для кожної позиції, поки не знайдеться більший
+  en: Build a `heapq` of all elements and pop the minimum for each position in turn until a greater one comes out
 
 why.uk: Кожен індекс заходить у стек і виходить із нього щонайбільше раз, тож загалом O(n). Вкладені цикли дають O(n²) у гіршому випадку, а сортування губить позиції елементів.
 why.en: Each index is pushed and popped at most once, so the total is O(n). Nested loops are O(n²) in the worst case, and sorting loses the element positions.
@@ -5966,14 +5966,14 @@ why.en: AI systems have specific failure modes on top of the usual infrastructur
 uk: На AI system design раунді в 45 хвилин ви 30 хвилин описували ingestion і chunking і не встигли до eval та вартості. Який розподіл часу був би кращим?
 en: In a 45-minute AI system design round you spent 30 minutes on ingestion and chunking and never reached eval and cost. Which time split would have been better?
 
-- [ ] uk: ~15 хв на ingestion і chunking, бо дані визначають якість, а решту часу порівну на eval і вартість
-  en: ~15 min on ingestion and chunking, since data drives quality, and the rest split evenly between eval and cost
-- [ ] uk: ~15 хв на eval і вартість одразу, а архітектуру описати за останні 10 хвилин
-  en: ~15 min on eval and cost first, and describe the architecture in the last 10 minutes
+- [ ] uk: ~15 хв на ingestion і chunking, бо дані визначають якість, а решту часу порівну на eval, вартість і відповіді на запитання інтервʼюера
+  en: ~15 min on ingestion and chunking, since data drives quality, and the rest split evenly between eval, cost and answering the interviewer's follow-up questions
+- [ ] uk: ~15 хв на eval і вартість одразу, бо це головне для бізнесу, а архітектуру описати за останні 10 хвилин
+  en: ~15 min on eval and cost first, since that is what the business cares about, and describe the architecture in the last 10 minutes
 - [x] uk: ~5–10 хв на вимоги, ~10 хв на high-level дизайн, ~15–20 хв на deep dive там, де цікавить інтервʼюера, ~5 хв на trade-offs, eval і вартість
   en: ~5–10 min on requirements, ~10 min on a high-level design, ~15–20 min on a deep dive where the interviewer is interested, ~5 min on trade-offs, eval and cost
-- [ ] uk: ~2 хв на вимоги й увесь час на детальний дизайн одного компонента, щоб показати глибину
-  en: ~2 min on requirements and all the rest on a detailed design of one component, to show depth
+- [ ] uk: ~2 хв на вимоги й увесь час на детальний дизайн одного компонента, щоб показати глибину, а не ширину знань
+  en: ~2 min on requirements and all the rest on a detailed design of one component, to show depth rather than breadth of knowledge
 
 why.uk: Рубрика зазвичай покриває весь цикл: вимоги, архітектура, eval, latency і вартість, збої, rollout. Спершу короткі вимоги й наскрізний ескіз, потім глибина там, куди веде інтервʼюер, і наприкінці trade-offs; тоді не лишається порожніх розділів.
 why.en: The rubric usually covers the whole cycle: requirements, architecture, eval, latency and cost, failure modes, rollout. Short requirements and an end-to-end sketch come first, then depth where the interviewer leads, and trade-offs at the end, so no section is left empty.
@@ -6000,14 +6000,14 @@ why.en: 92% on 50 synthetic questions and on 500 real queries are different thin
 uk: Два оффери: A платить на 15% більше, але AI-фіча там — демо без eval і даних; B — менше, але є eval-інфраструктура і production-трафік. Як їх порівнювати?
 en: Two offers: A pays 15% more, but its AI feature is a demo without eval or data; B pays less but has eval infrastructure and production traffic. How do you compare them?
 
-- [ ] uk: Обрати A: різниця в 15% щороку накопичується, а досвід можна надолужити на наступному місці
-  en: Choose A: the 15% gap compounds every year, and experience can be made up at the next job
+- [ ] uk: Обрати A: різниця в 15% щороку накопичується з кожним підвищенням, а досвід можна надолужити на наступному місці
+  en: Choose A: the 15% gap compounds with every raise each year, and experience can be made up at the next job
 - [x] uk: Порівняти за таблицею: гроші, реальні задачі й дані, ментори, ризики; зважити різницю в зарплаті проти досвіду з eval і production
   en: Compare with a table: money, real work and data, mentors, risks; weigh the pay gap against the eval and production experience
-- [ ] uk: Обрати B завжди, бо production-досвід важливіший за гроші за будь-яких умов
-  en: Always choose B, since production experience matters more than money under any conditions
-- [ ] uk: Обрати той, де в стеку більше відомих AI-фреймворків, бо вони краще виглядають у резюме
-  en: Choose the one with more well-known AI frameworks in the stack, since they look better on a CV
+- [ ] uk: Обрати B завжди, бо production-досвід важливіший за гроші за будь-яких умов і на будь-якому етапі карʼєри
+  en: Always choose B, since production experience matters more than money under any conditions and at any career stage
+- [ ] uk: Обрати той, де в стеку більше відомих AI-фреймворків, бо вони краще виглядають у резюме й проходять автоматичні фільтри рекрутерів
+  en: Choose the one with more well-known AI frameworks in the stack, since they look better on a CV and pass recruiter filters
 
 why.uk: Жодна відповідь не універсальна: рішення залежить від фінансових обмежень і того, що дасть наступний крок. Досвід з реальними даними, eval і production часто вартує більше за невелику різницю в зарплаті, бо визначає наступний оффер, але це варто прописати таблицею.
 why.en: No answer is universal: the decision depends on your financial constraints and what the next step needs. Experience with real data, evals and production is often worth more than a small pay gap because it shapes the next offer, but write it down as a table.

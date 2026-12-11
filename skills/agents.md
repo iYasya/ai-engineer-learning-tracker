@@ -1183,8 +1183,8 @@ en: An agent solved a task in 3 of 5 runs. What is true about pass@5 and pass^5 
 
 - [ ] uk: Обидва дорівнюють 60%, бо це частка успішних запусків
   en: Both equal 60%, since that is the share of successful runs
-- [ ] uk: pass^5 вищий, бо він усереднює всі 5 запусків
-  en: pass^5 is higher, since it averages all 5 runs
+- [ ] uk: pass^5 вищий, бо він усереднює успіхи всіх 5 запусків задачі
+  en: pass^5 is higher, since it averages the successes of all 5 runs of the task
 - [x] uk: pass@5 вищий: був хоча б один успіх, а pass^5 не зараховано
   en: pass@5 is higher: there was at least one success, while pass^5 fails
 - [ ] uk: pass@5 не зараховано, бо 2 запуски з 5 впали
