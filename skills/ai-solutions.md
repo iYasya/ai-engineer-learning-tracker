@@ -14,6 +14,8 @@ en: Works with customers: uncovers the business problem, qualifies use cases and
 | Skill | Middle | Senior |
 | --- | --- | --- |
 | backend-api | 2 | 3 |
+| api-design | 2 | 3 |
+| messaging-event-driven | 3 | 4 |
 | llm-basics | 3 | 4 |
 | llm-apis | 3 | 3 |
 | prompt-engineering | 2 | 3 |

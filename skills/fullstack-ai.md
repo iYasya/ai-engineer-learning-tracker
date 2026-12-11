@@ -16,6 +16,7 @@ en: Ships LLM features to users across the full stack: TypeScript and Next.js on
 | python | 2 | 3 |
 | testing | 2 | 3 |
 | backend-api | 2 | 3 |
+| api-design | 3 | 4 |
 | docker-ci | 2 | 3 |
 | llm-basics | 2 | 3 |
 | llm-apis | 3 | 4 |

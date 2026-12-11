@@ -17,6 +17,7 @@ en: Builds LLM agents that plan their own steps, call tools and carry multi-step
 | async-python | 3 | 4 |
 | testing | 2 | 3 |
 | backend-api | 3 | 4 |
+| api-design | 2 | 3 |
 | sql-postgres | 2 | 3 |
 | llm-apis | 3 | 4 |
 | prompt-engineering | 3 | 4 |

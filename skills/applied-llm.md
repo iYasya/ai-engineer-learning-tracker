@@ -17,8 +17,10 @@ en: Builds LLM features into products on top of provider APIs (OpenAI, Anthropic
 | async-python | 3 | 4 |
 | testing | 3 | 4 |
 | backend-api | 3 | 4 |
+| api-design | 2 | 3 |
 | sql-postgres | 2 | 3 |
 | docker-ci | 2 | 3 |
+| messaging-event-driven | 2 | 3 |
 | ml-basics | 1 | 2 |
 | llm-basics | 2 | 3 |
 | llm-apis | 3 | 4 |

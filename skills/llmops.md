@@ -16,8 +16,10 @@ en: Builds the platform product teams use to work with LLMs: tracing and metrics
 | python | 3 | 4 |
 | async-python | 2 | 3 |
 | backend-api | 3 | 4 |
+| api-design | 3 | 4 |
 | sql-postgres | 2 | 3 |
 | docker-ci | 3 | 4 |
+| messaging-event-driven | 2 | 3 |
 | llm-apis | 2 | 3 |
 | llm-reliability | 3 | 4 |
 | llm-cost-latency | 3 | 4 |

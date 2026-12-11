@@ -17,6 +17,7 @@ en: Builds the data pipelines that feed AI systems: incremental loading from dat
 | testing | 2 | 3 |
 | sql-postgres | 3 | 4 |
 | docker-ci | 2 | 3 |
+| messaging-event-driven | 2 | 3 |
 | llm-basics | 1 | 2 |
 | llm-apis | 2 | 3 |
 | structured-output | 2 | 3 |

@@ -11,7 +11,7 @@ Personal learning tracker for the transition from **Senior Ruby Backend Develope
 
 | File | Direction | Own skills |
 | --- | --- | --- |
-| `core.md` | Core (trunk) | python, async-python, testing, backend-api, sql-postgres, docker-ci, ml-basics, llm-basics, ai-system-design, algorithms, interview-prep |
+| `core.md` | Core (trunk) | python, async-python, testing, backend-api, api-design, sql-postgres, docker-ci, messaging-event-driven, ml-basics, llm-basics, ai-system-design, algorithms, interview-prep |
 | `applied-llm.md` | Applied LLM / GenAI Engineer | llm-apis, prompt-engineering, structured-output, tool-calling, llm-reliability, llm-cost-latency, text-to-sql |
 | `rag.md` | RAG Engineer | embeddings, vector-search, chunking-ingestion, retrieval-quality, rag-pipelines, graph-rag, search-relevance |
 | `agents.md` | AI Agents Engineer | agent-architecture, agent-memory, mcp, multi-agent, coding-agents |

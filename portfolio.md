@@ -38,12 +38,12 @@
 
 uk: Enterprise Knowledge Assistant
 en: Enterprise Knowledge Assistant
-skills: rag-pipelines, retrieval-quality, eval-pipelines, llm-observability, backend-api, docker-ci
+skills: rag-pipelines, retrieval-quality, eval-pipelines, llm-observability, backend-api, docker-ci, messaging-event-driven
 
 ### Description
 
-uk: Асистент, що відповідає на питання за корпоративними документами: завантаження PDF, DOCX і Markdown, асинхронна індексація, RAG з hybrid retrieval і reranking, відповіді з джерелами, ізоляція даних між tenants, оцінка якості та tracing. Стек: Python, FastAPI, PostgreSQL, pgvector, Redis, OpenAI, LangChain.
-en: An assistant that answers questions over company documents: PDF, DOCX and Markdown upload, asynchronous indexing, RAG with hybrid retrieval and reranking, answers with sources, data isolation between tenants, quality evaluation and tracing. Stack: Python, FastAPI, PostgreSQL, pgvector, Redis, OpenAI, LangChain.
+uk: Асистент, що відповідає на питання за корпоративними документами: завантаження PDF, DOCX і Markdown, асинхронна індексація, RAG з hybrid retrieval і reranking, відповіді з джерелами, ізоляція даних між tenants, оцінка якості та tracing. Стек: Python, FastAPI, PostgreSQL, pgvector, Redis, Amazon SQS/SNS (LocalStack), OpenAI, LangChain.
+en: An assistant that answers questions over company documents: PDF, DOCX and Markdown upload, asynchronous indexing, RAG with hybrid retrieval and reranking, answers with sources, data isolation between tenants, quality evaluation and tracing. Stack: Python, FastAPI, PostgreSQL, pgvector, Redis, Amazon SQS/SNS (LocalStack), OpenAI, LangChain.
 
 ### Requirements
 
@@ -51,6 +51,8 @@ en: An assistant that answers questions over company documents: PDF, DOCX and Ma
   en: PDF, DOCX and Markdown upload
 - uk: Асинхронна індексація
   en: Asynchronous indexing
+- uk: Індексація через SQS/SNS (LocalStack): transactional outbox, ідемпотентні consumers і DLQ з redrive
+  en: Indexing through SQS/SNS (LocalStack): a transactional outbox, idempotent consumers and a DLQ with redrive
 - uk: RAG з hybrid retrieval
   en: RAG with hybrid retrieval
 - Reranking
@@ -99,17 +101,19 @@ en: An agent that carries out multi-step business operations in a CRM: built on 
 
 uk: LLM Platform Gateway
 en: LLM Platform Gateway
-skills: llm-gateway, guardrails, prompt-injection, llm-data-privacy, eval-pipelines, llm-observability, llm-release-management, llm-cost-latency, docker-ci
+skills: llm-gateway, guardrails, prompt-injection, llm-data-privacy, eval-pipelines, llm-observability, llm-release-management, llm-cost-latency, docker-ci, api-design
 
 ### Description
 
-uk: Сервіс між застосунками та LLM-провайдерами з єдиним API для різних моделей: routing і fallback між провайдерами, кешування, rate limits і бюджет на tenant, guardrails (prompt injection, PII redaction), tracing з вартістю та latency кожного запиту. Набір eval проганяється в CI при зміні prompt чи моделі й блокує реліз при регресії. Стек: Python, FastAPI, PostgreSQL, Redis, LiteLLM або власний adapter, Langfuse, GitHub Actions.
-en: A service between applications and LLM providers with one API for different models: routing and fallback between providers, caching, rate limits and a budget per tenant, guardrails (prompt injection, PII redaction), tracing with the cost and latency of every request. An eval suite runs in CI when a prompt or model changes and blocks the release on a regression. Stack: Python, FastAPI, PostgreSQL, Redis, LiteLLM or an own adapter, Langfuse, GitHub Actions.
+uk: Сервіс між застосунками та LLM-провайдерами з єдиним API для різних моделей: routing і fallback між провайдерами, кешування, rate limits і бюджет на tenant, guardrails (prompt injection, PII redaction), tracing з вартістю та latency кожного запиту. Набір eval проганяється в CI при зміні prompt чи моделі й блокує реліз при регресії. Стек: Python, FastAPI, gRPC, PostgreSQL, Redis, LiteLLM або власний adapter, Langfuse, GitHub Actions.
+en: A service between applications and LLM providers with one API for different models: routing and fallback between providers, caching, rate limits and a budget per tenant, guardrails (prompt injection, PII redaction), tracing with the cost and latency of every request. An eval suite runs in CI when a prompt or model changes and blocks the release on a regression. Stack: Python, FastAPI, gRPC, PostgreSQL, Redis, LiteLLM or an own adapter, Langfuse, GitHub Actions.
 
 ### Requirements
 
 - uk: Єдиний API для щонайменше двох LLM-провайдерів
   en: One API for at least two LLM providers
+- uk: Внутрішній gRPC API зі streaming-відповідями, deadlines і `buf breaking` у CI поруч з OpenAI-сумісним REST
+  en: An internal gRPC API with streaming responses, deadlines and `buf breaking` in CI next to the OpenAI-compatible REST API
 - uk: Routing і fallback між провайдерами
   en: Routing and fallback between providers
 - uk: Кешування відповідей
@@ -189,12 +193,12 @@ en: A service that turns a brief and a product photo into ad creatives: scene im
 
 uk: AI Copilot Workspace
 en: AI Copilot Workspace
-skills: typescript, nextjs, ai-sdk-ui, fullstack-ai-integration, ai-ux, llm-apis, tool-calling, structured-output, rag-pipelines, llm-cost-latency, backend-api, docker-ci
+skills: typescript, nextjs, ai-sdk-ui, fullstack-ai-integration, ai-ux, llm-apis, tool-calling, structured-output, rag-pipelines, llm-cost-latency, backend-api, docker-ci, api-design
 
 ### Description
 
-uk: Веб-застосунок на Next.js, де команда працює з AI-асистентом над своїми документами: streaming-чат з джерелами у відповідях, tool calling з результатами у вигляді інтерактивних компонентів (таблиці, графіки, картки), завантаження файлів, історія розмов і feedback на кожну відповідь. LLM-логіка й RAG живуть у Python-бекенді, а фронтенд отримує типізований streaming через SSE. Стек: TypeScript, Next.js, Vercel AI SDK, Zod, Python, FastAPI, PostgreSQL, pgvector.
-en: A Next.js web app where a team works with an AI assistant over its own documents: a streaming chat with sources in the answers, tool calling whose results render as interactive components (tables, charts, cards), file upload, conversation history and feedback on every answer. LLM logic and RAG live in a Python backend, and the frontend receives a typed stream over SSE. Stack: TypeScript, Next.js, Vercel AI SDK, Zod, Python, FastAPI, PostgreSQL, pgvector.
+uk: Веб-застосунок на Next.js, де команда працює з AI-асистентом над своїми документами: streaming-чат з джерелами у відповідях, tool calling з результатами у вигляді інтерактивних компонентів (таблиці, графіки, картки), завантаження файлів, історія розмов і feedback на кожну відповідь. LLM-логіка й RAG живуть у Python-бекенді, а фронтенд отримує типізований streaming через SSE. Стек: TypeScript, Next.js, Vercel AI SDK, Zod, Python, FastAPI, Strawberry GraphQL, PostgreSQL, pgvector.
+en: A Next.js web app where a team works with an AI assistant over its own documents: a streaming chat with sources in the answers, tool calling whose results render as interactive components (tables, charts, cards), file upload, conversation history and feedback on every answer. LLM logic and RAG live in a Python backend, and the frontend receives a typed stream over SSE. Stack: TypeScript, Next.js, Vercel AI SDK, Zod, Python, FastAPI, Strawberry GraphQL, PostgreSQL, pgvector.
 
 ### Requirements
 
@@ -212,6 +216,8 @@ en: A Next.js web app where a team works with an AI assistant over its own docum
   en: Feedback, regenerate and message editing
 - uk: Типи API згенеровані з OpenAPI-схеми бекенду
   en: API types generated from the backend OpenAPI schema
+- uk: GraphQL API для даних робочого простору (документи, розмови, feedback) з DataLoader і обмеженням складності запитів
+  en: A GraphQL API for workspace data (documents, conversations, feedback) with DataLoader and query complexity limits
 - uk: Вартість і latency кожної розмови
   en: Cost and latency of every conversation
 - uk: E2E-тести ключових сценаріїв через Playwright

@@ -17,8 +17,10 @@ en: Builds systems that answer questions from a company's own data: document ing
 | async-python | 2 | 3 |
 | testing | 2 | 3 |
 | backend-api | 3 | 4 |
+| api-design | 2 | 3 |
 | sql-postgres | 3 | 4 |
 | docker-ci | 2 | 3 |
+| messaging-event-driven | 2 | 3 |
 | llm-basics | 3 | 4 |
 | llm-apis | 3 | 4 |
 | prompt-engineering | 2 | 3 |

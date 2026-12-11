@@ -992,6 +992,315 @@ en: What is a good way to handle errors in a service whose business logic lives 
 why.uk: Доменні винятки не залежать від HTTP, тож ту саму логіку можна викликати з воркера чи CLI. Внутрішні деталі не мають доходити до клієнта, а request id звʼязує відповідь із логами.
 why.en: Domain exceptions do not depend on HTTP, so the same logic can be called from a worker or CLI. Internals must not reach the client, and a request id links the response to the logs.
 
+## Skill: api-design
+
+uk: Дизайн API: REST, gRPC і GraphQL
+en: API design: REST, gRPC and GraphQL
+requires: backend-api
+
+### Description
+
+uk: Як спроєктувати контракт між сервісами й клієнтами і вибрати для нього стиль. REST: ресурси, семантика HTTP-методів і статус-кодів, cursor-пагінація, версіонування і deprecation, `Idempotency-Key`, асинхронні операції через 202 Accepted, помилки у форматі RFC 9457, ETag і optimistic concurrency. gRPC: protobuf і генерація коду, unary і streaming виклики, deadlines і cancellation, status codes, interceptors, еволюція схеми без breaking changes. GraphQL: схема і resolvers, проблема N+1 і DataLoader, mutations і помилки як типи, subscriptions, захист від дорогих запитів. А також SSE, WebSocket і webhooks з підписом. Для AI-систем це публічні API з довгими й дорогими операціями, внутрішні streaming-виклики моделей і BFF для фронтенду.
+en: How to design the contract between services and clients and choose a style for it. REST: resources, HTTP method and status code semantics, cursor pagination, versioning and deprecation, `Idempotency-Key`, async operations through 202 Accepted, RFC 9457 errors, ETags and optimistic concurrency. gRPC: protobuf and code generation, unary and streaming calls, deadlines and cancellation, status codes, interceptors, schema evolution without breaking changes. GraphQL: schema and resolvers, the N+1 problem and DataLoader, mutations and errors as types, subscriptions, protection against expensive queries. Plus SSE, WebSocket and signed webhooks. In AI systems this means public APIs with long, expensive operations, internal streaming model calls and a BFF for the frontend.
+
+### Sources
+
+- [RFC 9110: HTTP Semantics](https://www.rfc-editor.org/rfc/rfc9110)
+- [RFC 9457: Problem Details for HTTP APIs](https://www.rfc-editor.org/rfc/rfc9457)
+- [Google Cloud API Design Guide](https://cloud.google.com/apis/design)
+- [Microsoft REST API Guidelines](https://github.com/microsoft/api-guidelines)
+- [Stripe: Idempotent requests](https://docs.stripe.com/api/idempotent_requests)
+- [gRPC: Core concepts](https://grpc.io/docs/what-is-grpc/core-concepts/)
+- [gRPC: Python basics tutorial](https://grpc.io/docs/languages/python/basics/)
+- [gRPC: Deadlines](https://grpc.io/docs/guides/deadlines/)
+- [Protocol Buffers: Language Guide (proto3)](https://protobuf.dev/programming-guides/proto3/)
+- [Buf documentation](https://buf.build/docs/)
+- [GraphQL: Learn](https://graphql.org/learn/)
+- [Strawberry GraphQL](https://strawberry.rocks/docs)
+- [Strawberry: DataLoaders](https://strawberry.rocks/docs/guides/dataloaders)
+- [MDN: Server-sent events](https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events)
+- [Standard Webhooks](https://www.standardwebhooks.com/)
+
+### Tasks
+
+- uk: Спроєктувати REST-ресурси для документів і колекцій спершу як OpenAPI-схему: іменники у множині, вкладеність не глибше одного рівня, 201 з `Location`, 204, 404, 409 і 422 там, де вони доречні.
+  en: Design REST resources for documents and collections as an OpenAPI schema first: plural nouns, nesting no deeper than one level, and 201 with `Location`, 204, 404, 409 and 422 where they fit.
+- uk: Реалізувати cursor-пагінацію (keyset) з непрозорим `next_cursor`, фільтрами і сортуванням; показати, що offset-пагінація дає дублікати й пропуски, коли під час гортання додаються рядки.
+  en: Implement cursor (keyset) pagination with an opaque `next_cursor`, filters and sorting; show that offset pagination produces duplicates and gaps when rows are inserted while paging.
+- uk: Додати заголовок `Idempotency-Key` до `POST /generations`: зберігати ключ, хеш запиту і відповідь; повтор повертає ту саму відповідь без нового LLM-виклику, а той самий ключ з іншим тілом дає 422.
+  en: Add an `Idempotency-Key` header to `POST /generations`: store the key, a request hash and the response; a retry returns the same response without a new LLM call, and the same key with a different body gives a 422.
+- uk: Зробити довгу операцію асинхронною: `POST` повертає 202 Accepted з `Location` на `/jobs/{id}`, а статус задачі віддається з `Retry-After`.
+  en: Make a long operation async: `POST` returns 202 Accepted with a `Location` pointing at `/jobs/{id}`, and the job status is served with `Retry-After`.
+- uk: Перевести помилки на RFC 9457 (`application/problem+json` з `type`, `title`, `status`, `detail`, `instance`) з request id і без внутрішніх деталей.
+  en: Move errors to RFC 9457 (`application/problem+json` with `type`, `title`, `status`, `detail`, `instance`) with a request id and no internal details.
+- uk: Додати `ETag` до `GET /documents/{id}`: `If-None-Match` дає 304, а `PATCH` з `If-Match` на застарілій версії дає 412 замість тихого перезапису.
+  en: Add an `ETag` to `GET /documents/{id}`: `If-None-Match` gives a 304, and a `PATCH` with a stale `If-Match` gives a 412 instead of a silent overwrite.
+- uk: Зробити breaking change у `/v2`, залишивши `/v1` робочим із заголовками `Deprecation` і `Sunset`, і записати правила, які зміни сумісні, а які ні.
+  en: Make a breaking change in `/v2`, keep `/v1` working with `Deprecation` and `Sunset` headers, and write down which changes are compatible and which are not.
+- uk: Описати `.proto` для `DocumentService` з unary `GetDocument` і server-streaming `Summarize`, що стрімить токени; згенерувати код через `grpcio-tools` і написати async-сервер (`grpc.aio`) і клієнт.
+  en: Write a `.proto` for a `DocumentService` with a unary `GetDocument` and a server-streaming `Summarize` that streams tokens; generate code with `grpcio-tools` and write an async server (`grpc.aio`) and client.
+- uk: Додати в gRPC deadlines і cancellation (сервер зупиняє LLM-виклик, коли клієнт скасував запит), мапінг доменних помилок на `NOT_FOUND`, `INVALID_ARGUMENT`, `RESOURCE_EXHAUSTED` і `UNAVAILABLE`, а також interceptor для auth metadata і логування.
+  en: Add deadlines and cancellation to gRPC (the server stops the LLM call when the client cancels), map domain errors to `NOT_FOUND`, `INVALID_ARGUMENT`, `RESOURCE_EXHAUSTED` and `UNAVAILABLE`, and add an interceptor for auth metadata and logging.
+- uk: Розвинути `.proto`: додати поле, видалити інше з `reserved`, і запустити `buf breaking` у CI так, щоб він ловив несумісну зміну.
+  en: Evolve the `.proto`: add a field, remove another with `reserved`, and run `buf breaking` in CI so it catches an incompatible change.
+- uk: Підняти GraphQL на Strawberry поруч із FastAPI з типами `Document`, `Chunk` і `Conversation`; показати N+1 у SQL-логах для вкладеного запиту і прибрати його через DataLoader.
+  en: Serve GraphQL with Strawberry next to FastAPI with `Document`, `Chunk` and `Conversation` types; show the N+1 in the SQL logs for a nested query and remove it with a DataLoader.
+- uk: Захистити GraphQL: обмеження глибини і складності запиту, вимкнена introspection у production, persisted queries; mutations з input types і помилками як union-типами результату.
+  en: Protect GraphQL: query depth and complexity limits, introspection off in production, persisted queries; mutations with input types and errors as union result types.
+- uk: Зробити GraphQL subscription, що стрімить токени відповіді через WebSocket, і порівняти її з тим самим стрімом через SSE за складністю клієнта, проксі й reconnect.
+  en: Build a GraphQL subscription that streams answer tokens over WebSocket and compare it with the same stream over SSE on client complexity, proxies and reconnects.
+- uk: Надсилати webhooks про завершення задач з HMAC-підписом і timestamp (Standard Webhooks) і retries з backoff; отримувач перевіряє підпис, відкидає старі timestamp і обробляє подію ідемпотентно за її id.
+  en: Send job-completion webhooks with an HMAC signature and a timestamp (Standard Webhooks) and retries with backoff; the receiver verifies the signature, rejects old timestamps and handles the event idempotently by its id.
+- uk: Реалізувати одну операцію (класифікацію документа) як REST, gRPC і GraphQL, виміряти latency і розмір payload і скласти таблицю, коли який стиль брати.
+  en: Implement one operation (document classification) as REST, gRPC and GraphQL, measure latency and payload size, and write a table of when to pick each style.
+
+### Project
+
+uk: AI Document Service з трьома контрактами. Публічний REST API v1 спроєктований від OpenAPI-схеми: cursor-пагінація, `Idempotency-Key` для дорогих LLM-операцій, 202 Accepted з job-ресурсом і підписаними webhooks, помилки RFC 9457, ETag з optimistic concurrency, політика deprecation. Внутрішній gRPC-сервіс інференсу зі streaming-відповідями, deadlines і cancellation, а `buf breaking` у CI блокує несумісні зміни `.proto`. GraphQL BFF для фронтенду з DataLoader, лімітами складності і subscription для стріму відповіді. Contract tests перевіряють REST API за OpenAPI-схемою (Schemathesis), а README пояснює, чому кожен контракт отримав свій стиль.
+en: An AI Document Service with three contracts. A public REST API v1 designed from an OpenAPI schema: cursor pagination, `Idempotency-Key` for expensive LLM operations, 202 Accepted with a job resource and signed webhooks, RFC 9457 errors, ETags with optimistic concurrency and a deprecation policy. An internal gRPC inference service with streaming responses, deadlines and cancellation, and `buf breaking` in CI blocks incompatible `.proto` changes. A GraphQL BFF for the frontend with DataLoader, complexity limits and a subscription for the answer stream. Contract tests check the REST API against its OpenAPI schema (Schemathesis), and the README explains why each contract got its style.
+
+### Quiz: basic
+
+#### 1
+
+uk: Які HTTP-методи ідемпотентні за специфікацією?
+en: Which HTTP methods are idempotent by the specification?
+
+- [ ] uk: `GET`, `POST` і `PATCH`
+  en: `GET`, `POST` and `PATCH`
+- [x] uk: `GET`, `PUT` і `DELETE`
+  en: `GET`, `PUT` and `DELETE`
+- [ ] uk: Лише `GET`, бо решта методів змінюють стан
+  en: Only `GET`, since every other method changes state
+- [ ] uk: Усі методи, якщо сервер використовує транзакції
+  en: All methods, as long as the server uses transactions
+
+why.uk: Повтор `PUT` чи `DELETE` дає той самий стан, тому клієнти й проксі можуть їх безпечно повторювати. `POST` не ідемпотентний, тож для безпечних повторів йому потрібен `Idempotency-Key`.
+why.en: Repeating a `PUT` or a `DELETE` leaves the same state, so clients and proxies may retry them safely. `POST` is not idempotent, so it needs an `Idempotency-Key` for safe retries.
+
+#### 2
+
+uk: Запит запускає генерацію, що триває кілька хвилин. Яку відповідь повернути одразу?
+en: A request starts a generation that takes several minutes. What response should be returned right away?
+
+- [ ] uk: 200 OK з порожнім тілом, а результат клієнт потім знайде сам
+  en: 200 OK with an empty body, and the client finds the result later on its own
+- [ ] uk: 201 Created з результатом, тримаючи зʼєднання відкритим до кінця генерації
+  en: 201 Created with the result, keeping the connection open until generation ends
+- [x] uk: 202 Accepted з `Location` на ресурс задачі, за яким клієнт стежить за статусом
+  en: 202 Accepted with a `Location` pointing at a job resource where the client follows the status
+- [ ] uk: 504 Gateway Timeout, щоб клієнт повторив запит пізніше
+  en: 504 Gateway Timeout, so the client retries the request later
+
+why.uk: 202 означає «прийнято, але ще не виконано». Статус задачі можна опитувати з `Retry-After`, отримати через webhook або стрімити через SSE.
+why.en: 202 means "accepted but not done yet". The job status can be polled with `Retry-After`, delivered by a webhook or streamed over SSE.
+
+#### 3
+
+uk: Чим `PUT` відрізняється від `PATCH`?
+en: How does `PUT` differ from `PATCH`?
+
+- [x] uk: `PUT` замінює ресурс повністю переданим представленням, `PATCH` змінює лише вказані поля
+  en: `PUT` replaces the resource with the full representation sent, `PATCH` changes only the given fields
+- [ ] uk: `PUT` створює ресурси, а `PATCH` їх видаляє
+  en: `PUT` creates resources and `PATCH` deletes them
+- [ ] uk: `PATCH` завжди ідемпотентний, а `PUT` — ні
+  en: `PATCH` is always idempotent and `PUT` is not
+- [ ] uk: Різниці немає, це синоніми з різних версій HTTP
+  en: There is no difference, they are synonyms from different HTTP versions
+
+why.uk: Відсутнє в `PUT` поле означає, що його треба очистити, а в `PATCH` — що його не чіпають. `PATCH` не гарантує ідемпотентність, наприклад операція «додати елемент у список».
+why.en: A field missing from a `PUT` means it should be cleared, while in a `PATCH` it means it is left alone. `PATCH` is not guaranteed idempotent, for example an "append to a list" operation.
+
+#### 4
+
+uk: Що лежить в основі gRPC?
+en: What is gRPC built on?
+
+- [ ] uk: HTTP/1.1 і JSON, як у REST, але з іншими URL
+  en: HTTP/1.1 and JSON, like REST, but with different URLs
+- [ ] uk: WebSocket і текстові повідомлення у форматі GraphQL
+  en: WebSocket and text messages in GraphQL format
+- [x] uk: HTTP/2 і бінарний protobuf з контрактом у `.proto`, з якого генерують клієнт і сервер
+  en: HTTP/2 and binary protobuf with a `.proto` contract from which the client and server are generated
+- [ ] uk: Власний TCP-протокол, який не проходить через жодні проксі
+  en: A custom TCP protocol that cannot pass through any proxy
+
+why.uk: Звідси сильні сторони (компактні повідомлення, streaming в обидва боки, строгий контракт) і обмеження: браузер не викликає gRPC напряму, потрібен gRPC-Web або проксі.
+why.en: This gives its strengths (compact messages, streaming both ways, a strict contract) and its limits: a browser cannot call gRPC directly and needs gRPC-Web or a proxy.
+
+#### 5
+
+uk: Яку проблему насамперед розвʼязує GraphQL?
+en: What problem does GraphQL mainly solve?
+
+- [ ] uk: Робить запити швидшими за REST завдяки бінарному формату
+  en: It makes requests faster than REST thanks to a binary format
+- [x] uk: Клієнт одним запитом отримує саме ті поля й звʼязки, які йому потрібні, без over- і under-fetching
+  en: A client gets exactly the fields and relations it needs in one request, without over- or under-fetching
+- [ ] uk: Автоматично кешує всі відповіді на рівні HTTP
+  en: It caches every response automatically at the HTTP level
+- [ ] uk: Замінює базу даних, бо зберігає дані за схемою
+  en: It replaces the database, since it stores data by schema
+
+why.uk: Це зручно для фронтенду з багатьма повʼязаними сутностями. Ціна — складніше HTTP-кешування (один endpoint, зазвичай `POST`), N+1 у resolvers і потреба обмежувати дорогі запити.
+why.en: This suits a frontend with many related entities. The cost is harder HTTP caching (one endpoint, usually `POST`), N+1 in resolvers and the need to limit expensive queries.
+
+#### 6
+
+uk: Як краще стрімити токени LLM-відповіді в браузер для звичайного чату?
+en: What is the better way to stream LLM answer tokens to the browser in a regular chat?
+
+- [ ] uk: WebSocket, бо SSE не працює через HTTP
+  en: WebSocket, because SSE does not work over HTTP
+- [ ] uk: gRPC server streaming напряму з браузера
+  en: gRPC server streaming directly from the browser
+- [ ] uk: Опитувати endpoint раз на 100 мс
+  en: Poll an endpoint every 100 ms
+- [x] uk: SSE: односпрямований стрім поверх звичайного HTTP, простий клієнт і стандартний reconnect
+  en: SSE: a one-way stream over plain HTTP with a simple client and standard reconnects
+
+why.uk: У чаті запит іде звичайним `POST`, а назад тече стрім — це якраз SSE. WebSocket потрібен, коли обидві сторони постійно шлють дані, як у голосових агентах.
+why.en: In a chat the request is a plain `POST` and a stream flows back, which is exactly SSE. WebSocket is needed when both sides send data continuously, as in voice agents.
+
+#### 7
+
+uk: Користувач створює колекцію з назвою, яка вже зайнята (поле унікальне). Який статус-код повернути?
+en: A user creates a collection with a name that is already taken (the field is unique). Which status code should be returned?
+
+- [ ] uk: 400 Bad Request, бо запит неправильний
+  en: 400 Bad Request, because the request is wrong
+- [ ] uk: 500 Internal Server Error, бо БД кинула помилку unique constraint
+  en: 500 Internal Server Error, because the database raised a unique constraint error
+- [x] uk: 409 Conflict: запит коректний, але конфліктує з поточним станом ресурсу
+  en: 409 Conflict: the request is valid but conflicts with the current state of the resource
+- [ ] uk: 404 Not Found, бо нової колекції ще немає
+  en: 404 Not Found, because the new collection does not exist yet
+
+why.uk: 400 і 422 — про невалідний запит, 500 — про збій сервера. Помилку unique constraint з БД треба перехопити й перетворити на доменну помилку з 409.
+why.en: 400 and 422 are about an invalid request, 500 about a server fault. A unique constraint error from the database should be caught and turned into a domain error with a 409.
+
+### Quiz: advanced
+
+#### 1
+
+uk: Клієнт надіслав `POST /generations`, отримав timeout і повторив запит. Сервер обробив обидва, і користувач заплатив двічі. Як це виправити?
+en: A client sent `POST /generations`, got a timeout and retried. The server processed both and the user paid twice. How do you fix this?
+
+- [ ] uk: Заборонити клієнтам повторювати запити після timeout
+  en: Forbid clients from retrying after a timeout
+- [x] uk: `Idempotency-Key` від клієнта: сервер зберігає ключ і відповідь і на повтор повертає збережену відповідь
+  en: A client-sent `Idempotency-Key`: the server stores the key and the response and returns the stored response on a retry
+- [ ] uk: Замінити `POST` на `GET`, бо `GET` ідемпотентний
+  en: Replace `POST` with `GET`, since `GET` is idempotent
+- [ ] uk: Збільшити timeout клієнта, щоб повторів не було
+  en: Raise the client timeout so retries never happen
+
+why.uk: Timeout не означає, що запит не виконався, тому повтори неминучі. Ключ ще повʼязують з хешем тіла запиту, щоб той самий ключ з іншим тілом давав помилку, а не чужу відповідь.
+why.en: A timeout does not mean the request did not run, so retries are unavoidable. The key is also tied to a hash of the request body, so the same key with a different body gives an error, not someone else's response.
+
+#### 2
+
+uk: Стрічка документів гортається через `?offset=N&limit=20`, а нові документи додаються постійно. Що не так і що краще?
+en: A document feed is paged with `?offset=N&limit=20` while new documents keep arriving. What is wrong and what is better?
+
+- [ ] uk: Нічого: offset-пагінація стабільна, якщо є індекс
+  en: Nothing: offset pagination is stable as long as there is an index
+- [ ] uk: Треба збільшити `limit` до 1000, щоб клієнт отримав усе за раз
+  en: Raise `limit` to 1000 so the client gets everything at once
+- [x] uk: Вставки зсувають сторінки, тож зʼявляються дублікати й пропуски, а великий `OFFSET` повільний. Краще keyset-пагінація з курсором
+  en: Inserts shift the pages, producing duplicates and gaps, and a large `OFFSET` is slow. Keyset pagination with a cursor is better
+- [ ] uk: Треба кешувати всі сторінки в Redis на першому запиті
+  en: Cache every page in Redis on the first request
+
+why.uk: Keyset-запит (`WHERE (created_at, id) < (:c, :i) ORDER BY ... LIMIT 20`) стабільний і використовує індекс на будь-якій глибині. Курсор роблять непрозорим, щоб можна було змінити його вміст.
+why.en: A keyset query (`WHERE (created_at, id) < (:c, :i) ORDER BY ... LIMIT 20`) is stable and uses the index at any depth. The cursor is kept opaque so its contents can change.
+
+#### 3
+
+uk: GraphQL-запит повертає 50 документів з автором кожного, і в логах 51 SQL-запит. Як це виправити?
+en: A GraphQL query returns 50 documents with each one's author, and the logs show 51 SQL queries. How do you fix it?
+
+- [ ] uk: Перейти на REST, бо в GraphQL N+1 не виправляється
+  en: Switch to REST, since N+1 cannot be fixed in GraphQL
+- [ ] uk: Завжди завантажувати авторів у resolver документів, навіть коли їх не запитали
+  en: Always load authors in the documents resolver, even when they were not requested
+- [ ] uk: Кешувати кожного автора в Redis на 24 години
+  en: Cache each author in Redis for 24 hours
+- [x] uk: DataLoader: resolvers просять авторів за id, а loader збирає їх у пачку і робить один запит `WHERE id IN (...)`
+  en: A DataLoader: resolvers ask for authors by id and the loader batches them into one `WHERE id IN (...)` query
+
+why.uk: Resolver поля не знає про сусідні обʼєкти, тому N+1 — природна проблема GraphQL. DataLoader групує запити в межах одного request і кешує їх лише на цей request.
+why.en: A field resolver does not know about sibling objects, so N+1 is a natural GraphQL problem. A DataLoader batches lookups within one request and caches them only for that request.
+
+#### 4
+
+uk: Публічний GraphQL endpoint впав від запиту з вкладеністю 15 рівнів (`documents { chunks { document { chunks ... } } }`). Що мало це запобігти?
+en: A public GraphQL endpoint went down from a query nested 15 levels deep (`documents { chunks { document { chunks ... } } }`). What should have prevented it?
+
+- [x] uk: Ліміти глибини і складності запиту, timeouts, а для власних клієнтів — persisted queries
+  en: Query depth and complexity limits, timeouts, and persisted queries for first-party clients
+- [ ] uk: Rate limit на кількість HTTP-запитів за хвилину
+  en: A rate limit on HTTP requests per minute
+- [ ] uk: Вимкнення HTTPS, щоб запити оброблялися швидше
+  en: Turning off HTTPS so requests are processed faster
+- [ ] uk: Більший сервер, бо GraphQL просто потребує більше памʼяті
+  en: A bigger server, since GraphQL simply needs more memory
+
+why.uk: Один GraphQL-запит може коштувати як тисячі REST-викликів, тому лічильник HTTP-запитів не захищає. Обмежують вартість самого запиту, а persisted queries дозволяють виконувати лише заздалегідь відомі запити.
+why.en: One GraphQL query can cost as much as thousands of REST calls, so a counter of HTTP requests does not protect. The cost of the query itself is limited, and persisted queries allow only known queries to run.
+
+#### 5
+
+uk: У `.proto` видалили поле `string title = 3;`, а пізніше додали `int32 page_count = 3;`. Що станеться зі старими клієнтами?
+en: In a `.proto`, the field `string title = 3;` was removed and later `int32 page_count = 3;` was added. What happens to old clients?
+
+- [ ] uk: Нічого: protobuf зіставляє поля за назвою
+  en: Nothing: protobuf matches fields by name
+- [x] uk: Старі клієнти читатимуть поле 3 за старим типом і отримають зіпсовані дані або помилку декодування. Номер треба було позначити `reserved`
+  en: Old clients read field 3 with the old type and get corrupted data or a decode error. The number should have been marked `reserved`
+- [ ] uk: Сервер відмовиться стартувати, доки всі клієнти не оновляться
+  en: The server refuses to start until every client upgrades
+- [ ] uk: gRPC автоматично конвертує `string` в `int32`
+  en: gRPC converts `string` into `int32` automatically
+
+why.uk: У бінарному форматі поле ідентифікується номером, а не назвою. `reserved` для номерів і назв плюс `buf breaking` у CI не дають повторно використати номер.
+why.en: In the binary format a field is identified by its number, not its name. `reserved` for numbers and names plus `buf breaking` in CI prevent a number from being reused.
+
+#### 6
+
+uk: Система має публічний API для партнерів, внутрішні виклики між Python-сервісами з високим RPS і streaming, і фронтенд, який збирає екран з багатьох сутностей. Який розподіл стилів розумний?
+en: A system has a public API for partners, internal calls between Python services with high RPS and streaming, and a frontend that builds screens from many entities. Which split of styles makes sense?
+
+- [ ] uk: GraphQL усюди, бо він найгнучкіший
+  en: GraphQL everywhere, since it is the most flexible
+- [ ] uk: gRPC усюди, бо він найшвидший, а партнери згенерують клієнти
+  en: gRPC everywhere, since it is fastest and partners can generate clients
+- [x] uk: REST з OpenAPI для партнерів, gRPC всередині, GraphQL або REST як BFF для фронтенду
+  en: REST with OpenAPI for partners, gRPC internally, and GraphQL or REST as a BFF for the frontend
+- [ ] uk: REST усюди, бо для внутрішніх викликів streaming не потрібен
+  en: REST everywhere, since internal calls never need streaming
+
+why.uk: Для партнерів важлива доступність з будь-якої мови і кешування, всередині — строгий контракт, швидкість і streaming, а фронтенду — гнучкі вибірки. Один стиль на все зазвичай оптимізує під одного клієнта коштом інших.
+why.en: Partners need access from any language and caching, internal calls need a strict contract, speed and streaming, and the frontend needs flexible queries. One style for everything usually optimises for one client at the others' expense.
+
+#### 7
+
+uk: Два користувачі одночасно відкрили документ і зберегли зміни через `PATCH`. Зміни першого зникли. Як цього уникнути на рівні API?
+en: Two users opened a document at the same time and saved changes with `PATCH`. The first user's changes vanished. How do you prevent this at the API level?
+
+- [ ] uk: Блокувати документ на весь час, поки він відкритий у будь-кого
+  en: Lock the document the whole time anyone has it open
+- [ ] uk: Приймати лише останній запит і повертати 200 обом
+  en: Accept only the last request and return 200 to both
+- [ ] uk: Перейти з `PATCH` на `PUT`, бо `PUT` ідемпотентний
+  en: Switch from `PATCH` to `PUT`, since `PUT` is idempotent
+- [x] uk: Optimistic concurrency: `ETag` версії в `GET`, `If-Match` у `PATCH`, і 412, якщо версія вже змінилася
+  en: Optimistic concurrency: a version `ETag` on `GET`, `If-Match` on `PATCH`, and a 412 if the version has changed
+
+why.uk: Lost update не залежить від методу. Із `If-Match` другий клієнт дізнається про конфлікт і може перечитати документ і злити зміни, а довгих блокувань немає.
+why.en: A lost update does not depend on the method. With `If-Match` the second client learns about the conflict and can re-read the document and merge, with no long-held locks.
+
 ## Skill: sql-postgres
 
 uk: SQL, PostgreSQL та SQLAlchemy
@@ -1454,6 +1763,289 @@ en: The API's readiness check sends a test request to the external LLM provider 
 
 why.uk: Readiness має перевіряти власні залежності сервісу (БД, Redis), а не спільний зовнішній API: інакше збій провайдера одночасно вимикає всі репліки. Недоступність LLM обробляють у коді: timeout, circuit breaker, fallback або зрозуміла помилка користувачу.
 why.en: Readiness should check the service's own dependencies (database, Redis), not a shared external API; otherwise a provider outage takes every replica out at once. LLM unavailability is handled in code: timeout, circuit breaker, fallback or a clear error to the user.
+
+## Skill: messaging-event-driven
+
+uk: Event-driven архітектура та черги повідомлень
+en: Event-driven architecture and messaging
+requires: backend-api, docker-ci
+
+### Description
+
+uk: Як сервіси спілкуються, коли синхронного REST-виклику недостатньо: commands проти events, черга проти pub/sub проти логу подій, гарантії доставки (at-most-once, at-least-once, «exactly-once» через idempotent consumers), порядок повідомлень, dead-letter queues, backpressure і еволюція схеми подій (CloudEvents). Основна практика — AWS SQS і SNS (standard і FIFO черги, visibility timeout, long polling, DLQ і redrive, fan-out SNS → SQS з filter policies) локально через LocalStack. Огляд альтернатив і коли їх брати: Apache Kafka (партиції, consumer groups, offsets, retention і replay), RabbitMQ (exchanges, routing keys, ack і prefetch), Amazon EventBridge, Google Pub/Sub, Azure Service Bus, NATS і Redis Streams. Патерни: transactional outbox, saga, competing consumers. Архітектура: моноліт, modular monolith і мікросервіси, коли ділити сервіси і чого це коштує. Для AI-систем це основа ingestion-пайплайнів, довгих LLM-задач і обробки з урахуванням rate limits провайдера.
+en: How services talk when a synchronous REST call is not enough: commands versus events, a queue versus pub/sub versus an event log, delivery guarantees (at-most-once, at-least-once, "exactly-once" through idempotent consumers), message ordering, dead-letter queues, backpressure and event schema evolution (CloudEvents). The main practice is AWS SQS and SNS (standard and FIFO queues, visibility timeout, long polling, DLQ and redrive, SNS → SQS fan-out with filter policies), run locally through LocalStack. An overview of the alternatives and when to pick them: Apache Kafka (partitions, consumer groups, offsets, retention and replay), RabbitMQ (exchanges, routing keys, ack and prefetch), Amazon EventBridge, Google Pub/Sub, Azure Service Bus, NATS and Redis Streams. Patterns: transactional outbox, saga, competing consumers. Architecture: monolith, modular monolith and microservices, when to split services and what it costs. In AI systems this is the backbone of ingestion pipelines, long LLM jobs and processing that respects provider rate limits.
+
+### Sources
+
+- [Amazon SQS Developer Guide](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/welcome.html)
+- [Amazon SQS: Visibility timeout](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-visibility-timeout.html)
+- [Amazon SQS: Dead-letter queues](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-dead-letter-queues.html)
+- [Amazon SNS: Fan-out to Amazon SQS queues](https://docs.aws.amazon.com/sns/latest/dg/sns-sqs-as-subscriber.html)
+- [Boto3: SQS reference](https://boto3.amazonaws.com/v1/documentation/api/latest/reference/services/sqs.html)
+- [LocalStack documentation](https://docs.localstack.cloud/)
+- [Apache Kafka: Introduction](https://kafka.apache.org/intro)
+- [RabbitMQ Tutorials](https://www.rabbitmq.com/tutorials)
+- [Amazon EventBridge: What is EventBridge](https://docs.aws.amazon.com/eventbridge/latest/userguide/eb-what-is.html)
+- [Martin Fowler: What do you mean by "Event-Driven"?](https://martinfowler.com/articles/201701-event-driven.html)
+- [Martin Fowler: MonolithFirst](https://martinfowler.com/bliki/MonolithFirst.html)
+- [microservices.io: Transactional outbox](https://microservices.io/patterns/data/transactional-outbox.html)
+- [microservices.io: Saga](https://microservices.io/patterns/data/saga.html)
+- [CloudEvents](https://cloudevents.io/)
+
+### Tasks
+
+- uk: Додати LocalStack у `compose.yaml`, створити standard-чергу SQS і DLQ з redrive policy (`maxReceiveCount=3`) скриптом на boto3 і змінити API так, щоб після завантаження документа він публікував подію `document.uploaded` у чергу замість виклику обробки.
+  en: Add LocalStack to `compose.yaml`, create a standard SQS queue and a DLQ with a redrive policy (`maxReceiveCount=3`) from a boto3 script, and change the API so that after a document upload it publishes a `document.uploaded` event to the queue instead of calling the processing directly.
+- uk: Написати consumer з long polling (`WaitTimeSeconds=20`), отриманням пачками до 10 повідомлень і видаленням лише після успішної обробки. Вбити consumer посеред обробки і показати, що повідомлення знову стає видимим після visibility timeout.
+  en: Write a consumer with long polling (`WaitTimeSeconds=20`), batches of up to 10 messages and deletion only after successful processing. Kill the consumer mid-processing and show that the message becomes visible again after the visibility timeout.
+- uk: Для довгих LLM-викликів продовжувати visibility timeout через `ChangeMessageVisibility` (heartbeat) і показати, що без нього повільна обробка дає дублікати в іншому consumer.
+  en: For long LLM calls, extend the visibility timeout with `ChangeMessageVisibility` (a heartbeat) and show that without it slow processing produces duplicates in another consumer.
+- uk: Зробити consumer ідемпотентним: таблиця оброблених event id з unique constraint, запис у неї і бізнес-ефект в одній транзакції. Надіслати ту саму подію двічі і показати, що ефект застосовано один раз.
+  en: Make the consumer idempotent: a table of processed event ids with a unique constraint, written in the same transaction as the business effect. Send the same event twice and show the effect is applied once.
+- uk: Надіслати poison message, що завжди падає, переконатися, що після 3 спроб воно потрапляє в DLQ, а після виправлення повернути повідомлення з DLQ у робочу чергу через `StartMessageMoveTask`.
+  en: Send a poison message that always fails, confirm it lands in the DLQ after 3 attempts, and after the fix move it back to the main queue with `StartMessageMoveTask`.
+- uk: Реалізувати transactional outbox: запис документа і рядка в `outbox` в одній транзакції, окремий relay публікує подію і позначає рядок відправленим. Показати, що падіння між commit і публікацією не губить подію.
+  en: Implement a transactional outbox: the document row and an `outbox` row in one transaction, and a separate relay that publishes the event and marks the row as sent. Show that a crash between the commit and the publish does not lose the event.
+- uk: Зробити fan-out: SNS topic `document-events` з двома підписаними SQS-чергами (індексація і summarization), raw message delivery і filter policy за типом події. Показати, що третій consumer додається без змін у producer.
+  en: Build a fan-out: an SNS topic `document-events` with two subscribed SQS queues (indexing and summarization), raw message delivery and a filter policy on the event type. Show that a third consumer is added without changing the producer.
+- uk: Створити FIFO-чергу з `MessageGroupId` = id документа і показати, що події одного документа обробляються по порядку, а різних документів — паралельно; перевірити content-based deduplication.
+  en: Create a FIFO queue with `MessageGroupId` set to the document id and show that one document's events are processed in order while different documents run in parallel; check content-based deduplication.
+- uk: Обмежити concurrency consumer під rate limit LLM-провайдера: на 429 відкладати повідомлення через visibility timeout з backoff, а не падати. Вивести `ApproximateNumberOfMessagesVisible` і `ApproximateAgeOfOldestMessage` як метрики для autoscaling воркерів.
+  en: Limit the consumer's concurrency to the LLM provider's rate limit: on a 429, delay the message through the visibility timeout with backoff instead of failing. Expose `ApproximateNumberOfMessagesVisible` and `ApproximateAgeOfOldestMessage` as metrics for worker autoscaling.
+- uk: Запустити Kafka-сумісний Redpanda в Compose: topic з 3 партиціями, ключ — id документа, consumer group з двох consumers. Показати розподіл партицій і rebalance при зупинці одного consumer, а потім скинути offsets і перечитати події, щоб перебудувати пошуковий індекс.
+  en: Run the Kafka-compatible Redpanda in Compose: a topic with 3 partitions keyed by document id and a consumer group of two consumers. Show the partition assignment and the rebalance when one consumer stops, then reset the offsets and replay the events to rebuild the search index.
+- uk: (Опційно) Зробити той самий fan-out на RabbitMQ: topic exchange з routing keys, manual ack і `prefetch_count`; порівняти з SNS + SQS за гарантіями, операційними витратами і масштабуванням.
+  en: (Optional) Build the same fan-out on RabbitMQ: a topic exchange with routing keys, manual ack and `prefetch_count`; compare it with SNS + SQS on guarantees, operational cost and scaling.
+
+### Project
+
+uk: Event-driven ingestion документів: API (modular monolith) зберігає документ і подію через transactional outbox, relay публікує події в SNS, а окремі SQS-черги живлять consumers для парсингу, embeddings і summarization. Consumers ідемпотентні, мають DLQ з процедурою redrive, FIFO там, де важливий порядок, обмеження concurrency під rate limits LLM і heartbeat для довгих викликів. Trace id передається через message attributes від API до кожного consumer, глибина й вік черг видно в метриках. Усе запускається локально через LocalStack у Docker Compose, integration tests перевіряють дублікати, падіння consumer і poison messages. У README є ADR: чому SQS/SNS, а не Kafka чи RabbitMQ, і чому modular monolith, а не мікросервіси.
+en: Event-driven document ingestion: the API (a modular monolith) stores the document and its event through a transactional outbox, a relay publishes events to SNS, and separate SQS queues feed consumers for parsing, embeddings and summarization. Consumers are idempotent, have a DLQ with a redrive procedure, use FIFO where order matters, cap concurrency to LLM rate limits and send heartbeats for long calls. A trace id travels in message attributes from the API to every consumer, and queue depth and age show up in metrics. Everything runs locally through LocalStack in Docker Compose, and integration tests cover duplicates, consumer crashes and poison messages. The README has an ADR: why SQS/SNS rather than Kafka or RabbitMQ, and why a modular monolith rather than microservices.
+
+### Quiz: basic
+
+#### 1
+
+uk: Чим event відрізняється від command?
+en: How does an event differ from a command?
+
+- [ ] uk: Event завжди синхронний, а command завжди передається асинхронно через чергу
+  en: An event is always synchronous, while a command always travels asynchronously through a queue
+- [x] uk: Event повідомляє, що щось уже сталося, і не знає своїх отримувачів; command просить конкретного отримувача щось зробити
+  en: An event states that something already happened and does not know its receivers; a command asks a specific receiver to do something
+- [ ] uk: Різниці немає: це дві назви одного повідомлення в різних брокерах
+  en: There is no difference: they are two names for the same message in different brokers
+- [ ] uk: Command можна надіслати лише через REST, а event — лише через Kafka
+  en: A command can only be sent over REST, and an event only through Kafka
+
+why.uk: `document.uploaded` — event: producer не знає, хто його слухає, і нових consumers додають без змін у ньому. `summarize_document` — command з одним очікуваним виконавцем.
+why.en: `document.uploaded` is an event: the producer does not know who listens, and new consumers are added without changing it. `summarize_document` is a command with one expected handler.
+
+#### 2
+
+uk: Яку гарантію доставки дає standard-черга SQS?
+en: What delivery guarantee does a standard SQS queue give?
+
+- [ ] uk: Exactly-once і строгий порядок FIFO для всіх повідомлень черги
+  en: Exactly-once delivery and strict FIFO order for every message in the queue
+- [ ] uk: At-most-once: повідомлення може загубитися, але ніколи не прийде двічі
+  en: At-most-once: a message may be lost but never arrives twice
+- [x] uk: At-least-once: повідомлення може прийти більше одного разу і не по порядку
+  en: At-least-once: a message may arrive more than once and out of order
+- [ ] uk: Exactly-once, якщо consumer видаляє повідомлення одразу після отримання
+  en: Exactly-once, as long as the consumer deletes the message right after receiving it
+
+why.uk: Тому consumers мають бути ідемпотентними. FIFO-черги дають порядок у межах `MessageGroupId` і дедуплікацію у 5-хвилинному вікні, але ціною нижчої пропускної здатності.
+why.en: That is why consumers must be idempotent. FIFO queues give ordering within a `MessageGroupId` and deduplication in a 5-minute window, at the cost of lower throughput.
+
+#### 3
+
+uk: Consumer отримав повідомлення з SQS і впав, не видаливши його. Що станеться?
+en: A consumer received a message from SQS and crashed without deleting it. What happens?
+
+- [ ] uk: Повідомлення втрачено, бо SQS видаляє його в момент отримання
+  en: The message is lost, because SQS deletes it on receipt
+- [ ] uk: Повідомлення одразу переходить у DLQ без повторних спроб
+  en: The message moves straight to the DLQ without further attempts
+- [ ] uk: Черга блокується, доки цей самий consumer не перезапуститься
+  en: The queue is blocked until the same consumer restarts
+- [x] uk: Після visibility timeout повідомлення знову стане видимим і його отримає інший consumer
+  en: After the visibility timeout the message becomes visible again and another consumer receives it
+
+why.uk: Отримання лише ховає повідомлення на visibility timeout. Видалити його має consumer після успішної обробки, інакше воно повернеться в чергу, а після `maxReceiveCount` спроб піде в DLQ.
+why.en: Receiving only hides the message for the visibility timeout. The consumer must delete it after successful processing, otherwise it returns to the queue and after `maxReceiveCount` attempts goes to the DLQ.
+
+#### 4
+
+uk: Навіщо потрібна dead-letter queue?
+en: What is a dead-letter queue for?
+
+- [x] uk: Щоб повідомлення, які раз у раз падають, не блокували обробку і їх можна було розібрати й повторити окремо
+  en: So messages that keep failing do not block processing and can be inspected and retried separately
+- [ ] uk: Щоб зберігати копію кожного успішно обробленого повідомлення для аудиту
+  en: To keep a copy of every successfully processed message for auditing
+- [ ] uk: Щоб пришвидшити доставку пріоритетних повідомлень в обхід основної черги
+  en: To speed up delivery of priority messages by bypassing the main queue
+- [ ] uk: Щоб автоматично видаляти повідомлення старші за 14 днів
+  en: To delete messages older than 14 days automatically
+
+why.uk: Без DLQ poison message повертається в чергу безкінечно і марнує ресурси. На глибину DLQ ставлять alert, а після виправлення повідомлення повертають через redrive.
+why.en: Without a DLQ a poison message returns to the queue forever and wastes resources. An alert goes on the DLQ depth, and after the fix messages are moved back with a redrive.
+
+#### 5
+
+uk: Подію `document.uploaded` мають обробити два незалежні сервіси: індексація і summarization. Як це зробити на AWS?
+en: The `document.uploaded` event must be handled by two independent services: indexing and summarization. How do you do it on AWS?
+
+- [ ] uk: Одна SQS-черга, з якої читають обидва сервіси
+  en: One SQS queue that both services read from
+- [x] uk: SNS topic, на який підписано по одній SQS-черзі на кожен сервіс
+  en: An SNS topic with one SQS queue per service subscribed to it
+- [ ] uk: Producer надсилає подію прямо в HTTP endpoint кожного сервісу
+  en: The producer sends the event straight to each service's HTTP endpoint
+- [ ] uk: Одна FIFO-черга з двома `MessageGroupId`, по одному на кожен сервіс
+  en: One FIFO queue with two `MessageGroupId` values, one per service
+
+why.uk: З однієї черги кожне повідомлення отримає лише один consumer (competing consumers). Fan-out через SNS дає кожному сервісу власну копію, власні retries і власну DLQ.
+why.en: From one queue each message goes to only one consumer (competing consumers). An SNS fan-out gives each service its own copy, its own retries and its own DLQ.
+
+#### 6
+
+uk: Чим Kafka принципово відрізняється від SQS?
+en: How does Kafka fundamentally differ from SQS?
+
+- [ ] uk: Kafka не гарантує збереження повідомлень і тримає їх лише в памʼяті брокера
+  en: Kafka does not persist messages and keeps them only in the broker's memory
+- [ ] uk: Kafka підтримує лише одного consumer на topic
+  en: Kafka supports only one consumer per topic
+- [x] uk: Kafka — це лог: повідомлення лишаються після читання, кожна consumer group веде свій offset і може перечитати події
+  en: Kafka is a log: messages stay after reading, each consumer group tracks its own offset and can replay events
+- [ ] uk: Kafka гарантує глобальний порядок повідомлень на весь topic
+  en: Kafka guarantees a global message order across the whole topic
+
+why.uk: Порядок у Kafka гарантується лише в межах партиції, тому ключ (наприклад, id документа) визначає, що йде по порядку. Retention і replay — головна причина брати Kafka замість черги.
+why.en: Kafka guarantees order only within a partition, so the key (for example the document id) decides what stays in order. Retention and replay are the main reasons to pick Kafka over a queue.
+
+#### 7
+
+uk: Коли синхронний REST-виклик між сервісами кращий за асинхронне повідомлення?
+en: When is a synchronous REST call between services better than an asynchronous message?
+
+- [ ] uk: Коли обробка триває кілька хвилин і може впасти посередині
+  en: When processing takes several minutes and may fail halfway
+- [x] uk: Коли викликачу потрібна відповідь зараз, щоб продовжити, наприклад перевірка прав перед показом даних
+  en: When the caller needs the answer now to continue, for example a permission check before showing data
+- [ ] uk: Коли ту саму подію мають отримати кілька незалежних сервісів
+  en: When several independent services must receive the same event
+- [ ] uk: Коли сервіс-отримувач часто недоступний і навантаження має піки
+  en: When the receiving service is often down and the load has spikes
+
+why.uk: Черга розвʼязує часову залежність: отримувач може бути недоступний, навантаження вирівнюється. Але якщо результат потрібен для відповіді користувачу прямо зараз, асинхронність лише ускладнить потік.
+why.en: A queue removes temporal coupling: the receiver may be down and load is smoothed out. But when the result is needed for the user's response right now, async only complicates the flow.
+
+### Quiz: advanced
+
+#### 1
+
+uk: Сервіс записує документ у PostgreSQL, а потім публікує подію в SNS. Процес падає між commit і публікацією. Що це за проблема і як її вирішують?
+en: A service writes a document to PostgreSQL and then publishes an event to SNS. The process crashes between the commit and the publish. What is the problem and how is it solved?
+
+- [ ] uk: Проблеми немає: SNS сам повторить публікацію після перезапуску процесу
+  en: There is no problem: SNS retries the publish itself after the process restarts
+- [ ] uk: Спершу публікувати подію, а потім робити commit, тоді нічого не загубиться
+  en: Publish the event first and commit afterwards, then nothing is lost
+- [x] uk: Dual write: подія губиться. Рішення — transactional outbox: подія пишеться в ту саму транзакцію, а relay публікує її окремо
+  en: A dual write: the event is lost. The fix is a transactional outbox: the event is written in the same transaction and a relay publishes it separately
+- [ ] uk: Огорнути commit і публікацію в одну розподілену транзакцію через two-phase commit між PostgreSQL і SNS
+  en: Wrap the commit and the publish in one distributed transaction with two-phase commit between PostgreSQL and SNS
+
+why.uk: Зміна порядку лише міняє проблему: подія про документ, якого немає. SNS не підтримує 2PC. Outbox дає at-least-once публікацію, тому consumers все одно мають бути ідемпотентними.
+why.en: Swapping the order only swaps the problem: an event about a document that does not exist. SNS does not support 2PC. An outbox gives at-least-once publishing, so consumers must still be idempotent.
+
+#### 2
+
+uk: Visibility timeout черги — 30 секунд, а виклик LLM у consumer триває до 2 хвилин. Що відбувається і як виправити?
+en: The queue's visibility timeout is 30 seconds and the LLM call in the consumer takes up to 2 minutes. What happens and how do you fix it?
+
+- [ ] uk: SQS сам продовжить timeout, бо бачить, що consumer ще працює
+  en: SQS extends the timeout by itself because it sees the consumer is still working
+- [x] uk: Повідомлення стає видимим посеред обробки і його бере інший consumer. Треба timeout більший за максимальну обробку або heartbeat через `ChangeMessageVisibility`
+  en: The message becomes visible mid-processing and another consumer takes it. Set a timeout above the maximum processing time or send heartbeats with `ChangeMessageVisibility`
+- [ ] uk: Повідомлення одразу йде в DLQ, бо обробка перевищила timeout
+  en: The message goes straight to the DLQ because processing exceeded the timeout
+- [ ] uk: Нічого не відбувається, бо timeout рахується лише після видалення повідомлення
+  en: Nothing happens, because the timeout only starts counting after the message is deleted
+
+why.uk: Це типове джерело подвійних LLM-викликів і подвійних витрат. Heartbeat краще за величезний timeout: якщо consumer справді впав, повідомлення повернеться швидко.
+why.en: This is a common source of duplicate LLM calls and double spend. A heartbeat beats a huge timeout: if the consumer really died, the message comes back quickly.
+
+#### 3
+
+uk: Topic у Kafka має 6 партицій, а в consumer group запустили 10 consumers. Що буде?
+en: A Kafka topic has 6 partitions and a consumer group runs 10 consumers. What happens?
+
+- [ ] uk: Кожна партиція обробляється паралельно кількома consumers, тож пропускна здатність зросте в 10 разів
+  en: Each partition is processed in parallel by several consumers, so throughput grows tenfold
+- [ ] uk: Kafka автоматично створить ще 4 партиції під нових consumers
+  en: Kafka automatically creates 4 more partitions for the new consumers
+- [x] uk: 6 consumers отримають по партиції, а 4 простоюватимуть: паралелізм обмежений кількістю партицій
+  en: 6 consumers get one partition each and 4 sit idle: parallelism is capped by the partition count
+- [ ] uk: Consumer group не запуститься, доки consumers більше, ніж партицій
+  en: The consumer group refuses to start while there are more consumers than partitions
+
+why.uk: Одна партиція в групі читається одним consumer, щоб зберегти порядок. Кількість партицій планують наперед під пікову паралельність.
+why.en: Within a group a partition is read by one consumer to keep order. The partition count is planned upfront for peak parallelism.
+
+#### 4
+
+uk: Команда з 4 інженерів починає новий AI-продукт і пропонує одразу 8 мікросервісів. Що розумніше?
+en: A team of 4 engineers starts a new AI product and proposes 8 microservices from day one. What is wiser?
+
+- [ ] uk: 8 мікросервісів, бо так система одразу масштабується і її легше змінювати
+  en: 8 microservices, because the system then scales from day one and is easier to change
+- [x] uk: Modular monolith з чіткими межами модулів, а окремі сервіси виносити, коли є реальна причина: інший профіль навантаження (GPU, LLM-воркери), незалежний деплой чи окрема команда
+  en: A modular monolith with clear module boundaries, splitting out services when there is a real reason: a different load profile (GPU, LLM workers), independent deploys or a separate team
+- [ ] uk: Один моноліт без меж між модулями, бо межі можна провести пізніше без зусиль
+  en: One monolith without module boundaries, since boundaries can be drawn later with no effort
+- [ ] uk: Serverless-функцію на кожен endpoint, бо це те саме, що мікросервіси, але дешевше
+  en: A serverless function per endpoint, since it is the same as microservices but cheaper
+
+why.uk: Мікросервіси коштують мережевих збоїв, розподілених транзакцій, окремого деплою й observability на кожен сервіс. Чіткі межі модулів дозволяють винести сервіс пізніше без переписування.
+why.en: Microservices cost network failures, distributed transactions, and separate deploys and observability per service. Clear module boundaries let you extract a service later without a rewrite.
+
+#### 5
+
+uk: Після зміни embedding-моделі треба перебудувати індекс з усіх подій `document.*` за останні 60 днів. Який брокер для цього підходить?
+en: After an embedding model change you must rebuild the index from all `document.*` events of the last 60 days. Which broker fits?
+
+- [ ] uk: SQS, бо можна збільшити retention черги до 60 днів
+  en: SQS, because the queue retention can be raised to 60 days
+- [ ] uk: RabbitMQ, бо він зберігає всі повідомлення після ack
+  en: RabbitMQ, because it keeps every message after the ack
+- [ ] uk: SNS, бо він зберігає історію опублікованих повідомлень для нових підписників
+  en: SNS, because it keeps a history of published messages for new subscribers
+- [x] uk: Kafka (або Kinesis) з відповідним retention: нова consumer group перечитує події з потрібного offset
+  en: Kafka (or Kinesis) with a matching retention: a new consumer group replays events from the right offset
+
+why.uk: SQS тримає повідомлення максимум 14 днів і видаляє їх після обробки, RabbitMQ видаляє після ack, SNS не зберігає історію. Replay — сильна сторона логу, а для черг джерелом правди лишається БД.
+why.en: SQS keeps messages for at most 14 days and deletes them after processing, RabbitMQ deletes them after the ack, and SNS keeps no history. Replay is the log's strength; with queues the database stays the source of truth.
+
+#### 6
+
+uk: Замовлення в AI-сервісі проходить кроки: списати кредити, запустити генерацію, надіслати результат. Генерація впала після списання. Як координувати такий процес між сервісами?
+en: An order in an AI service goes through steps: charge credits, run the generation, deliver the result. The generation failed after the charge. How do you coordinate such a process across services?
+
+- [ ] uk: Розподілена транзакція через two-phase commit між усіма сервісами
+  en: A distributed transaction with two-phase commit across all services
+- [x] uk: Saga: кожен крок — локальна транзакція, а при збої виконуються компенсуючі дії, наприклад повернення кредитів
+  en: A saga: each step is a local transaction, and on failure compensating actions run, such as refunding the credits
+- [ ] uk: Повторювати генерацію безкінечно, доки вона не пройде, бо кредити вже списано
+  en: Retry the generation forever until it succeeds, since the credits are already charged
+- [ ] uk: Нічого не робити: клієнт сам звернеться в підтримку
+  en: Do nothing: the client will contact support on their own
+
+why.uk: 2PC між сервісами і брокерами майже не застосовний. Saga буває хореографією (сервіси реагують на події) або оркестрацією (координатор, наприклад Temporal), і кожен крок має компенсацію.
+why.en: 2PC across services and brokers is rarely practical. A saga is either choreographed (services react to events) or orchestrated (a coordinator such as Temporal), and every step has a compensation.
 
 ## Skill: ml-basics
 
