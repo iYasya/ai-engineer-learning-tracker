@@ -21,7 +21,7 @@ en: Deploys open-weight LLMs on its own GPUs: picks the hardware, configures inf
 | ml-basics | 2 | 3 |
 | llm-basics | 3 | 4 |
 | pytorch | 2 | 3 |
-| llm-apis | 1 | 2 |
+| llm-apis | 2 | 2 |
 | llm-cost-latency | 2 | 3 |
 | eval-design | 1 | 2 |
 | hf-transformers | 1 | 2 |
@@ -32,6 +32,7 @@ en: Deploys open-weight LLMs on its own GPUs: picks the hardware, configures inf
 | model-serving | 3 | 4 |
 | quantization | 3 | 4 |
 | inference-optimization | 3 | 4 |
+| ai-system-design | 2 | 3 |
 | algorithms | 2 | 3 |
 | interview-prep | 3 | 4 |
 
@@ -39,7 +40,7 @@ en: Deploys open-weight LLMs on its own GPUs: picks the hardware, configures inf
 
 uk: Основи GPU для inference
 en: GPU fundamentals for inference
-requires: ml-basics
+requires: ml-basics, pytorch
 
 ### Description
 
@@ -253,14 +254,14 @@ requires: gpu-fundamentals, docker-ci
 
 ### Description
 
-uk: Запуск open-weight моделей в inference-серверах vLLM і SGLang (TGI зараз у maintenance mode) з OpenAI-compatible API: chat templates, streaming, continuous batching. Ключові параметри сервера (`--max-model-len`, `--gpu-memory-utilization`, `--tensor-parallel-size`), GPU-контейнери, кеш ваг і холодний старт, health checks, Prometheus-метрики, autoscaling та serving кількох LoRA-адаптерів.
-en: Running open-weight models in the vLLM and SGLang inference servers (TGI is now in maintenance mode) behind an OpenAI-compatible API: chat templates, streaming, continuous batching. Key server settings (`--max-model-len`, `--gpu-memory-utilization`, `--tensor-parallel-size`), GPU containers, weight caching and cold starts, health checks, Prometheus metrics, autoscaling and serving several LoRA adapters.
+uk: Запуск open-weight моделей в inference-серверах vLLM і SGLang (TGI зараз у maintenance mode) з OpenAI-compatible API: chat templates, streaming, continuous batching. Ключові параметри сервера (`--max-model-len`, `--gpu-memory-utilization`, `--tensor-parallel-size`), стратегії parallelism (tensor, pipeline, data, expert) і коли яку обирати, serving Mixture-of-Experts моделей (активні проти загальних параметрів), GPU-контейнери, кеш ваг і холодний старт, health checks, Prometheus-метрики, autoscaling та serving кількох LoRA-адаптерів.
+en: Running open-weight models in the vLLM and SGLang inference servers (TGI is now in maintenance mode) behind an OpenAI-compatible API: chat templates, streaming, continuous batching. Key server settings (`--max-model-len`, `--gpu-memory-utilization`, `--tensor-parallel-size`), parallelism strategies (tensor, pipeline, data and expert parallelism and when to use each), serving Mixture-of-Experts models (active versus total parameters), GPU containers, weight caching and cold starts, health checks, Prometheus metrics, autoscaling and serving several LoRA adapters.
 
 ### Sources
 
 - [vLLM: Online serving (OpenAI-compatible server)](https://docs.vllm.ai/en/latest/serving/online_serving/)
-- [vLLM: Using Docker](https://docs.vllm.ai/en/latest/deployment/docker.html)
-- [vLLM: Production metrics](https://docs.vllm.ai/en/latest/usage/metrics.html)
+- [vLLM: Using Docker](https://docs.vllm.ai/en/latest/deployment/docker/)
+- [vLLM: Production metrics](https://docs.vllm.ai/en/latest/usage/metrics/)
 - [SGLang documentation](https://docs.sglang.io/)
 - [NVIDIA Container Toolkit: Installation guide](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html)
 - [Anyscale: How continuous batching enables 23x throughput in LLM inference](https://www.anyscale.com/blog/continuous-batching-llm-inference)
@@ -279,6 +280,8 @@ en: Running open-weight models in the vLLM and SGLang inference servers (TGI is 
   en: Under load, scrape `vllm:num_requests_running`, `vllm:num_requests_waiting` and `vllm:kv_cache_usage_perc` from `/metrics` and chart them in Grafana.
 - uk: Запустити ту саму модель у SGLang і переключити на неї клієнтський код, змінивши лише конфіг, а потім порівняти відповіді та tokens/s на однакових запитах.
   en: Run the same model in SGLang and switch the client code to it by changing config only, then compare answers and tokens/s on identical requests.
+- uk: Для open-weight MoE-моделі порахувати памʼять під ваги за загальними й за активними параметрами, запустити її на доступних GPU (можна орендований) з tensor parallelism, а за підтримки вашою версією vLLM ще й з expert parallelism, і порівняти памʼять та throughput; письмово пояснити, коли обрали б pipeline або data parallelism.
+  en: For an open-weight MoE model, compute the weight memory from total and from active parameters, run it on available GPUs (a rented one is fine) with tensor parallelism, and with expert parallelism too if your vLLM version supports it, then compare memory and throughput; explain in writing when you would pick pipeline or data parallelism.
 
 ### Project
 
@@ -467,8 +470,8 @@ requires: gpu-fundamentals
 
 ### Description
 
-uk: Weight-only quantization (W8A16, W4A16) проти quantization ваг і активацій (W8A8, FP8), методи GPTQ і AWQ, bitsandbytes (int8, NF4) і GGUF для llama.cpp. Calibration data, outliers в активаціях, quantization KV cache, а також оцінка втрати якості через perplexity і задачі вашого домену.
-en: Weight-only quantization (W8A16, W4A16) versus quantizing weights and activations (W8A8, FP8), the GPTQ and AWQ methods, bitsandbytes (int8, NF4) and GGUF for llama.cpp. Calibration data, activation outliers, KV cache quantization, and measuring quality loss through perplexity and tasks from your own domain.
+uk: Weight-only quantization (W8A16, W4A16) проти quantization ваг і активацій (W8A8, FP8), 4-бітні floating-point формати MXFP4 і NVFP4 (microscaling-блоки зі спільним scale, апаратна підтримка на новіших GPU, зокрема Blackwell, їх використовують у релізах open-weight моделей), методи GPTQ і AWQ, bitsandbytes (int8, NF4) і GGUF для llama.cpp. Calibration data, outliers в активаціях, quantization KV cache, а також оцінка втрати якості через perplexity і задачі вашого домену.
+en: Weight-only quantization (W8A16, W4A16) versus quantizing weights and activations (W8A8, FP8), the 4-bit floating-point formats MXFP4 and NVFP4 (microscaling blocks with a shared scale, hardware support on newer GPUs such as Blackwell, used in open-weight model releases), the GPTQ and AWQ methods, bitsandbytes (int8, NF4) and GGUF for llama.cpp. Calibration data, activation outliers, KV cache quantization, and measuring quality loss through perplexity and tasks from your own domain.
 
 ### Sources
 
@@ -493,6 +496,8 @@ en: Weight-only quantization (W8A16, W4A16) versus quantizing weights and activa
   en: Convert a model to GGUF, quantize it to Q8_0 and Q4_K_M with llama.cpp and compare file size and CPU tokens/s.
 - uk: Увімкнути у vLLM `--kv-cache-dtype fp8` на GPU, що це підтримує, і порівняти максимальну concurrency з логів старту та якість на своєму eval.
   en: Turn on `--kv-cache-dtype fp8` in vLLM on a GPU that supports it and compare the maximum concurrency from the startup logs and the quality on your eval.
+- uk: Порівняти FP8- або FP4-чекпойнт (MXFP4 чи NVFP4) з int4 AWQ або GPTQ тієї ж моделі за якістю на своєму eval і throughput у vLLM, наскільки дозволяє наявне залізо (можна орендований GPU), а в нотатках вказати, чи кернели були нативними для цього GPU.
+  en: Compare an FP8 or FP4 checkpoint (MXFP4 or NVFP4) with an int4 AWQ or GPTQ one of the same model on quality on your eval and throughput in vLLM, as far as the available hardware allows (a rented GPU is fine), and note whether the kernels were native for that GPU.
 
 ### Project
 
@@ -665,6 +670,23 @@ en: What does an FP8 KV cache give first of all compared with a bf16 KV cache?
 why.uk: FP8 займає 1 байт замість 2, тож у ту саму памʼять влазить приблизно вдвічі більше токенів: більше одночасних запитів або довший контекст. Ваги це не зачіпає, а якість, особливо на довгому контексті, треба перевірити eval.
 why.en: FP8 takes 1 byte instead of 2, so about twice as many tokens fit in the same memory: more concurrent requests or longer context. It does not touch the weights, and quality, especially on long contexts, has to be checked with evals.
 
+#### 5
+
+uk: Команда хоче запустити NVFP4-чекпойнт на парку A100 заради швидкості 4-бітних матмулів. Що тут не так?
+en: A team wants to run an NVFP4 checkpoint on a fleet of A100s for the speed of 4-bit matmuls. What is wrong with this?
+
+- [ ] uk: A100 має FP4 tensor cores, треба лише оновити драйвер
+  en: The A100 has FP4 tensor cores, only the driver needs updating
+- [x] uk: Нативні FP4-матмули потребують новіших GPU, як Blackwell
+  en: Native FP4 matmuls need newer GPUs such as Blackwell
+- [ ] uk: Блоковий scale в NVFP4 неможливо застосувати до ваг моделі
+  en: NVFP4 block scales cannot be applied to model weights
+- [ ] uk: NVFP4 дає ту саму швидкість на будь-якому GPU, лише файл менший
+  en: NVFP4 gives the same speed on any GPU, only the file is smaller
+
+why.uk: MXFP4 і NVFP4 зберігають 4-бітні значення з блоковим scale, але апаратне прискорення FP4 є на новіших GPU (Blackwell). На A100 у кращому разі лишається економія памʼяті з dequantization, а часто формат взагалі не підтримується, тож швидкість треба міряти, а для такого парку обирати int4 AWQ або GPTQ чи FP8-аналог залежно від підтримки.
+why.en: MXFP4 and NVFP4 store 4-bit values with a block scale, but hardware acceleration of FP4 exists on newer GPUs (Blackwell). On an A100 at best you keep the memory savings with dequantization, and often the format is not supported at all, so speed has to be measured, and for such a fleet you pick int4 AWQ or GPTQ or an FP8 option depending on support.
+
 ## Skill: inference-optimization
 
 uk: Оптимізація inference
@@ -673,8 +695,8 @@ requires: model-serving, quantization
 
 ### Description
 
-uk: Prefill і decode, KV cache та PagedAttention, prefix caching, chunked prefill, FlashAttention і speculative decoding (draft model, n-gram, EAGLE, MTP). Метрики TTFT, TPOT/ITL, throughput і goodput, методика бенчмарків на реалістичному навантаженні, профілювання kernels і disaggregated prefill/decode.
-en: Prefill and decode, the KV cache and PagedAttention, prefix caching, chunked prefill, FlashAttention and speculative decoding (draft model, n-gram, EAGLE, MTP). The TTFT, TPOT/ITL, throughput and goodput metrics, benchmarking on realistic load, kernel profiling and disaggregated prefill/decode.
+uk: Prefill і decode, KV cache та PagedAttention, prefix caching, chunked prefill, FlashAttention і speculative decoding (draft model, n-gram, EAGLE, MTP). Метрики TTFT, TPOT (середній час на токен у запиті), ITL (розподіл пауз між токенами), throughput і goodput, MoE-моделі та parallelism (tensor, pipeline, data, expert), методика бенчмарків на реалістичному навантаженні, профілювання kernels і disaggregated prefill/decode.
+en: Prefill and decode, the KV cache and PagedAttention, prefix caching, chunked prefill, FlashAttention and speculative decoding (draft model, n-gram, EAGLE, MTP). The TTFT, TPOT (average time per token within a request), ITL (the distribution of gaps between tokens), throughput and goodput metrics, MoE models and parallelism (tensor, pipeline, data, expert), benchmarking on realistic load, kernel profiling and disaggregated prefill/decode.
 
 ### Sources
 
@@ -682,8 +704,8 @@ en: Prefill and decode, the KV cache and PagedAttention, prefix caching, chunked
 - [Fast Inference from Transformers via Speculative Decoding](https://arxiv.org/abs/2211.17192)
 - [SARATHI: Efficient LLM Inference by Piggybacking Decodes with Chunked Prefills](https://arxiv.org/abs/2308.16369)
 - [DistServe: Disaggregating Prefill and Decoding for Goodput-optimized LLM Serving](https://arxiv.org/abs/2401.09670)
-- [vLLM: Optimization and tuning](https://docs.vllm.ai/en/latest/configuration/optimization.html)
-- [vLLM: `vllm bench serve`](https://docs.vllm.ai/en/latest/cli/bench/serve.html)
+- [vLLM: Optimization and tuning](https://docs.vllm.ai/en/latest/configuration/optimization/)
+- [vLLM: `vllm bench serve`](https://docs.vllm.ai/en/latest/cli/bench/serve/)
 
 ### Tasks
 
@@ -777,20 +799,20 @@ why.en: The draft proposes several tokens and the target model checks them in on
 
 #### 5
 
-uk: Що вимірює TPOT (або ITL)?
-en: What does TPOT (or ITL) measure?
+uk: Що вимірює TPOT?
+en: What does TPOT measure?
 
 - [ ] uk: Час від надсилання запиту до першого токена
   en: The time from sending a request to the first token
 - [ ] uk: Токени, які сервер генерує за секунду для всіх запитів
   en: Tokens the server generates per second across all requests
-- [x] uk: Час між послідовними output-токенами в межах одного запиту
-  en: The time between consecutive output tokens within one request
+- [x] uk: Середній час на один output-токен після першого в межах запиту
+  en: The average time per output token after the first one within a request
 - [ ] uk: Час обробки одного токена prompt під час prefill
   en: The time to process one prompt token during prefill
 
-why.uk: TPOT (time per output token) та ITL (inter-token latency) описують, як швидко «друкується» відповідь для конкретного користувача. Сумарні tokens/s сервера — це throughput, а час до першого токена — TTFT.
-why.en: TPOT (time per output token) and ITL (inter-token latency) describe how fast a reply "types out" for a given user. The server's total tokens/s is throughput, and the time to the first token is TTFT.
+why.uk: TPOT (time per output token) — це (час відповіді мінус TTFT) / (кількість токенів мінус 1) для запиту, тобто те, як швидко «друкується» відповідь. ITL (inter-token latency) — це розподіл пауз між сусідніми токенами: його середнє близьке до TPOT, але p95/p99 показують затримки й нерівномірність. Сумарні tokens/s сервера — це throughput, а час до першого токена — TTFT.
+why.en: TPOT (time per output token) is (response time minus TTFT) / (tokens minus 1) for a request, that is, how fast a reply "types out". ITL (inter-token latency) is the distribution of gaps between adjacent tokens: its mean is close to TPOT, but p95/p99 expose stalls and jitter. The server's total tokens/s is throughput, and the time to the first token is TTFT.
 
 #### 6
 
@@ -878,3 +900,20 @@ en: When should you consider disaggregated prefill/decode (separate instances fo
 
 why.uk: Розділення дає змогу окремо масштабувати й налаштовувати фази та прибирає їхню взаємну інтерференцію. Але KV cache треба передавати між інстансами, а складність експлуатації зростає, тож це окуповується на великому масштабі зі швидким interconnect, а не на одному GPU.
 why.en: Splitting lets you scale and tune the phases separately and removes their interference. But the KV cache has to move between instances and operations get more complex, so it pays off at large scale with a fast interconnect, not on a single GPU.
+
+#### 5
+
+uk: Команда оцінила GPU під MoE-модель за активними параметрами (10B із 100B загальних, приблизно 20 GB у bf16), але сервер падає з OOM на старті. Чому?
+en: A team sized GPUs for an MoE model by its active parameters (10B of 100B total, about 20 GB in bf16), but the server runs out of memory at startup. Why?
+
+- [ ] uk: Router завантажує всі експерти в KV cache під час prefill
+  en: The router loads all experts into the KV cache during prefill
+- [ ] uk: MoE-моделі не підтримують quantization, тож ваги завжди у bf16
+  en: MoE models do not support quantization, so weights are always bf16
+- [x] uk: Різні токени йдуть до різних експертів, тож у памʼяті мають бути ваги всіх експертів
+  en: Different tokens go to different experts, so all experts' weights must be in memory
+- [ ] uk: Активні параметри рахуються за запит, тож решта ваг мусить лежати на диску
+  en: Active parameters are counted per request, so the remaining weights must be on disk
+
+why.uk: Активні параметри визначають обчислення на токен (і тому швидкість), але router обирає експертів окремо для кожного токена, тож усі експерти мають бути в памʼяті, а розмір ваг відповідає загальним параметрам (тут близько 200 GB у bf16). Для такої моделі потрібні кілька GPU з tensor або expert parallelism, quantization, а на кількох вузлах ще й pipeline або data parallelism.
+why.en: Active parameters set the compute per token (and so the speed), but the router picks experts per token, so all experts must be in memory and the weight size follows the total parameters (about 200 GB in bf16 here). Such a model needs several GPUs with tensor or expert parallelism, quantization, and across several nodes pipeline or data parallelism as well.

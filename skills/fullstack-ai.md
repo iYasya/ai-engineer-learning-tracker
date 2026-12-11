@@ -24,12 +24,15 @@ en: Ships LLM features to users across the full stack: TypeScript and Next.js on
 | tool-calling | 2 | 3 |
 | llm-cost-latency | 1 | 2 |
 | rag-pipelines | 1 | 2 |
-| eval-design | 1 | 2 |
+| eval-design | 2 | 3 |
 | ai-ux | 2 | 3 |
 | typescript | 3 | 4 |
 | nextjs | 3 | 4 |
 | ai-sdk-ui | 3 | 4 |
 | fullstack-ai-integration | 2 | 4 |
+| prompt-injection | 1 | 2 |
+| llm-observability | 1 | 2 |
+| ai-system-design | 2 | 3 |
 | algorithms | 2 | 3 |
 | interview-prep | 3 | 4 |
 
@@ -232,8 +235,8 @@ why.en: The Pydantic models are already the single source of truth, and FastAPI 
 
 #### 4
 
-uk: Клієнт читає SSE-потік, ділить кожен chunk по `\n\n` і парсить кожну частину як JSON. Зрідка трапляється `SyntaxError`. Яка причина?
-en: A client reads an SSE stream, splits each chunk on `\n\n` and parses each part as JSON. Occasionally it throws a `SyntaxError`. What is the cause?
+uk: Клієнт читає SSE-потік, ділить кожен chunk по `\n\n` і парсить кожну частину як JSON (після зрізання префікса `data: `). Зрідка трапляється `SyntaxError`. Яка причина?
+en: A client reads an SSE stream, splits each chunk on `\n\n` and parses each part as JSON (after stripping the `data: ` prefix). Occasionally it throws a `SyntaxError`. What is the cause?
 
 - [ ] uk: Сервер іноді надсилає подію без поля `data:`
   en: The server sometimes sends an event without a `data:` field
@@ -255,8 +258,8 @@ requires: typescript
 
 ### Description
 
-uk: Next.js як фреймворк для AI-застосунків: App Router з layouts і routing через папки, Server Components за замовчуванням і Client Components через `'use client'`, межа між ними та які props можуть її перетнути. Завантаження даних у Server Components, Server Actions для змін, Route Handlers для API та streaming-відповідей, streaming UI через `loading.tsx` і Suspense, обробка помилок через `error.tsx`, caching і revalidation. Секрети лише на сервері (пакет `server-only`, а префікс `NEXT_PUBLIC_` відкриває змінну браузеру), автентифікація з перевіркою доступу в кожній дії, timeouts для довгих LLM-викликів і деплой через Docker з `output: 'standalone'` або на Vercel.
-en: Next.js as a framework for AI applications: the App Router with layouts and folder-based routing, Server Components by default and Client Components through `'use client'`, the boundary between them and which props may cross it. Data loading in Server Components, Server Actions for mutations, Route Handlers for APIs and streaming responses, streaming UI with `loading.tsx` and Suspense, error handling with `error.tsx`, caching and revalidation. Secrets stay on the server (the `server-only` package, while the `NEXT_PUBLIC_` prefix exposes a variable to the browser), authentication with an access check in every action, timeouts for long LLM calls and deployment with Docker and `output: 'standalone'` or on Vercel.
+uk: Next.js як фреймворк для AI-застосунків: App Router з layouts і routing через папки, Server Components за замовчуванням і Client Components через `'use client'`, межа між ними та які props можуть її перетнути. Завантаження даних у Server Components, Server Actions для змін, Route Handlers для API та streaming-відповідей, streaming UI через `loading.tsx` і Suspense, обробка помилок через `error.tsx`, caching і revalidation. Основи React: компоненти й props, стан через `useState`/`useEffect`, рендер і повторний рендер, `key` у списках, controlled inputs. Секрети лише на сервері (пакет `server-only`, а префікс `NEXT_PUBLIC_` відкриває змінну браузеру), автентифікація з перевіркою доступу в кожній дії (proxy, `proxy.ts`, до Next.js 16 називався middleware, не є межею безпеки), timeouts для довгих LLM-викликів і деплой через Docker з `output: 'standalone'` або на Vercel.
+en: Next.js as a framework for AI applications: the App Router with layouts and folder-based routing, Server Components by default and Client Components through `'use client'`, the boundary between them and which props may cross it. Data loading in Server Components, Server Actions for mutations, Route Handlers for APIs and streaming responses, streaming UI with `loading.tsx` and Suspense, error handling with `error.tsx`, caching and revalidation. React fundamentals: components and props, state with `useState`/`useEffect`, rendering and re-rendering, `key` in lists, controlled inputs. Secrets stay on the server (the `server-only` package, while the `NEXT_PUBLIC_` prefix exposes a variable to the browser), authentication with an access check in every action (the proxy, `proxy.ts`, called middleware before Next.js 16, is not a security boundary), timeouts for long LLM calls and deployment with Docker and `output: 'standalone'` or on Vercel.
 
 ### Sources
 
@@ -269,6 +272,8 @@ en: Next.js as a framework for AI applications: the App Router with layouts and 
 
 ### Tasks
 
+- uk: Написати клієнтський компонент `ChatInput` з controlled input і `useState`: список повідомлень рендерити через `map` зі стабільним `key` (id, а не індекс), показати в консолі, коли компонент рендериться повторно, і прибрати зайвий `useEffect`, що лише копіює один стан в інший.
+  en: Write a `ChatInput` client component with a controlled input and `useState`: render the message list with `map` using a stable `key` (an id, not the index), log in the console when the component re-renders, and remove a needless `useEffect` that only copies one state into another.
 - uk: Створити застосунок через `create-next-app` з TypeScript і App Router: спільний layout з навігацією, дві сторінки та динамічний route `app/chats/[id]/page.tsx`.
   en: Create an app with `create-next-app` using TypeScript and the App Router: a shared layout with navigation, two pages and a dynamic route `app/chats/[id]/page.tsx`.
 - uk: Завантажити список розмов з PostgreSQL у Server Component, додати `loading.tsx` і `error.tsx` та переконатися, що драйвер бази не потрапив у клієнтський bundle.
@@ -277,8 +282,8 @@ en: Next.js as a framework for AI applications: the App Router with layouts and 
   en: Write a Server Action that creates a conversation: it checks the session, validates input with Zod and refreshes the list with `revalidatePath`.
 - uk: Написати Route Handler `app/api/chat/route.ts`, що стрімить відповідь моделі через `ReadableStream`, і перевірити пошуком у `.next/static`, що API-ключа немає в браузерних файлах.
   en: Write a Route Handler `app/api/chat/route.ts` that streams a model response through a `ReadableStream`, and check by searching `.next/static` that the API key is not in the browser files.
-- uk: Захистити сторінки, Server Actions і Route Handlers автентифікацією (Auth.js або інша бібліотека) так, щоб доступ перевірявся в самій дії чи handler, а не лише в middleware.
-  en: Protect pages, Server Actions and Route Handlers with authentication (Auth.js or another library) so that access is checked inside the action or handler itself, not only in middleware.
+- uk: Захистити сторінки, Server Actions і Route Handlers автентифікацією (Auth.js або інша бібліотека) так, щоб доступ перевірявся в самій дії чи handler, а не лише в proxy (`proxy.ts`, до Next.js 16 — middleware).
+  en: Protect pages, Server Actions and Route Handlers with authentication (Auth.js or another library) so that access is checked inside the action or handler itself, not only in the proxy (`proxy.ts`, called middleware before Next.js 16).
 - uk: Зібрати Docker-образ з `output: 'standalone'`, порівняти його розмір з наївним образом і передавати секрети через змінні середовища під час запуску.
   en: Build a Docker image with `output: 'standalone'`, compare its size with a naive image and pass secrets as environment variables at run time.
 
@@ -391,6 +396,23 @@ en: A Server Action is called only from a form on a protected page. Does it need
 why.uk: Next.js створює для кожної дії HTTP-endpoint, і його можна викликати напряму поза сторінкою. TypeScript-типи в runtime не перевіряються, тому авторизацію й валідацію (наприклад, Zod) роблять у самій дії.
 why.en: Next.js creates an HTTP endpoint for every action, and it can be called directly outside the page. TypeScript types are not checked at runtime, so authorisation and validation (for example, with Zod) happen inside the action itself.
 
+#### 7
+
+uk: Список повідомлень рендериться через `messages.map(...)`, і елементи можуть додаватися на початок та видалятися. Що краще використати як `key`?
+en: A message list is rendered with `messages.map(...)`, and items can be added at the start and removed. What is best to use as the `key`?
+
+- [ ] uk: Індекс елемента в масиві
+  en: The item's index in the array
+- [ ] uk: `Math.random()`, щоб ключі точно не збігалися
+  en: `Math.random()`, so the keys never collide
+- [x] uk: Стабільний унікальний id повідомлення
+  en: A stable unique message id
+- [ ] uk: `key` не потрібен, бо React порівнює елементи за вмістом
+  en: No `key` is needed, because React compares items by content
+
+why.uk: React за `key` розуміє, який елемент є тим самим між рендерами, і зберігає його стан. З індексом після вставки на початок стан (наприклад, введений текст) переїде до іншого елемента, а випадковий ключ щоразу пересоздає всі елементи.
+why.en: React uses `key` to tell which element is the same between renders and preserves its state. With an index, after an insertion at the start the state (for example, typed text) moves to a different element, and a random key recreates every element on each render.
+
 ### Quiz: advanced
 
 #### 1
@@ -412,37 +434,37 @@ why.en: The boundary between server and client components is a network boundary:
 
 #### 2
 
-uk: Доступ до `/admin` перевіряється лише в middleware за matcher. Чому цього мало?
-en: Access to `/admin` is checked only in middleware through a matcher. Why is this not enough?
+uk: Доступ до `/admin` перевіряється лише в proxy (`proxy.ts`, до Next.js 16 — middleware) за matcher. Чому цього мало?
+en: Access to `/admin` is checked only in the proxy (`proxy.ts`, called middleware before Next.js 16) through a matcher. Why is this not enough?
 
-- [ ] uk: Middleware виконується лише при першому завантаженні сторінки
-  en: Middleware runs only on the first page load
-- [ ] uk: Middleware не має доступу до cookies, тож не бачить сесії
-  en: Middleware cannot read cookies, so it cannot see the session
-- [ ] uk: Middleware виконується після рендеру сторінки, тож дані вже віддано
-  en: Middleware runs after the page renders, so the data is already sent
+- [ ] uk: Proxy виконується лише при першому завантаженні сторінки
+  en: The proxy runs only on the first page load
+- [ ] uk: Proxy не має доступу до cookies, тож не бачить сесії
+  en: The proxy cannot read cookies, so it cannot see the session
+- [ ] uk: Proxy виконується після рендеру сторінки, тож дані вже віддано
+  en: The proxy runs after the page renders, so the data is already sent
 - [x] uk: Server Actions і Route Handlers можна викликати напряму, а matcher легко щось пропускає
   en: Server Actions and Route Handlers can be called directly, and a matcher easily misses something
 
-why.uk: Middleware зручний для швидких редиректів, але не є межею безпеки: шлях може не потрапити в matcher, а були й вразливості з його обходом. Перевірку доступу дублюють у шарі доступу до даних, у кожній дії та handler.
-why.en: Middleware is handy for quick redirects but is not a security boundary: a path may not match, and there have been vulnerabilities that bypass it. The access check is repeated in the data access layer, in every action and handler.
+why.uk: Proxy (раніше middleware) зручний для швидких редиректів, але не є межею безпеки: шлях може не потрапити в matcher, а були й вразливості з його обходом. Перевірку доступу дублюють у шарі доступу до даних, у кожній дії та handler.
+why.en: The proxy (formerly middleware) is handy for quick redirects but is not a security boundary: a path may not match, and there have been vulnerabilities that bypass it. The access check is repeated in the data access layer, in every action and handler.
 
 #### 3
 
-uk: Агентний запит у Route Handler триває 2–3 хвилини, і на serverless-хостингу частина запитів обривається. Який підхід найнадійніший?
-en: An agent request in a Route Handler takes 2–3 minutes, and on serverless hosting some requests get cut off. Which approach is most reliable?
+uk: Route Handler зі streaming-відповіддю моделі на serverless-хостингу іноді обривається приблизно на 60-й секунді, хоча модель ще генерує. Що з цього випливає?
+en: A Route Handler streaming a model response on serverless hosting sometimes gets cut off at about 60 seconds while the model is still generating. What follows from this?
 
-- [ ] uk: Перенести виклик у Client Component, щоб timeout сервера не діяв
-  en: Move the call into a Client Component so the server timeout does not apply
-- [x] uk: Запускати агента як фонову задачу й показувати прогрес через окремий потік або polling
-  en: Run the agent as a background job and show progress through a separate stream or polling
-- [ ] uk: Повторювати запит з клієнта, доки він не встигне завершитися
-  en: Retry the request from the client until it manages to finish
-- [ ] uk: Зменшити `max_tokens`, щоб модель відповідала швидше
-  en: Lower `max_tokens` so the model answers faster
+- [ ] uk: Streaming-відповідь не рахується в ліміт часу, тож причина в мережі користувача
+  en: A streaming response does not count toward the time limit, so the cause is the user's network
+- [ ] uk: Ліміт задає `max_tokens` провайдера, тож його треба збільшити
+  en: The limit comes from the provider's `max_tokens`, so it must be raised
+- [x] uk: Функція має ліміт часу виконання; його піднімають через `maxDuration` у межах плану хостингу
+  en: The function has an execution time limit; raise it with `maxDuration` within the hosting plan's maximum
+- [ ] uk: Ліміт діє лише на Server Components, а Route Handlers його не мають
+  en: The limit applies only to Server Components, while Route Handlers have none
 
-why.uk: `maxDuration` і streaming допомагають до певної межі, але функції мають жорсткий ліміт часу, а зʼєднання рвуться. Фонова задача переживає обрив, а клієнт може перепідключитися до прогресу; виклик з браузера відкрив би API-ключ.
-why.en: `maxDuration` and streaming help up to a point, but functions have a hard time limit and connections drop. A background job survives a disconnect and the client can reconnect to its progress; calling from the browser would expose the API key.
+why.uk: Serverless-функція живе обмежений час навіть тоді, коли вона стрімить: після ліміту зʼєднання закривається. У Route Handler експортують `export const maxDuration = …`, але верхня межа залежить від плану й платформи. Якщо задача довша за неї, потрібна фонова задача (див. інтеграцію з Python-бекендом).
+why.en: A serverless function lives for a limited time even while it streams: after the limit the connection is closed. In a Route Handler you export `export const maxDuration = …`, but the upper bound depends on the plan and platform. If the job takes longer than that, you need a background job (see the Python backend integration).
 
 #### 4
 
@@ -469,8 +491,8 @@ requires: nextjs, llm-apis, tool-calling
 
 ### Description
 
-uk: AI SDK як шар над провайдерами в TypeScript. AI SDK Core: `generateText` і `streamText`, structured output за Zod-схемою, tools з `inputSchema` і `execute`, багатокрокові tool loops з обмеженням через `stopWhen`. AI SDK UI: hook `useChat`, повідомлення як `UIMessage` з типізованими `parts` (текст, tool calls, джерела, reasoning), stream protocol між Route Handler і клієнтом. Generative UI: рендер tool calls за станом (вхід стрімиться, вхід готовий, результат, помилка) як React-компонентів і підтвердження небезпечних дій користувачем. Зупинка й повтор генерації, стани помилок, збереження історії, облік usage на повідомлення та зміна провайдера без змін UI.
-en: The AI SDK as a provider layer in TypeScript. AI SDK Core: `generateText` and `streamText`, structured output with a Zod schema, tools with `inputSchema` and `execute`, multi-step tool loops capped with `stopWhen`. AI SDK UI: the `useChat` hook, messages as `UIMessage` with typed `parts` (text, tool calls, sources, reasoning), the stream protocol between a Route Handler and the client. Generative UI: rendering tool calls by state (input streaming, input ready, output, error) as React components, and user confirmation of dangerous actions. Stopping and regenerating, error states, persisting history, usage tracking per message and switching providers without UI changes.
+uk: AI SDK як шар над провайдерами в TypeScript. AI SDK Core: `generateText` і `streamText`, structured output за Zod-схемою, tools з `inputSchema` і `execute`, багатокрокові tool loops з обмеженням через `stopWhen`. AI SDK UI: hook `useChat`, повідомлення як `UIMessage` з типізованими `parts` (текст, tool calls, джерела, reasoning), stream protocol між Route Handler і клієнтом. Generative UI: рендер tool calls за станом (вхід стрімиться, вхід готовий, результат, помилка) як React-компонентів і підтвердження небезпечних дій користувачем. Зупинка й повтор генерації, стани помилок, збереження історії, облік usage на повідомлення та зміна провайдера без змін UI. Завдання орієнтовані на AI SDK v5 (`inputSchema`, `stopWhen`, `UIMessage`); новіші версії можуть змінювати API й додають вбудоване підтвердження викликів tools, тож звіряйтеся з документацією актуальної версії.
+en: The AI SDK as a provider layer in TypeScript. AI SDK Core: `generateText` and `streamText`, structured output with a Zod schema, tools with `inputSchema` and `execute`, multi-step tool loops capped with `stopWhen`. AI SDK UI: the `useChat` hook, messages as `UIMessage` with typed `parts` (text, tool calls, sources, reasoning), the stream protocol between a Route Handler and the client. Generative UI: rendering tool calls by state (input streaming, input ready, output, error) as React components, and user confirmation of dangerous actions. Stopping and regenerating, error states, persisting history, usage tracking per message and switching providers without UI changes. The tasks target AI SDK v5 (`inputSchema`, `stopWhen`, `UIMessage`); newer versions may change the API and add built-in tool approval, so check the docs for the current version.
 
 ### Sources
 
@@ -679,7 +701,7 @@ why.en: The browser fetches images on its own, so a URL like `https://evil.examp
 
 uk: Інтеграція фронтенду з AI-бекендом
 en: Frontend and AI backend integration
-requires: nextjs, backend-api
+requires: nextjs, backend-api, ai-sdk-ui
 
 ### Description
 
@@ -695,6 +717,8 @@ en: How to join a Next.js frontend with a Python AI backend. Where the LLM logic
 - [AWS: Uploading objects with presigned URLs](https://docs.aws.amazon.com/AmazonS3/latest/userguide/PresignedUrlUploadObject.html)
 - [OpenTelemetry: Context propagation](https://opentelemetry.io/docs/concepts/context-propagation/)
 - [Playwright documentation](https://playwright.dev/docs/intro)
+- [nginx: ngx_http_proxy_module, proxy_buffering](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_buffering)
+- [RFC 7519: JSON Web Token (JWT)](https://www.rfc-editor.org/rfc/rfc7519)
 
 ### Tasks
 
@@ -807,20 +831,20 @@ why.en: An E2E test checks the link between the UI, the BFF and the backend, not
 
 #### 6
 
-uk: Користувач закрив вкладку під час streaming-відповіді. Що має зробити FastAPI?
-en: The user closed the tab during a streaming answer. What should FastAPI do?
+uk: Фронтенд на `app.example.com` викликає FastAPI на `api.example.com` прямо з браузера з cookie-сесією, і запити падають з CORS-помилкою. Як це виправити?
+en: The frontend on `app.example.com` calls FastAPI on `api.example.com` straight from the browser with a cookie session, and requests fail with a CORS error. How do you fix it?
 
-- [ ] uk: Нічого, бо зʼєднання закриється саме після відповіді
-  en: Nothing, because the connection closes by itself after the answer
-- [ ] uk: Повторити відповідь, коли клієнт повернеться
-  en: Repeat the answer when the client returns
-- [x] uk: Помітити відключення клієнта й зупинити виклик моделі
-  en: Notice the client disconnect and stop the model call
-- [ ] uk: Записати помилку 500 у лог
-  en: Log a 500 error
+- [ ] uk: Поставити `allow_origins=["*"]`, бо wildcard дозволяє будь-яке джерело разом із cookies
+  en: Set `allow_origins=["*"]`, since a wildcard allows any origin together with cookies
+- [ ] uk: Додати CORS-заголовки у відповідь Next.js-сторінки, з якої йде запит
+  en: Add the CORS headers to the response of the Next.js page that sends the request
+- [ ] uk: Надсилати запити з `mode: 'no-cors'`, щоб браузер не перевіряв заголовки
+  en: Send the requests with `mode: 'no-cors'` so the browser skips the header check
+- [x] uk: Вказати точний origin з `allow_credentials=True` у FastAPI або ходити через BFF на тому ж origin
+  en: List the exact origin with `allow_credentials=True` in FastAPI, or go through a BFF on the same origin
 
-why.uk: Інакше модель допише відповідь, яку ніхто не прочитає, і її токени будуть оплачені. У FastAPI це `await request.is_disconnected()` або скасування задачі генератора; виняток — коли відповідь свідомо дочитують на сервері, щоб зберегти.
-why.en: Otherwise the model finishes an answer nobody reads, and its tokens are billed. In FastAPI this is `await request.is_disconnected()` or cancellation of the generator task; the exception is when the answer is deliberately finished on the server to be saved.
+why.uk: CORS-заголовки має віддавати сервер, до якого йде запит, тобто FastAPI. Із credentials браузер відкидає `Access-Control-Allow-Origin: *`, тож потрібен точний origin. `no-cors` дає непрозору відповідь, яку JavaScript не може прочитати. BFF на тому ж origin прибирає CORS зовсім і не робить бекенд публічним.
+why.en: The CORS headers must come from the server the request goes to, that is FastAPI. With credentials the browser rejects `Access-Control-Allow-Origin: *`, so an exact origin is needed. `no-cors` yields an opaque response that JavaScript cannot read. A BFF on the same origin removes CORS altogether and keeps the backend private.
 
 ### Quiz: advanced
 

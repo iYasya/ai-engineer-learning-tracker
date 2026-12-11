@@ -18,7 +18,7 @@ en: Builds products that work with images alongside text: classification and det
 | pytorch | 3 | 4 |
 | llm-apis | 3 | 4 |
 | hf-transformers | 2 | 3 |
-| gpu-fundamentals | 1 | 2 |
+| gpu-fundamentals | 2 | 2 |
 | model-serving | 1 | 3 |
 | embeddings | 2 | 3 |
 | vector-search | 2 | 3 |
@@ -30,6 +30,10 @@ en: Builds products that work with images alongside text: classification and det
 | image-generation | 2 | 4 |
 | video-generation | 1 | 3 |
 | multimodal-retrieval | 3 | 4 |
+| structured-output | 2 | 3 |
+| prompt-injection | 1 | 2 |
+| llm-data-privacy | 1 | 2 |
+| ai-system-design | 2 | 3 |
 | algorithms | 2 | 3 |
 | interview-prep | 3 | 4 |
 
@@ -256,11 +260,12 @@ en: How VLMs work: a vision encoder (ViT, SigLIP), a projector into the LLM's em
 
 ### Sources
 
-- [Anthropic: Vision](https://docs.claude.com/en/docs/build-with-claude/vision)
+- [Anthropic: Vision](https://platform.claude.com/docs/en/build-with-claude/vision)
 - [OpenAI: Images and vision](https://developers.openai.com/api/docs/guides/images-vision)
 - [Google: Gemini image understanding](https://ai.google.dev/gemini-api/docs/image-understanding)
 - [Liu et al.: Visual Instruction Tuning (LLaVA)](https://arxiv.org/abs/2304.08485)
 - [Qwen3-VL repository](https://github.com/QwenLM/Qwen3-VL)
+- [Qwen2.5-VL repository](https://github.com/QwenLM/Qwen2.5-VL)
 - [vLLM: Multimodal inputs](https://docs.vllm.ai/en/latest/features/multimodal_inputs.html)
 
 ### Tasks
@@ -465,8 +470,8 @@ requires: computer-vision-basics
 
 ### Description
 
-uk: Diffusion-моделі: додавання шуму, денойзер, що передбачає шум або velocity, кроки семплінгу та schedulers, latent diffusion з VAE, текстове кондиціювання й classifier-free guidance, flow matching у SD3 і FLUX. Pipelines у diffusers (text-to-image, image-to-image зі `strength`, inpainting), кастомізація через LoRA, DreamBooth, ControlNet та IP-Adapter, прискорення через distilled few-step моделі, а також безпека й походження контенту: фільтри prompts і зображень, C2PA, водяні знаки та ліцензії ваг.
-en: Diffusion models: adding noise, a denoiser that predicts noise or velocity, sampling steps and schedulers, latent diffusion with a VAE, text conditioning and classifier-free guidance, flow matching in SD3 and FLUX. Pipelines in diffusers (text-to-image, image-to-image with `strength`, inpainting), customisation with LoRA, DreamBooth, ControlNet and IP-Adapter, speed-ups with distilled few-step models, and content safety and provenance: prompt and image filters, C2PA, watermarks and weight licences.
+uk: Diffusion-моделі: додавання шуму, денойзер, що передбачає шум або velocity, кроки семплінгу та schedulers, latent diffusion з VAE, текстове кондиціювання й classifier-free guidance, flow matching у SD3 і FLUX. Pipelines у diffusers (text-to-image, image-to-image зі `strength`, inpainting), кастомізація через LoRA, DreamBooth, ControlNet та IP-Adapter, прискорення через distilled few-step моделі, hosted API для text-to-image та редагування зображень за інструкцією (OpenAI image API, Google Imagen/Gemini image): вартість за зображення, асинхронні завдання, політика контенту та коли hosted краще за self-hosted; а також безпека й походження контенту: фільтри prompts і зображень, C2PA, водяні знаки та ліцензії ваг.
+en: Diffusion models: adding noise, a denoiser that predicts noise or velocity, sampling steps and schedulers, latent diffusion with a VAE, text conditioning and classifier-free guidance, flow matching in SD3 and FLUX. Pipelines in diffusers (text-to-image, image-to-image with `strength`, inpainting), customisation with LoRA, DreamBooth, ControlNet and IP-Adapter, speed-ups with distilled few-step models, hosted APIs for text-to-image and instruction-based image editing (OpenAI image API, Google Imagen/Gemini image): cost per image, async jobs, content policy and when hosted beats self-hosted; and content safety and provenance: prompt and image filters, C2PA, watermarks and weight licences.
 
 ### Sources
 
@@ -491,6 +496,8 @@ en: Diffusion models: adding noise, a denoiser that predicts noise or velocity, 
   en: Extract canny edges or a depth map from a reference photo, generate new images with ControlNet that keep the composition, and compare `controlnet_conditioning_scale` values of 0.3, 0.7 and 1.0.
 - uk: Натренувати LoRA (наприклад, скриптом `train_dreambooth_lora_sdxl.py` з diffusers) на 15-30 фото одного обʼєкта з trigger-словом, завантажити через `load_lora_weights`, змінювати силу адаптера й перевірити перенавчання prompts без trigger-слова.
   en: Train a LoRA (for example, with diffusers' `train_dreambooth_lora_sdxl.py` script) on 15-30 photos of one object with a trigger word, load it with `load_lora_weights`, vary the adapter strength, and check for overfitting with prompts that lack the trigger word.
+- uk: Згенерувати 10 однакових prompts через hosted image API та через локальний diffusers (SDXL або FLUX) і порівняти якість (наприклад, сліпа оцінка 2-3 людей і `CLIPScore`), latency p50/p95 і вартість за зображення (ціна API проти амортизованої вартості GPU); записати, при якому обсязі self-hosted стає дешевшим, і як API поводиться з відмовами за політикою контенту.
+  en: Generate 10 identical prompts through a hosted image API and through local diffusers (SDXL or FLUX) and compare quality (for example, a blind rating by 2-3 people and `CLIPScore`), latency p50/p95 and cost per image (API price versus amortised GPU cost); record at what volume self-hosted becomes cheaper and how the API handles content-policy refusals.
 
 ### Project
 
@@ -670,6 +677,23 @@ en: You are opening an image generator to users based on an open model. Which sa
 
 why.uk: Окремий фільтр легко обійти: списки слів обходять синонімами, а вбудований checker має обмежене покриття й вимикається одним параметром. Багатошаровий захист і позначення походження знижують і ризик, і наслідки зловживань.
 why.en: A single filter is easy to bypass: word lists fall to synonyms, and the built-in checker has limited coverage and is turned off with one parameter. Layered protection and provenance marking reduce both the risk and the impact of abuse.
+
+#### 5
+
+uk: Сервіс має 2000 зображень на місяць, нерегулярні піки, а команда не має GPU-досвіду. Hosted image API чи власний diffusers на GPU?
+en: A service makes 2,000 images a month with irregular peaks, and the team has no GPU experience. A hosted image API or its own diffusers on a GPU?
+
+- [ ] uk: Власний GPU, бо вартість за зображення завжди нижча, ніж в API
+  en: Its own GPU, because cost per image is always lower than an API's
+- [x] uk: Hosted API: за малого нерівного обсягу платять лише за запити
+  en: A hosted API: at low uneven volume you pay only per request
+- [ ] uk: Hosted API, бо він без обмежень дозволяє будь-які prompts
+  en: A hosted API, because it allows any prompts without restrictions
+- [ ] uk: Власний GPU, бо hosted API не вміє редагувати зображення
+  en: Its own GPU, because hosted APIs cannot edit images
+
+why.uk: За малого нерівного навантаження простоюючий GPU коштує дорожче за оплату за зображення, а експлуатацію беруть на себе провайдери. Self-hosted виграє на великому стабільному обсязі, коли потрібні LoRA, ControlNet, приватність або повний контроль. Hosted API мають політику контенту, а багато з них уже підтримують редагування.
+why.en: At low uneven load an idle GPU costs more than paying per image, and the provider takes over operations. Self-hosted wins at high steady volume or when LoRA, ControlNet, privacy or full control are needed. Hosted APIs enforce a content policy, and many already support editing.
 
 ## Skill: video-generation
 

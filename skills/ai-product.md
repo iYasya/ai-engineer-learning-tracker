@@ -29,6 +29,10 @@ en: Takes AI features from idea to production with product judgement: checks whe
 | ai-ux | 3 | 4 |
 | ai-product-metrics | 2 | 4 |
 | ai-unit-economics | 2 | 4 |
+| llm-observability | 1 | 2 |
+| llm-data-privacy | 1 | 2 |
+| prompt-injection | 1 | 2 |
+| ai-system-design | 2 | 3 |
 | algorithms | 2 | 3 |
 | interview-prep | 3 | 4 |
 
@@ -47,7 +51,7 @@ en: Deciding whether a task needs AI at all or whether rules, search or a plain 
 
 - [Google PAIR Guidebook: User Needs + Defining Success](https://pair.withgoogle.com/chapter/user-needs/)
 - [Google: Rules of Machine Learning](https://developers.google.com/machine-learning/guides/rules-of-ml)
-- [Anthropic: Define your success criteria](https://docs.claude.com/en/docs/test-and-evaluate/define-success)
+- [Anthropic: Define success criteria and build evaluations](https://platform.claude.com/docs/en/test-and-evaluate/develop-tests)
 - [Anthropic: Building effective agents](https://www.anthropic.com/engineering/building-effective-agents)
 - [What We Learned from a Year of Building with LLMs](https://applied-llms.org/)
 - [Hamel Husain: Your AI Product Needs Evals](https://hamel.dev/blog/posts/evals/)
@@ -688,8 +692,8 @@ en: Cost per task, per active user and per account including retries, tool loops
 
 - [a16z: The New Business of AI (and How It's Different From Traditional Software)](https://a16z.com/the-new-business-of-ai-and-how-its-different-from-traditional-software/)
 - [OpenAI: API pricing](https://developers.openai.com/api/docs/pricing)
-- [Anthropic: Pricing](https://docs.claude.com/en/docs/about-claude/pricing)
-- [Anthropic: Usage and Cost API](https://docs.claude.com/en/api/usage-cost-api)
+- [Anthropic: Pricing](https://platform.claude.com/docs/en/about-claude/pricing)
+- [Anthropic: Usage and Cost API](https://platform.claude.com/docs/en/manage-claude/usage-cost-api)
 - [Stripe: Usage-based billing](https://docs.stripe.com/billing/subscriptions/usage-based)
 - [LiteLLM: Budgets and rate limits for users](https://docs.litellm.ai/docs/proxy/users)
 

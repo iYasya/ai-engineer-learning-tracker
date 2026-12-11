@@ -15,9 +15,9 @@ en: Works with customers: uncovers the business problem, qualifies use cases and
 | --- | --- | --- |
 | backend-api | 2 | 3 |
 | api-design | 2 | 3 |
-| messaging-event-driven | 3 | 4 |
+| messaging-event-driven | 2 | 3 |
 | llm-basics | 3 | 4 |
-| llm-apis | 3 | 3 |
+| llm-apis | 3 | 4 |
 | prompt-engineering | 2 | 3 |
 | tool-calling | 2 | 3 |
 | rag-pipelines | 2 | 3 |
@@ -25,13 +25,16 @@ en: Works with customers: uncovers the business problem, qualifies use cases and
 | eval-design | 2 | 3 |
 | llm-cost-latency | 2 | 3 |
 | llm-data-privacy | 2 | 3 |
-| prompt-injection | 1 | 2 |
+| prompt-injection | 2 | 3 |
 | ai-unit-economics | 1 | 2 |
 | requirements-scoping | 3 | 4 |
 | ai-solution-architecture | 3 | 4 |
 | enterprise-integration | 3 | 4 |
 | ai-governance | 2 | 4 |
 | ai-system-design | 3 | 4 |
+| python | 2 | 3 |
+| llm-observability | 2 | 3 |
+| llm-reliability | 2 | 3 |
 | algorithms | 2 | 3 |
 | interview-prep | 3 | 4 |
 
@@ -396,20 +399,20 @@ why.en: Provisioned throughput reserves capacity for a model and gives predictab
 
 #### 1
 
-uk: Асистент має відповідати з 20 000 внутрішніх політик, що оновлюються щотижня, з citations і в корпоративному тоні. Який дизайн найкращий?
-en: An assistant must answer from 20,000 internal policies that change weekly, with citations, and in the company's tone. Which design is best?
+uk: Асистент пише чернетки відповідей клієнтам за політиками, що оновлюються щотижня. Prompt-only з 12 few-shot прикладами дає 84% відповідей у потрібному форматі й тоні при цілі 95%; ще більше прикладів виводить prompt за бюджет p95 latency. Є 4 000 схвалених історичних відповідей. Що обрати?
+en: An assistant drafts customer replies based on policies that are updated weekly. Prompt-only with 12 few-shot examples gets 84% of replies in the required format and tone against a 95% target; adding more examples pushes the prompt over the p95 latency budget. There are 4,000 approved historical replies. What should you choose?
 
-- [ ] uk: Fine-tuning на всіх документах, щоб модель запамʼятала політики
-  en: Fine-tune on all documents so the model memorises the policies
-- [ ] uk: Передавати всі 20 000 документів у long-context модель щоразу
-  en: Send all 20,000 documents to a long-context model on every request
-- [ ] uk: Натренувати власну модель з нуля на політиках компанії
-  en: Train a custom model from scratch on the company's policies
-- [x] uk: RAG для знань і citations, тон — через prompt
-  en: RAG for knowledge and citations, tone through the prompt
+- [ ] uk: Лишити prompt-only і додати ще 30 прикладів, а latency компенсувати кешем відповідей
+  en: Stay prompt-only and add 30 more examples, offsetting latency with a response cache
+- [ ] uk: Fine-tuning на політиках і історичних відповідях разом, без retrieval
+  en: Fine-tune on the policies and historical replies together, without retrieval
+- [x] uk: RAG для політик плюс легкий fine-tuning на схвалених відповідях для стилю, з evals
+  en: RAG for the policies plus a light fine-tune on approved replies for style, gated by evals
+- [ ] uk: Перейти на більшу модель із довгим контекстом і передавати в неї всі політики
+  en: Move to a larger long-context model and pass it all the policies
 
-why.uk: Знання, що змінюються, і цитування — сильна сторона RAG; fine-tuning не дає надійних citations і застаріває після кожного оновлення. Тон і формат спершу задають prompt і прикладами, а fine-tuning лишають для випадків, коли цього справді недостатньо.
-why.en: Changing knowledge and citations are RAG's strength; fine-tuning gives no reliable citations and goes stale after every update. Tone and format are first set through the prompt and examples, and fine-tuning is kept for cases where that is truly not enough.
+why.uk: Факти з політик, що змінюються, мають надходити через retrieval, а не з ваг. Стиль і формат стабільно відтворює fine-tuning на схвалених прикладах, і він скорочує prompt, повертаючи latency в бюджет. Eval-набір перевіряє, що 95% досягнуто без регресії за точністю. Кеш не допомагає, бо питання клієнтів унікальні, а fine-tuning на політиках застаріє за тиждень.
+why.en: Facts from changing policies should arrive through retrieval, not from the weights. Fine-tuning on approved examples reproduces style and format reliably and shortens the prompt, bringing latency back into budget. An eval set verifies that 95% is reached without an accuracy regression. A cache does not help because customer questions are unique, and fine-tuning on policies goes stale within a week.
 
 #### 2
 
@@ -652,8 +655,8 @@ en: A bank requires no traffic over the public internet, data processed only wit
 - [x] uk: Amazon Bedrock у регіоні ЄС через interface VPC endpoint
   en: Amazon Bedrock in an EU region through an interface VPC endpoint
 
-why.uk: Керований сервіс у регіоні ЄС через PrivateLink виконує обидві мережеві вимоги і дає доступ до frontier-моделей. NAT і VPN до США порушують вимоги щодо інтернету чи регіону, а on-prem відкрита модель не єдиний сумісний варіант і може не дати потрібної якості. Умови обробки даних конкретної моделі все одно треба перевірити.
-why.en: A managed service in an EU region over PrivateLink meets both network requirements and gives access to frontier models. NAT and a VPN to the US break the internet or region requirement, and an on-prem open model is not the only compliant option and may not reach the needed quality. The data processing terms for the specific model still have to be checked.
+why.uk: Керований сервіс у регіоні ЄС через PrivateLink виконує обидві мережеві вимоги і дає доступ до frontier-моделей. NAT і VPN до США порушують вимоги щодо інтернету чи регіону, а on-prem відкрита модель не єдиний сумісний варіант і може не дати потрібної якості. Але дані лишаються в ЄС лише за in-region inference або EU-only cross-region inference profile: глобальний чи міжрегіональний профіль поза ЄС може маршрутизувати запити в інші регіони, тож це треба перевірити. Умови обробки даних конкретної моделі теж.
+why.en: A managed service in an EU region over PrivateLink meets both network requirements and gives access to frontier models. NAT and a VPN to the US break the internet or region requirement, and an on-prem open model is not the only compliant option and may not reach the needed quality. But the data stay in the EU only with in-region inference or an EU-only cross-region inference profile: a global or non-EU cross-region profile may route requests to other regions, so this must be verified. The data processing terms for the specific model too.
 
 #### 4
 
@@ -680,13 +683,14 @@ requires: llm-data-privacy
 
 ### Description
 
-uk: Класифікація AI use cases за EU AI Act: заборонені практики, high-risk системи (Annex I та Annex III), обовʼязки прозорості та мінімальний ризик, ролі provider і deployer, а також чинний графік застосування після змін AI Omnibus 2026 року. Рамки управління: NIST AI RMF (Govern, Map, Measure, Manage) з Generative AI Profile та ISO/IEC 42001 як сертифікована система менеджменту AI. Практичні артефакти: реєстр AI use cases, реєстр AI-ризиків, model і system cards, дизайн людського нагляду (human oversight) та політики щодо ліцензій моделей і маркування AI-контенту.
-en: Classifying AI use cases under the EU AI Act: prohibited practices, high-risk systems (Annex I and Annex III), transparency obligations and minimal risk, the provider and deployer roles, and the current application timeline after the 2026 AI Omnibus amendments. Management frameworks: NIST AI RMF (Govern, Map, Measure, Manage) with the Generative AI Profile, and ISO/IEC 42001 as a certifiable AI management system. Practical artifacts: an AI use-case inventory, an AI risk register, model and system cards, human oversight design, and policies on model licences and labelling AI-generated content.
+uk: Класифікація AI use cases за EU AI Act: заборонені практики, high-risk системи (Annex I та Annex III), обовʼязки прозорості та мінімальний ризик, ролі provider і deployer, обовʼязки deployer (ст. 26), AI literacy (ст. 4), обовʼязки провайдерів GPAI-моделей (ст. 53–55), а також чинний графік застосування після змін AI Omnibus 2026 року. Рамки управління: NIST AI RMF (Govern, Map, Measure, Manage) з Generative AI Profile та ISO/IEC 42001 як сертифікована система менеджменту AI. Практичні артефакти: реєстр AI use cases, реєстр AI-ризиків, model і system cards, дизайн людського нагляду (human oversight) та політики щодо ліцензій моделей і маркування AI-контенту.
+en: Classifying AI use cases under the EU AI Act: prohibited practices, high-risk systems (Annex I and Annex III), transparency obligations and minimal risk, the provider and deployer roles, deployer obligations (Art. 26), AI literacy (Art. 4), obligations of general-purpose AI (GPAI) model providers (Art. 53–55), and the current application timeline after the 2026 AI Omnibus amendments. Management frameworks: NIST AI RMF (Govern, Map, Measure, Manage) with the Generative AI Profile, and ISO/IEC 42001 as a certifiable AI management system. Practical artifacts: an AI use-case inventory, an AI risk register, model and system cards, human oversight design, and policies on model licences and labelling AI-generated content.
 
 ### Sources
 
 - [EUR-Lex: Regulation (EU) 2024/1689 (AI Act)](https://eur-lex.europa.eu/eli/reg/2024/1689/oj)
 - [European Commission: AI Act regulatory framework and timeline](https://digital-strategy.ec.europa.eu/en/policies/regulatory-framework-ai)
+- [ISO/IEC 42001: AI management systems](https://www.iso.org/standard/42001)
 - [NIST: AI Risk Management Framework](https://www.nist.gov/itl/ai-risk-management-framework)
 - [NIST AI 600-1: Generative AI Profile](https://nvlpubs.nist.gov/nistpubs/ai/NIST.AI.600-1.pdf)
 - [Mitchell et al.: Model Cards for Model Reporting](https://arxiv.org/abs/1810.03993)
@@ -696,8 +700,8 @@ en: Classifying AI use cases under the EU AI Act: prohibited practices, high-ris
 
 - uk: Скласти реєстр AI use cases вигаданої компанії з 8 позицій (наприклад, відбір резюме, чатбот підтримки, кредитний скоринг, асистент для коду) і класифікувати кожну за EU AI Act: заборонена практика, high-risk (з областю з Annex III), обовʼязок прозорості чи мінімальний ризик, із посиланням на статтю, що визначає клас.
   en: Build an AI use-case inventory for a fictional company with 8 entries (for example, CV screening, a support chatbot, credit scoring, a coding assistant) and classify each under the EU AI Act: prohibited practice, high-risk (with the Annex III area), transparency obligation or minimal risk, citing the article that drives the classification.
-- uk: Для двох use cases визначити роль компанії (provider чи deployer) і перелічити обовʼязки, що з неї випливають, з датою застосування кожного за актуальним графіком Європейської комісії.
-  en: For two use cases, determine the company's role (provider or deployer) and list the obligations that follow from it, with the date each applies according to the European Commission's current timeline.
+- uk: Для двох use cases визначити роль компанії (provider, deployer, importer чи distributor) і перелічити обовʼязки, що з неї випливають, з датою застосування кожного за актуальним графіком Європейської комісії.
+  en: For two use cases, determine the company's role (provider, deployer, importer or distributor) and list the obligations that follow from it, with the date each applies according to the European Commission's current timeline.
 - uk: Зіставити наявну LLM-фічу з NIST AI RMF: щонайменше 2 дії для кожної з функцій Govern, Map, Measure і Manage з використанням ризиків із Generative AI Profile (NIST AI 600-1), наприклад confabulation та information integrity.
   en: Map an existing LLM feature to the NIST AI RMF: at least 2 actions for each of the Govern, Map, Measure and Manage functions, using risks from the Generative AI Profile (NIST AI 600-1) such as confabulation and information integrity.
 - uk: Створити реєстр AI-ризиків для одного рішення з 10+ ризиків: опис, категорія, ймовірність, вплив, власник, контролі, залишковий ризик і дата перегляду, а кожен технічний контроль привʼязати до доказу (eval-звіт, тест, лог).

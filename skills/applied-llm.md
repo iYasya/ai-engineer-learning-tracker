@@ -21,7 +21,7 @@ en: Builds LLM features into products on top of provider APIs (OpenAI, Anthropic
 | sql-postgres | 2 | 3 |
 | docker-ci | 2 | 3 |
 | messaging-event-driven | 2 | 3 |
-| ml-basics | 1 | 2 |
+| ml-basics | 2 | 2 |
 | llm-basics | 2 | 3 |
 | llm-apis | 3 | 4 |
 | prompt-engineering | 3 | 4 |
@@ -31,6 +31,11 @@ en: Builds LLM features into products on top of provider APIs (OpenAI, Anthropic
 | llm-cost-latency | 2 | 4 |
 | text-to-sql | 2 | 3 |
 | ai-system-design | 2 | 4 |
+| eval-design | 2 | 3 |
+| rag-pipelines | 2 | 3 |
+| prompt-injection | 2 | 3 |
+| llm-observability | 1 | 2 |
+| embeddings | 2 | 3 |
 | algorithms | 2 | 3 |
 | interview-prep | 3 | 4 |
 
@@ -50,8 +55,8 @@ en: Calling models through provider APIs and SDKs: how inference works, messages
 - [OpenAI: Developer quickstart](https://developers.openai.com/api/docs/quickstart)
 - [OpenAI: Text generation](https://developers.openai.com/api/docs/guides/text)
 - [OpenAI: Conversation state](https://developers.openai.com/api/docs/guides/conversation-state)
-- [Anthropic: Messages API](https://docs.claude.com/en/api/messages)
-- [Anthropic: Working with the Messages API](https://docs.claude.com/en/docs/build-with-claude/working-with-messages)
+- [Anthropic: Messages API](https://platform.claude.com/docs/en/api/messages)
+- [Anthropic: Working with the Messages API](https://platform.claude.com/docs/en/build-with-claude/working-with-messages)
 - [Anthropic Python SDK](https://github.com/anthropics/anthropic-sdk-python)
 - [Ollama: OpenAI compatibility](https://docs.ollama.com/api/openai-compatibility)
 
@@ -63,8 +68,8 @@ en: Calling models through provider APIs and SDKs: how inference works, messages
   en: Implement a multi-turn console chat that keeps the history itself and sends it with every request.
 - uk: Порівняти відповіді на один prompt при різних `temperature` і `max_tokens`, задокументувати різницю.
   en: Compare answers to one prompt at different `temperature` and `max_tokens` values and document the difference.
-- uk: Обробити `stop_reason`/`finish_reason`: окремо реагувати на нормальне завершення та обрізання через ліміт токенів.
-  en: Handle `stop_reason`/`finish_reason`: react separately to a normal finish and to truncation by the token limit.
+- uk: Обробити ознаку обрізання в усіх трьох формах: Messages API `stop_reason: "max_tokens"`, Chat Completions `finish_reason: "length"`, Responses API `status: "incomplete"` з `incomplete_details.reason: "max_output_tokens"`; окремо реагувати на нормальне завершення та обрізання через ліміт токенів.
+  en: Handle the truncation signal in all three forms: Messages API `stop_reason: "max_tokens"`, Chat Completions `finish_reason: "length"`, Responses API `status: "incomplete"` with `incomplete_details.reason: "max_output_tokens"`; react separately to a normal finish and to truncation by the token limit.
 - uk: Надіслати зображення (наприклад, скан рахунку) разом із текстовим питанням і отримати опис.
   en: Send an image (for example, a scanned invoice) together with a text question and get a description back.
 - uk: Використати async-клієнт SDK і паралельно виконати 10 запитів через `asyncio.gather`.
@@ -151,8 +156,8 @@ why.en: The `system` prompt sets context and rules for the whole conversation an
 
 #### 5
 
-uk: Відповідь прийшла з `stop_reason`/`finish_reason`, що означає досягнення ліміту токенів. Що правильно зробити?
-en: A response arrives with a `stop_reason`/`finish_reason` that means the token limit was reached. What is the right handling?
+uk: Відповідь прийшла з `stop_reason: "max_tokens"` (Messages API), `finish_reason: "length"` (Chat Completions) або `status: "incomplete"` з `max_output_tokens` (Responses API). Що правильно зробити?
+en: A response arrives with `stop_reason: "max_tokens"` (Messages API), `finish_reason: "length"` (Chat Completions) or `status: "incomplete"` with `max_output_tokens` (Responses API). What is the right handling?
 
 - [ ] uk: Показати текст як є, бо модель уже логічно закінчила думку
   en: Show the text as is, because the model has finished its thought
@@ -245,8 +250,8 @@ en: The frontend team wants to call the LLM API straight from the browser to off
   en: Browsers do not support streaming responses from LLM APIs
 - [x] uk: API-ключ, квоти, prompts і контроль даних опиняються на клієнті
   en: The API key, quotas, prompts and data controls end up on the client
-- [ ] uk: Провайдери за замовчуванням блокують CORS-запити з браузера
-  en: Providers block browser CORS requests by default
+- [ ] uk: Токени з браузера рахуються окремо й не входять у квоту ключа
+  en: Tokens from a browser are counted separately and do not count against the key's quota
 - [ ] uk: Відповіді з браузера тарифікуються за вищою ціною
   en: Responses requested from a browser are billed at a higher rate
 
@@ -283,10 +288,10 @@ en: Writing clear instructions, prompt templates with variables, few-shot exampl
 
 ### Sources
 
-- [Anthropic: Prompt engineering overview](https://docs.anthropic.com/en/docs/build-with-claude/prompt-engineering/overview)
-- [Anthropic: Use XML tags](https://docs.claude.com/en/docs/build-with-claude/prompt-engineering/use-xml-tags)
-- [Anthropic: Multishot prompting](https://docs.claude.com/en/docs/build-with-claude/prompt-engineering/multishot-prompting)
-- [Anthropic: Chain of thought](https://docs.claude.com/en/docs/build-with-claude/prompt-engineering/chain-of-thought)
+- [Anthropic: Prompt engineering overview](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/overview)
+- [Anthropic: Use XML tags](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/use-xml-tags)
+- [Anthropic: Multishot prompting](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/multishot-prompting)
+- [Anthropic: Chain of thought](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/chain-of-thought)
 - [OpenAI: Prompt engineering](https://developers.openai.com/api/docs/guides/prompt-engineering)
 - [OWASP: LLM01 Prompt Injection](https://genai.owasp.org/llmrisk/llm01-prompt-injection/)
 
@@ -515,7 +520,7 @@ en: Getting schema-conforming data from a model: JSON mode versus Structured Out
 ### Sources
 
 - [OpenAI: Structured Outputs](https://developers.openai.com/api/docs/guides/structured-outputs)
-- [Anthropic: Structured outputs](https://docs.claude.com/en/docs/build-with-claude/structured-outputs)
+- [Anthropic: Structured outputs](https://platform.claude.com/docs/en/build-with-claude/structured-outputs)
 - [Pydantic: Models](https://docs.pydantic.dev/latest/concepts/models/)
 - [Pydantic: JSON Schema](https://docs.pydantic.dev/latest/concepts/json_schema/)
 - [Pydantic: Validators](https://docs.pydantic.dev/latest/concepts/validators/)
@@ -576,10 +581,10 @@ en: The document has no date, and the `date` field in the schema is required and
   en: The API will return an error because it cannot fill the field
 - [ ] uk: Модель пропустить поле, і валідація це помітить
   en: The model will omit the field, and validation will catch it
-- [ ] uk: Модель поверне порожній рядок, який легко відфільтрувати
-  en: The model will return an empty string that is easy to filter out
-- [x] uk: Модель вигадає правдоподібну дату, щоб відповідати схемі
-  en: The model will invent a plausible date to satisfy the schema
+- [ ] uk: Модель надійно поверне `null`, бо знає, що дати у документі немає
+  en: The model will reliably return `null`, because it knows the document has no date
+- [x] uk: Модель вигадає правдоподібне значення або заглушку, щоб відповідати схемі
+  en: The model will invent a plausible value or a placeholder to satisfy the schema
 
 why.uk: Схема змушує модель щось повернути, тож вона генерує правдоподібне значення. Поля, яких може не бути, треба робити nullable і явно просити `null` у разі відсутності.
 why.en: The schema forces the model to return something, so it produces a plausible value. Fields that may be absent should be nullable, with an explicit instruction to return `null` when missing.
@@ -743,15 +748,15 @@ requires: structured-output
 
 ### Description
 
-uk: Function calling: опис tools і їхніх аргументів, життєвий цикл виконання tool calls, кілька викликів в одній відповіді та обробка помилок інструментів. Безпечне виконання: перевірка прав, валідація аргументів, timeouts і retry policies, idempotency та logging кожного виклику.
-en: Function calling: defining tools and their arguments, the tool-call execution lifecycle, multiple calls in one response and tool error handling. Safe execution: permission checks, argument validation, timeouts and retry policies, idempotency and logging of every call.
+uk: Function calling: опис tools і їхніх аргументів, життєвий цикл виконання tool calls, кілька викликів в одній відповіді та обробка помилок інструментів. `tool_choice` (auto / required / конкретний tool / none), strict-схеми та серверні (provider-hosted) tools, як-от web search чи виконання коду. Безпечне виконання: перевірка прав, валідація аргументів, timeouts і retry policies, idempotency та logging кожного виклику.
+en: Function calling: defining tools and their arguments, the tool-call execution lifecycle, multiple calls in one response and tool error handling. `tool_choice` (auto / required / a specific tool / none), strict schemas and server-side (provider-hosted) tools such as web search or code execution. Safe execution: permission checks, argument validation, timeouts and retry policies, idempotency and logging of every call.
 
 ### Sources
 
 - [OpenAI: Function calling](https://developers.openai.com/api/docs/guides/function-calling)
 - [OpenAI: Using tools](https://developers.openai.com/api/docs/guides/tools)
-- [Anthropic: Tool use overview](https://docs.claude.com/en/docs/agents-and-tools/tool-use/overview)
-- [Anthropic: How to implement tool use](https://docs.claude.com/en/docs/agents-and-tools/tool-use/implement-tool-use)
+- [Anthropic: Tool use overview](https://platform.claude.com/docs/en/agents-and-tools/tool-use/overview)
+- [Anthropic: How to implement tool use](https://platform.claude.com/docs/en/agents-and-tools/tool-use/implement-tool-use)
 - [OpenAI Python SDK](https://github.com/openai/openai-python)
 - [OWASP: Top 10 for LLM Applications](https://genai.owasp.org/llm-top-10/)
 
@@ -765,6 +770,8 @@ en: Function calling: defining tools and their arguments, the tool-call executio
   en: Handle several parallel tool calls in one response and return all the results.
 - uk: Валідувати аргументи tool через Pydantic перед виконанням і повертати помилку моделі як tool result.
   en: Validate tool arguments with Pydantic before execution and return errors to the model as a tool result.
+- uk: Спробувати `tool_choice` у режимах auto, required, конкретний tool і none, увімкнути strict-схему та порівняти поведінку; підключити один серверний (provider-hosted) tool, наприклад web search, і побачити, що його виконує провайдер, а не ваш код.
+  en: Try `tool_choice` in auto, required, a specific tool and none modes, enable a strict schema and compare the behaviour; plug in one server-side (provider-hosted) tool, for example web search, and see that the provider runs it, not your code.
 - uk: Додати ліміт кроків циклу і логувати кожен tool call (назва, аргументи, тривалість, результат).
   en: Add a step limit to the loop and log every tool call (name, arguments, duration, result).
 - uk: Зробити `create_support_ticket` idempotent через idempotency key і перевірити, що повторний виклик не створює дубліката.
@@ -984,11 +991,11 @@ en: Reliable LLM calls in production: streaming over SSE, timeouts, retries with
 ### Sources
 
 - [OpenAI: Streaming API responses](https://developers.openai.com/api/docs/guides/streaming-responses)
-- [Anthropic: Streaming messages](https://docs.claude.com/en/docs/build-with-claude/streaming)
+- [Anthropic: Streaming messages](https://platform.claude.com/docs/en/build-with-claude/streaming)
 - [OpenAI: Rate limits](https://developers.openai.com/api/docs/guides/rate-limits)
-- [Anthropic: Errors](https://docs.claude.com/en/api/errors)
+- [Anthropic: Errors](https://platform.claude.com/docs/en/api/errors)
 - [AWS Builders' Library: Timeouts, retries and backoff with jitter](https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/)
-- [OpenTelemetry: Semantic conventions for GenAI](https://github.com/open-telemetry/semantic-conventions-genai)
+- [OpenTelemetry: Semantic conventions for GenAI](https://opentelemetry.io/docs/specs/semconv/gen-ai/)
 
 ### Tasks
 
@@ -1213,17 +1220,17 @@ requires: llm-reliability
 
 ### Description
 
-uk: Облік токенів і вартості, prompt caching, кешування відповідей і batch APIs. Model routing між малими та великими моделями, обрізання контексту і latency budgets (TTFT проти загального часу).
-en: Token accounting and cost tracking, prompt caching, response caching and batch APIs. Model routing between small and large models, context trimming and latency budgets (TTFT versus total time).
+uk: Облік токенів і вартості, prompt caching, кешування відповідей і batch APIs. Model routing між малими та великими моделями, обрізання контексту і latency budgets (TTFT проти загального часу). Prompt caching різниться між провайдерами: OpenAI кешує довгі префікси автоматично, а Anthropic використовує явні breakpoints `cache_control` з TTL, дорожчий запис у кеш і дешевше читання.
+en: Token accounting and cost tracking, prompt caching, response caching and batch APIs. Model routing between small and large models, context trimming and latency budgets (TTFT versus total time). Prompt caching differs between providers: OpenAI caches long prefixes automatically, while Anthropic uses explicit `cache_control` breakpoints with a TTL, a higher price for cache writes and cheaper reads.
 
 ### Sources
 
 - [OpenAI: Prompt caching](https://developers.openai.com/api/docs/guides/prompt-caching)
-- [Anthropic: Prompt caching](https://docs.claude.com/en/docs/build-with-claude/prompt-caching)
+- [Anthropic: Prompt caching](https://platform.claude.com/docs/en/build-with-claude/prompt-caching)
 - [OpenAI: Batch API](https://developers.openai.com/api/docs/guides/batch)
-- [Anthropic: Batch processing](https://docs.claude.com/en/docs/build-with-claude/batch-processing)
+- [Anthropic: Batch processing](https://platform.claude.com/docs/en/build-with-claude/batch-processing)
 - [OpenAI: Latency optimization](https://developers.openai.com/api/docs/guides/latency-optimization)
-- [Anthropic: Token counting](https://docs.claude.com/en/docs/build-with-claude/token-counting)
+- [Anthropic: Token counting](https://platform.claude.com/docs/en/build-with-claude/token-counting)
 
 ### Tasks
 
@@ -1379,8 +1386,8 @@ en: The team proposes a semantic cache: return a stored reply if a new question 
   en: Embeddings cost more than the LLM call itself at production volume
 - [ ] uk: Кеш несумісний зі streaming-відповідями
   en: The cache is incompatible with streaming replies
-- [ ] uk: Провайдер забороняє зберігати відповіді моделей у вашій базі даних
-  en: The provider forbids storing model replies in your own database
+- [ ] uk: Semantic cache не працює, якщо відповіді довші за кілька сотень токенів
+  en: A semantic cache does not work if replies are longer than a few hundred tokens
 
 why.uk: «Скасувати замовлення» і «не скасовувати замовлення» можуть бути близькими за embeddings. Semantic cache потребує високого порогу, обмеження за tenant/користувачем і підходить для FAQ-подібних запитів, а не для дій.
 why.en: "Cancel my order" and "don't cancel my order" can be close in embedding space. A semantic cache needs a high threshold, per-tenant/user scoping and suits FAQ-like queries, not actions.
@@ -1419,11 +1426,28 @@ en: A pipeline makes three sequential LLM calls: intent classification, query re
 why.uk: Latency послідовних кроків складається, тож треба скорочувати кожен крок (мала модель, короткий output), запускати незалежні кроки паралельно і стрімити фінальну відповідь для кращого TTFT. Більші моделі й retries роблять хвіст довшим.
 why.en: Latency of sequential steps adds up, so shorten each step (small model, short output), run independent steps in parallel and stream the final answer for better TTFT. Larger models and retries make the tail longer.
 
+#### 5
+
+uk: Команда вмикає prompt caching у Anthropic API для довгого `system` prompt, але трафік рідкий: запити приходять раз на 20 хвилин. Витрати на input зросли. Чому?
+en: A team enables prompt caching in the Anthropic API for a long `system` prompt, but traffic is sparse: requests arrive once every 20 minutes. Input costs went up. Why?
+
+- [ ] uk: Читання з кешу коштує дорожче за звичайний input, тож кожен hit збільшує рахунок
+  en: Cache reads cost more than regular input, so every hit raises the bill
+- [x] uk: Кеш спливає за TTL до наступного запиту, тож платиться дорожчий запис без читань
+  en: The cache expires by TTL before the next request, so the pricier write is paid with no reads
+- [ ] uk: Кешування вимагає `temperature` = 0, а за інших значень запис не окупається
+  en: Caching requires `temperature` = 0, and at other values the write does not pay off
+- [ ] uk: Breakpoint `cache_control` можна задати лише для останнього повідомлення
+  en: A `cache_control` breakpoint can only be set on the last message
+
+why.uk: В Anthropic запис у кеш дорожчий за звичайний input, а читання значно дешевше. Окупається це лише за достатньої кількості hit у межах TTL; при рідкому трафіку кеш спливає, і лишається тільки націнка за запис. Варіанти: довший TTL, де він доступний, або вимкнути кешування.
+why.en: With Anthropic a cache write costs more than regular input while reads are much cheaper. This pays off only with enough hits within the TTL; with sparse traffic the cache expires and only the write premium remains. Options: a longer TTL where available, or turning caching off.
+
 ## Skill: text-to-sql
 
 uk: Text-to-SQL та LLM над структурованими даними
 en: Text-to-SQL and LLMs over structured data
-requires: sql-postgres, structured-output, tool-calling
+requires: sql-postgres, structured-output, tool-calling, embeddings
 
 ### Description
 
@@ -1492,8 +1516,8 @@ en: What is the most reliable way to score text-to-SQL on an eval set?
 - [x] uk: Виконати обидва запити й порівняти результати (execution accuracy)
   en: Execute both queries and compare the results (execution accuracy)
 
-why.uk: Один і той самий результат можна отримати різним SQL, тож порівняння тексту занижує оцінку. Запит без помилки ще не означає правильну відповідь. BIRD і Spider рахують саме execution accuracy.
-why.en: The same result can come from different SQL, so text comparison underestimates quality. A query without an error is not necessarily a correct answer. BIRD and Spider measure exactly execution accuracy.
+why.uk: Один і той самий результат можна отримати різним SQL, тож порівняння тексту занижує оцінку. Запит без помилки ще не означає правильну відповідь. Spider 1.0 виносив у заголовок exact set match разом з execution accuracy, а BIRD звітує execution accuracy і VES.
+why.en: The same result can come from different SQL, so text comparison underestimates quality. A query without an error is not necessarily a correct answer. Spider 1.0 headlined exact set match alongside execution accuracy, and BIRD reports execution accuracy and VES.
 
 #### 3
 
@@ -1596,8 +1620,8 @@ en: Text-to-SQL serves many customers (tenants) in one database, and each must s
 - [ ] uk: Окрема fine-tuned модель для кожного tenant
   en: A separate fine-tuned model for every tenant
 
-why.uk: Модель можна обійти prompt injection або вона просто забуде фільтр, тому ізоляцію має забезпечувати база. Політика RLS з `current_setting('app.tenant_id')` обмежує будь-який запит, хай що згенерувала модель. Перевірка після виконання не бачить агрегатів.
-why.en: The model can be bypassed with prompt injection or simply forget the filter, so the database must enforce isolation. An RLS policy with `current_setting('app.tenant_id')` restricts every query whatever the model generated. A post-execution check cannot see through aggregates.
+why.uk: Модель можна обійти prompt injection або вона просто забуде фільтр, тому ізоляцію має забезпечувати база. Політика RLS з `current_setting('app.tenant_id')` обмежує будь-який запит, хай що згенерувала модель. Перевірка після виконання не бачить агрегатів. Налаштування сесії задають через `SET LOCAL` під роллю, що не є власником таблиць (власники й суперкористувачі обходять RLS, хіба що `FORCE ROW LEVEL SECURITY`), а SQL-валідатор має відхиляти `SET` і `set_config`.
+why.en: The model can be bypassed with prompt injection or simply forget the filter, so the database must enforce isolation. An RLS policy with `current_setting('app.tenant_id')` restricts every query whatever the model generated. A post-execution check cannot see through aggregates. The session setting must be set with `SET LOCAL` under a non-owner role (table owners and superusers bypass RLS unless `FORCE ROW LEVEL SECURITY`), and the SQL validator must reject `SET` and `set_config`.
 
 #### 3
 

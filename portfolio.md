@@ -14,8 +14,8 @@
   en: An `.env.example` with no secrets
 - uk: Unit та integration tests
   en: Unit and integration tests
-- uk: Демонстрація роботи: hosted demo (Gradio або Streamlit на Hugging Face Spaces) або відеозапис
-  en: A demo of the system working: a hosted demo (Gradio or Streamlit on Hugging Face Spaces) or a video recording
+- uk: Демонстрація роботи: hosted demo (наприклад, Hugging Face Spaces, Vercel або Fly.io) або відеозапис
+  en: A demo of the system working: a hosted demo (for example on Hugging Face Spaces, Vercel or Fly.io) or a video recording
 - uk: Опис обмежень та trade-offs
   en: A description of limitations and trade-offs
 

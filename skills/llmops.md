@@ -24,7 +24,7 @@ en: Builds the platform product teams use to work with LLMs: tracing and metrics
 | llm-reliability | 3 | 4 |
 | llm-cost-latency | 3 | 4 |
 | eval-pipelines | 2 | 3 |
-| online-eval | 1 | 3 |
+| online-eval | 2 | 3 |
 | model-serving | 1 | 3 |
 | llm-data-privacy | 1 | 2 |
 | llm-observability | 3 | 4 |
@@ -32,6 +32,7 @@ en: Builds the platform product teams use to work with LLMs: tracing and metrics
 | llm-release-management | 3 | 4 |
 | kubernetes | 3 | 4 |
 | ai-system-design | 2 | 4 |
+| testing | 2 | 3 |
 | algorithms | 2 | 3 |
 | interview-prep | 3 | 4 |
 
@@ -465,12 +466,12 @@ why.en: The problem is writes and contention on the same rows, not lookups, so a
 
 uk: Релізи prompts і моделей
 en: LLM release management
-requires: eval-pipelines, llm-observability
+requires: eval-pipelines, llm-observability, online-eval
 
 ### Description
 
-uk: Prompts, моделі та параметри як артефакти релізу: prompt registry з незмінними версіями і labels, pinned snapshots моделей, release bundle (prompt, модель, параметри, схема tools) з id, що потрапляє в кожен trace. Викатка через shadow traffic, canary зі sticky-розподілом і feature flags, автоматичний аналіз canary з rollback без деплою коду, а також міграції з моделей, які провайдер виводить з експлуатації.
-en: Prompts, models and parameters as release artifacts: a prompt registry with immutable versions and labels, pinned model snapshots, a release bundle (prompt, model, parameters, tool schema) with an id that lands in every trace. Rollout through shadow traffic, canaries with sticky assignment and feature flags, automated canary analysis with rollback without a code deploy, and migrations away from models the provider is retiring.
+uk: Prompts, моделі та параметри як артефакти релізу: prompt registry з незмінними версіями і labels, pinned snapshots моделей, release bundle (prompt, модель, параметри, схема tools) з id, що потрапляє в кожен trace. Викатка через shadow traffic, canary зі sticky-розподілом і feature flags, автоматичний аналіз canary за online eval сигналами (online judge, відгуки користувачів) з rollback без деплою коду, а також міграції з моделей, які провайдер виводить з експлуатації.
+en: Prompts, models and parameters as release artifacts: a prompt registry with immutable versions and labels, pinned model snapshots, a release bundle (prompt, model, parameters, tool schema) with an id that lands in every trace. Rollout through shadow traffic, canaries with sticky assignment and feature flags, automated canary analysis on online eval signals (an online judge, user feedback) with rollback without a code deploy, and migrations away from models the provider is retiring.
 
 ### Sources
 
@@ -491,8 +492,8 @@ en: Prompts, models and parameters as release artifacts: a prompt registry with 
   en: Implement shadow mode: a copy of N% of production requests goes asynchronously to the candidate, the reply is not shown to the user, and both outputs are stored for offline comparison. Confirm that shadow calls add no latency and have their own budget.
 - uk: Зробити canary 5% → 25% → 100% зі sticky-розподілом за хешем `user_id` через feature flag (OpenFeature SDK з локальним provider) і id bundle в кожному trace.
   en: Build a 5% → 25% → 100% canary with sticky assignment by a hash of `user_id` through a feature flag (the OpenFeature SDK with a local provider), with the bundle id in every trace.
-- uk: Написати автоматичний аналіз canary: порівняння з baseline за вікно за часткою помилок, p95 latency, вартістю запиту і pass rate online judge, з автоматичним rollback (повернення flag або label) при перевищенні порогу. Продемонструвати на навмисно зіпсованому prompt.
-  en: Write an automated canary analysis: compare against the baseline over a window on error rate, p95 latency, cost per request and online judge pass rate, with automatic rollback (reverting the flag or label) when a threshold is crossed. Demonstrate it with a deliberately broken prompt.
+- uk: Написати автоматичний аналіз canary: порівняння з baseline за вікно за часткою помилок, p95 latency, вартістю запиту і online eval сигналами (pass rate online judge), з автоматичним rollback (повернення flag або label) при перевищенні порогу. Продемонструвати на навмисно зіпсованому prompt.
+  en: Write an automated canary analysis: compare against the baseline over a window on error rate, p95 latency, cost per request and online eval signals (online judge pass rate), with automatic rollback (reverting the flag or label) when a threshold is crossed. Demonstrate it with a deliberately broken prompt.
 - uk: Підготувати міграцію з моделі, яку провайдер оголосив deprecated: знайти всі використання (конфіги, traces за `gen_ai.request.model`), прогнати eval на заміні, викатити через canary і записати план з датами.
   en: Prepare a migration away from a model the provider has announced as deprecated: find every use (configs, traces by `gen_ai.request.model`), run evals on the replacement, roll it out through a canary, and record a plan with dates.
 

@@ -23,12 +23,13 @@ en: Builds voice products: call and meeting transcription, narration and realtim
 | tool-calling | 3 | 4 |
 | llm-cost-latency | 3 | 4 |
 | agent-architecture | 1 | 3 |
-| eval-design | 1 | 3 |
-| llm-data-privacy | 1 | 2 |
+| eval-design | 2 | 3 |
+| llm-data-privacy | 2 | 3 |
 | audio-basics | 3 | 4 |
 | speech-to-text | 3 | 4 |
 | text-to-speech | 3 | 4 |
 | realtime-voice | 3 | 4 |
+| ai-system-design | 2 | 3 |
 | algorithms | 2 | 3 |
 | interview-prep | 3 | 4 |
 

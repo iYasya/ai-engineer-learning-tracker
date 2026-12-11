@@ -56,7 +56,7 @@ en: ...
 
 ### Sources
 
-- [Anthropic: Messages API](https://docs.anthropic.com/en/api/messages)
+- [Anthropic: Messages API](https://platform.claude.com/docs/en/api/messages)
 
 ### Tasks
 

@@ -19,7 +19,7 @@ en: Trains models on in-house data and ships them to production, from classical 
 | sql-postgres | 2 | 3 |
 | docker-ci | 2 | 3 |
 | ml-basics | 3 | 4 |
-| llm-basics | 1 | 2 |
+| llm-basics | 2 | 2 |
 | gpu-fundamentals | 1 | 2 |
 | hf-transformers | 1 | 2 |
 | data-quality | 2 | 3 |
@@ -29,6 +29,7 @@ en: Trains models on in-house data and ships them to production, from classical 
 | experiment-tracking | 3 | 4 |
 | ml-pipelines | 3 | 4 |
 | model-monitoring | 2 | 4 |
+| ai-system-design | 2 | 3 |
 | algorithms | 2 | 3 |
 | interview-prep | 3 | 4 |
 
@@ -478,7 +479,7 @@ en: Logging parameters, metrics, artifacts and the code version of every run in 
 - [MLflow: Model Registry](https://mlflow.org/docs/latest/ml/model-registry/)
 - [DVC: Versioning data and models](https://doc.dvc.org/example-scenarios/versioning-data-and-models/tutorial)
 - [Optuna: Tutorial](https://optuna.readthedocs.io/en/stable/tutorial/index.html)
-- [Weights & Biases (wandb)](https://github.com/wandb/wandb)
+- [Weights & Biases docs](https://docs.wandb.ai/)
 
 ### Tasks
 

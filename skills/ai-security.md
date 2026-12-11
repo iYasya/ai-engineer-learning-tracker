@@ -31,6 +31,9 @@ en: Protects LLM applications and agents from prompt injection, jailbreaks, data
 | guardrails | 3 | 4 |
 | llm-data-privacy | 3 | 4 |
 | red-teaming | 2 | 4 |
+| testing | 2 | 3 |
+| docker-ci | 2 | 3 |
+| ai-system-design | 2 | 3 |
 | algorithms | 2 | 3 |
 | interview-prep | 3 | 4 |
 
@@ -374,7 +377,7 @@ en: The input rail runs in parallel with generating the answer. What does this c
   en: The generation cannot be cancelled once started
 - [x] uk: Змарновані токени заблокованих запитів і показ лише після вердикту
   en: Wasted tokens on blocked requests, and display only after the verdict
-- [ ] uk: Rail і генерація мусять використовувати одну й ту саму модель
+- [ ] uk: Rail і генерація мусять використовувати ту саму модель і той самий API-ключ
   en: The rail and the generation must run on the same model and API key
 
 why.uk: Паралельний запуск ховає latency перевірки, але за заблоковані запити ви вже заплатили за частину генерації. І користувач не має побачити жодного токена, доки rail не пропустив запит.
@@ -752,6 +755,7 @@ en: Threat modelling LLM applications with the OWASP Top 10 for LLM Applications
 - [Russinovich et al.: The Crescendo Multi-Turn LLM Jailbreak Attack](https://arxiv.org/abs/2404.01833)
 - [Debenedetti et al.: AgentDojo](https://arxiv.org/abs/2406.13352)
 - [OWASP Top 10 for LLM Applications](https://genai.owasp.org/llm-top-10/)
+- [MITRE ATLAS](https://atlas.mitre.org/)
 - [OWASP: LLM07 System Prompt Leakage](https://genai.owasp.org/llmrisk/llm072025-system-prompt-leakage/)
 
 ### Tasks

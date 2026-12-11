@@ -24,7 +24,7 @@ en: Builds systems that answer questions from a company's own data: document ing
 | llm-basics | 3 | 4 |
 | llm-apis | 3 | 4 |
 | prompt-engineering | 2 | 3 |
-| eval-design | 2 | 3 |
+| eval-design | 3 | 4 |
 | llm-cost-latency | 2 | 3 |
 | embeddings | 3 | 4 |
 | vector-search | 3 | 4 |
@@ -34,6 +34,10 @@ en: Builds systems that answer questions from a company's own data: document ing
 | graph-rag | 1 | 3 |
 | search-relevance | 2 | 3 |
 | ai-system-design | 2 | 4 |
+| prompt-injection | 2 | 3 |
+| structured-output | 2 | 3 |
+| tool-calling | 2 | 3 |
+| llm-observability | 2 | 3 |
 | algorithms | 2 | 3 |
 | interview-prep | 3 | 4 |
 
@@ -297,8 +301,8 @@ requires: embeddings, sql-postgres
 
 ### Description
 
-uk: Exact та approximate nearest neighbour (ANN) пошук, індекси HNSW і IVFFlat та їхні параметри (`m`, `ef_construction`, `hnsw.ef_search`, `lists`, `ivfflat.probes`), оператори відстані й operator classes у pgvector. Фільтрація за metadata та iterative index scans, `halfvec` і binary quantization, вимірювання recall проти latency і момент, коли варто переходити на окрему vector DB.
-en: Exact and approximate nearest neighbour (ANN) search, HNSW and IVFFlat indexes and their parameters (`m`, `ef_construction`, `hnsw.ef_search`, `lists`, `ivfflat.probes`), distance operators and operator classes in pgvector. Metadata filtering and iterative index scans, `halfvec` and binary quantization, measuring recall against latency, and when a dedicated vector DB is worth it.
+uk: Exact та approximate nearest neighbour (ANN) пошук, індекси HNSW і IVFFlat та їхні параметри (`m`, `ef_construction`, `hnsw.ef_search`, `lists`, `ivfflat.probes`), оператори відстані й operator classes у pgvector. Фільтрація за metadata та iterative index scans, `halfvec` і binary quantization, ліміти розмірності індексу (HNSW/IVFFlat індексують `vector` до 2000 вимірів, `halfvec` до 4000; для 3072-вимірних embeddings запросіть менше `dimensions` у моделі або індексуйте cast у `halfvec`), вимірювання recall проти latency і момент, коли варто переходити на окрему vector DB.
+en: Exact and approximate nearest neighbour (ANN) search, HNSW and IVFFlat indexes and their parameters (`m`, `ef_construction`, `hnsw.ef_search`, `lists`, `ivfflat.probes`), distance operators and operator classes in pgvector. Metadata filtering and iterative index scans, `halfvec` and binary quantization, index dimension limits (HNSW/IVFFlat index `vector` up to 2000 dimensions and `halfvec` up to 4000; to fit 3072-dim embeddings, request fewer `dimensions` from the model or index a `halfvec` cast), measuring recall against latency, and when a dedicated vector DB is worth it.
 
 ### Sources
 
@@ -321,6 +325,8 @@ en: Exact and approximate nearest neighbour (ANN) search, HNSW and IVFFlat index
   en: Build an IVFFlat index with different `lists` and `ivfflat.probes` values and compare it with HNSW by build time, size (`pg_relation_size`) and recall.
 - uk: Додати дуже селективний фільтр `WHERE tenant_id = ...`, показати, що HNSW-запит повертає менше рядків, ніж `LIMIT`, і виправити це через `hnsw.iterative_scan` або partial index.
   en: Add a highly selective `WHERE tenant_id = ...` filter, show that the HNSW query returns fewer rows than `LIMIT`, and fix it with `hnsw.iterative_scan` or a partial index.
+- uk: Спробувати побудувати HNSW-індекс на колонці `vector(3072)`, побачити помилку про ліміт розмірності, виправити через `halfvec` або скорочені вектори й порівняти recall.
+  en: Try to build an HNSW index on a `vector(3072)` column, see the dimension-limit error, fix it with `halfvec` or shortened vectors, and compare recall.
 - uk: Побудувати expression index на `embedding::halfvec(n)` і заміряти, як змінилися розмір індексу, швидкість побудови та recall.
   en: Build an expression index on `embedding::halfvec(n)` and measure how index size, build speed and recall changed.
 
@@ -429,6 +435,23 @@ en: What is true of HNSW compared with IVFFlat in pgvector?
 why.uk: HNSW дає кращий speed-recall trade-off, але будується довше і споживає більше памʼяті. На відміну від IVFFlat, його можна створити на порожній таблиці, бо навчання немає.
 why.en: HNSW gives a better speed-recall trade-off but takes longer to build and uses more memory. Unlike IVFFlat, it can be created on an empty table because there is no training step.
 
+#### 7
+
+uk: Колонка `vector(3072)` у pgvector, а `CREATE INDEX ... USING hnsw` падає з помилкою про розмірність. Що це означає?
+en: A pgvector column is `vector(3072)` and `CREATE INDEX ... USING hnsw` fails with a dimension error. What does it mean?
+
+- [ ] uk: Для HNSW потрібна кількість вимірів, кратна 1024
+  en: HNSW needs a dimension count that is a multiple of 1024
+- [ ] uk: Індекс можна створити лише після `VACUUM FULL` таблиці
+  en: The index can only be created after a `VACUUM FULL` of the table
+- [ ] uk: Для 3072 вимірів доступний лише IVFFlat з `lists` понад 1000
+  en: Only IVFFlat with `lists` above 1000 is available for 3072 dimensions
+- [x] uk: Індекс `vector` має ліміт розмірності, треба скоротити вектори або індексувати `halfvec`
+  en: A `vector` index has a dimension limit, so shorten the vectors or index `halfvec`
+
+why.uk: HNSW та IVFFlat індексують `vector` до 2000 вимірів, а `halfvec` до 4000. Тож 3072-вимірні embeddings індексують через expression index з cast у `halfvec` або просять у моделі менше `dimensions`.
+why.en: HNSW and IVFFlat index `vector` up to 2000 dimensions and `halfvec` up to 4000. So 3072-dim embeddings are indexed with an expression index casting to `halfvec`, or by requesting fewer `dimensions` from the model.
+
 ### Quiz: advanced
 
 #### 1
@@ -524,8 +547,8 @@ requires: embeddings
 
 ### Description
 
-uk: Document loaders і витягування тексту з Markdown, HTML і PDF (колонтитули, багатоколонкова верстка, таблиці, скановані сторінки). Розбиття документів на чанки: фіксований розмір у токенах з overlap, recursive і structure-aware splitting (заголовки, Markdown, код, таблиці), parent-child (small-to-big) retrieval і contextual enrichment чанків. Metadata для цитування й контролю доступу, а також інкрементальний ідемпотентний ingestion: content hashes, оновлення й видалення документів, переіндексація при зміні моделі.
-en: Document loaders and text extraction from Markdown, HTML and PDF (headers and footers, multi-column layout, tables, scanned pages). Splitting documents into chunks: fixed token size with overlap, recursive and structure-aware splitting (headings, Markdown, code, tables), parent-child (small-to-big) retrieval and contextual chunk enrichment. Metadata for citations and access control, plus incremental idempotent ingestion: content hashes, document updates and deletions, and re-indexing when the model changes.
+uk: Document loaders і витягування тексту з Markdown, HTML і PDF (колонтитули, багатоколонкова верстка, таблиці, скановані сторінки). Розбиття документів на чанки: фіксований розмір у токенах з overlap, recursive і structure-aware splitting (заголовки, Markdown, код, таблиці), parent-child (small-to-big) retrieval і contextual enrichment чанків (та late chunking як альтернатива: embedding усього документа до розбиття). Metadata для цитування й контролю доступу, а також інкрементальний ідемпотентний ingestion: content hashes, оновлення й видалення документів, переіндексація при зміні моделі.
+en: Document loaders and text extraction from Markdown, HTML and PDF (headers and footers, multi-column layout, tables, scanned pages). Splitting documents into chunks: fixed token size with overlap, recursive and structure-aware splitting (headings, Markdown, code, tables), parent-child (small-to-big) retrieval and contextual chunk enrichment (plus late chunking as an alternative: embedding the whole document before splitting). Metadata for citations and access control, plus incremental idempotent ingestion: content hashes, document updates and deletions, and re-indexing when the model changes.
 
 ### Sources
 
@@ -539,6 +562,8 @@ en: Document loaders and text extraction from Markdown, HTML and PDF (headers an
 
 - uk: Завантажити 5 PDF і 5 Markdown-документів через document loader (наприклад, Docling, Unstructured або `pypdf`), зберегти номери сторінок і перевірити якість витягнутого тексту: колонтитули, переноси слів, багатоколонкову верстку, таблиці.
   en: Load 5 PDF and 5 Markdown documents with a document loader (for example, Docling, Unstructured or `pypdf`), keep page numbers, and check the quality of the extracted text: headers and footers, hyphenation, multi-column layout, tables.
+- uk: Витягнути текст зі сканованого PDF (Docling з OCR або VLM) і порівняти з PDF, що має текстовий шар: помилки розпізнавання, порядок читання, таблиці та час обробки.
+  en: Extract text from a scanned PDF (Docling with OCR or a VLM) and compare it with a PDF that has a text layer: recognition errors, reading order, tables and processing time.
 - uk: Розбити один корпус на чанки по 256, 512 і 1024 токени з overlap 0 і 15% та порівняти hit rate@5 на 30 питаннях.
   en: Split one corpus into chunks of 256, 512 and 1024 tokens with 0 and 15% overlap and compare hit rate@5 on 30 questions.
 - uk: Написати structure-aware splitter для Markdown, що ріже за заголовками, не розриває code blocks і таблиці та зберігає шлях заголовків у metadata чанка.
@@ -699,20 +724,20 @@ why.en: A row without the table header loses its meaning: a number without a col
 
 #### 3
 
-uk: Документи мають різні права доступу. Як підготувати ingestion, щоб RAG не показував закриті дані?
-en: Documents have different access rights. How do you prepare ingestion so RAG does not reveal restricted data?
+uk: У wiki змінили права доступу до документа (закрили для відділу), але сам текст не змінився. Як зробити, щоб RAG одразу перестав віддавати його чанки цьому відділу?
+en: In a wiki, a document's access rights were changed (closed to a department) while its text did not change. How do you make RAG stop returning its chunks to that department right away?
 
-- [x] uk: Зберігати ACL з кожним чанком і фільтрувати в retrieval-запиті
-  en: Store the ACL with every chunk and filter in the retrieval query
-- [ ] uk: Перевіряти права користувача вже після генерації відповіді
-  en: Check the user's rights only after the answer is generated
-- [ ] uk: Написати в system prompt заборону розкривати закриті документи
-  en: Add a system prompt rule not to reveal restricted documents
-- [ ] uk: Рахувати embeddings для кожної ролі окремою embedding-моделлю
-  en: Compute embeddings for each role with a separate embedding model
+- [ ] uk: Повторно порахувати embeddings усіх чанків цього документа
+  en: Re-embed all chunks of that document
+- [ ] uk: Чекати наступної повної переіндексації корпусу за розкладом
+  en: Wait for the next scheduled full re-index of the corpus
+- [x] uk: Подією чи періодичним sync оновити ACL-metadata наявних чанків без re-embedding
+  en: Update the ACL metadata of the existing chunks via an event or periodic sync, without re-embedding
+- [ ] uk: Кешувати права користувача в сесії й перевіряти їх раз на день
+  en: Cache the user's rights in the session and check them once a day
 
-why.uk: Права треба застосовувати до того, як чанк потрапить у контекст моделі. Prompt-інструкції обходяться, а перевірка після генерації вже не прибере витік зі згенерованого тексту.
-why.en: Rights must be enforced before a chunk reaches the model's context. Prompt instructions can be bypassed, and a check after generation cannot remove the leak from the generated text.
+why.uk: ACL не впливає на вектор, тому достатньо оновити metadata чанків: за webhook/подією від джерела або періодичним sync. Content hash не змінився, тож re-embedding зайвий, а затримка між зміною прав і sync і є вікном витоку.
+why.en: The ACL does not affect the vector, so updating the chunk metadata is enough, driven by a webhook/event from the source or a periodic sync. The content hash did not change, so re-embedding is wasteful, and the delay between a permission change and the sync is the leak window.
 
 #### 4
 
@@ -1012,7 +1037,7 @@ en: RAG architecture: offline indexing (loading, chunking, embedding, storage) a
 
 - [Retrieval-Augmented Generation for knowledge-intensive NLP tasks (arXiv)](https://arxiv.org/abs/2005.11401)
 - [Lost in the Middle: How language models use long contexts (arXiv)](https://arxiv.org/abs/2307.03172)
-- [Anthropic: Citations](https://docs.claude.com/en/docs/build-with-claude/citations)
+- [Anthropic: Citations](https://platform.claude.com/docs/en/build-with-claude/citations)
 - [OpenAI: File search](https://developers.openai.com/api/docs/guides/tools-file-search)
 - [Ragas documentation](https://docs.ragas.io/en/stable/)
 - [Retrieval-Augmented Generation for LLMs: A survey (arXiv)](https://arxiv.org/abs/2312.10997)
@@ -1264,7 +1289,7 @@ en: When vector RAG falls short: multi-hop questions, aggregations and global qu
 - uk: Витягнути сутності й звʼязки з 30 документів через LLM зі structured output (Pydantic-схема з типами сутностей і дозволеними типами звʼязків) і завантажити їх у Neo4j через `MERGE`; перевірити вручну точність на 5 документах.
   en: Extract entities and relations from 30 documents with an LLM and structured output (a Pydantic schema with entity types and allowed relation types) and load them into Neo4j with `MERGE`; check the precision by hand on 5 documents.
 - uk: Додати entity resolution: обʼєднати варіанти назв однієї сутності («OpenAI», «OpenAI Inc.», «Open AI») через нормалізацію і схожість embeddings з порогом; показати кількість вузлів до й після та 5 помилкових злиттів, якщо вони є.
-  en: Add entity resolution: merge name variants of one entity ("OpenAI", "OpenAI Inc.", "Open AI") with normalisation and embedding similarity above a threshold; show the node count before and after, and any 5 wrong merges.
+  en: Add entity resolution: merge name variants of one entity ("OpenAI", "OpenAI Inc.", "Open AI") with normalisation and embedding similarity above a threshold; show the node count before and after, and up to 5 wrong merges, if there are any.
 - uk: Проіндексувати той самий корпус через Microsoft GraphRAG (`graphrag index`) і поставити по 5 питань у режимах `local` і `global`; записати вартість індексації в токенах і різницю у відповідях.
   en: Index the same corpus with Microsoft GraphRAG (`graphrag index`) and ask 5 questions each in `local` and `global` modes; record the indexing cost in tokens and the difference in answers.
 - uk: Проіндексувати корпус через LightRAG і порівняти з Microsoft GraphRAG за часом і вартістю індексації та за відповідями на ті самі 10 питань.
@@ -1477,8 +1502,8 @@ en: The inverted index and analyzers (tokenizers, token filters, language analyz
   en: Run OpenSearch in Docker, use `_analyze` to compare the `standard`, `english` and a custom analyzer (lowercase, `asciifolding`, stemmer) on 10 phrases, and explain the differences in tokens.
 - uk: Створити mapping для каталогу товарів: `title` як `text` з multi-field `title.keyword`, `brand` як `keyword`, `price` як `float`; показати, чому `term`-запит по `title` не знаходить товар, а по `title.keyword` знаходить.
   en: Create a mapping for a product catalogue: `title` as `text` with a `title.keyword` multi-field, `brand` as `keyword`, `price` as `float`; show why a `term` query on `title` misses the product while one on `title.keyword` finds it.
-- uk: Додати synonym filter (`synonym_graph` на час пошуку) зі списком з 20 синонімів і показати на 5 запитах, які документи зʼявилися в результатах; оновити синоніми без reindex через `_reload_search_analyzers` або reopen індексу.
-  en: Add a synonym filter (`synonym_graph` at search time) with a list of 20 synonyms and show on 5 queries which documents appeared in the results; update the synonyms without a reindex via `_reload_search_analyzers` or by reopening the index.
+- uk: Додати synonym filter (`synonym_graph` на час пошуку) зі списком з 20 синонімів і показати на 5 запитах, які документи зʼявилися в результатах; оновити синоніми без reindex: в OpenSearch через `POST /_plugins/_refresh_search_analyzers/<index>` (в Elasticsearch це `_reload_search_analyzers`) з search-time synonym filter з `updateable: true` і файловим списком синонімів, або закривши й знову відкривши індекс.
+  en: Add a synonym filter (`synonym_graph` at search time) with a list of 20 synonyms and show on 5 queries which documents appeared in the results; update the synonyms without a reindex: in OpenSearch via `POST /_plugins/_refresh_search_analyzers/<index>` (in Elasticsearch it is `_reload_search_analyzers`) with a search-time synonym filter marked `updateable: true` and a file-based synonym list, or by closing and reopening the index.
 - uk: Написати bool query з `must` по тексту, `filter` за ціною й наявністю та `should` з boost за брендом; через `explain` показати, які частини впливають на score, а які ні.
   en: Write a bool query with `must` on text, `filter` on price and availability, and `should` with a brand boost; use `explain` to show which parts affect the score and which do not.
 - uk: Додати поле `knn_vector` з embeddings назв і описів, налаштувати search pipeline з `normalization-processor` (min_max, arithmetic_mean з вагами) і порівняти BM25, k-NN і hybrid на 20 запитах.

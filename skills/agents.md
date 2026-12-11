@@ -24,15 +24,19 @@ en: Builds LLM agents that plan their own steps, call tools and carry multi-step
 | tool-calling | 3 | 4 |
 | llm-reliability | 3 | 4 |
 | llm-cost-latency | 2 | 3 |
-| rag-pipelines | 1 | 3 |
+| rag-pipelines | 2 | 3 |
 | eval-design | 2 | 3 |
 | prompt-injection | 2 | 3 |
-| llm-observability | 1 | 3 |
+| llm-observability | 2 | 3 |
 | agent-architecture | 3 | 4 |
 | agent-memory | 3 | 4 |
 | mcp | 3 | 4 |
 | multi-agent | 2 | 4 |
 | ai-system-design | 2 | 4 |
+| docker-ci | 2 | 3 |
+| guardrails | 2 | 3 |
+| structured-output | 2 | 3 |
+| vector-search | 2 | 3 |
 | algorithms | 2 | 3 |
 | interview-prep | 3 | 4 |
 | coding-agents | 1 | 3 |
@@ -332,7 +336,7 @@ why.en: A simple "model → tool → result" loop takes a few dozen lines, and a
 
 uk: Памʼять агентів
 en: Agent memory
-requires: agent-architecture, sql-postgres
+requires: agent-architecture, sql-postgres, vector-search
 
 ### Description
 
@@ -343,7 +347,7 @@ en: Short-term memory (thread state, checkpoints) and context management: trimmi
 
 - [LangGraph: Memory overview](https://docs.langchain.com/oss/python/langgraph/memory)
 - [LangGraph: Persistence](https://docs.langchain.com/oss/python/langgraph/persistence)
-- [Anthropic: Memory tool](https://docs.claude.com/en/docs/agents-and-tools/tool-use/memory-tool)
+- [Anthropic: Memory tool](https://platform.claude.com/docs/en/agents-and-tools/tool-use/memory-tool)
 - [Anthropic: Effective context engineering for AI agents](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)
 - [Generative Agents: Interactive Simulacra of Human Behavior](https://arxiv.org/abs/2304.03442)
 - [MemGPT: Towards LLMs as Operating Systems](https://arxiv.org/abs/2310.08560)
@@ -980,8 +984,8 @@ why.en: The protocols complement each other: MCP standardises an agent's access 
 uk: Коли агентів варто запускати паралельно, а не послідовно?
 en: When should agents run in parallel rather than sequentially?
 
-- [ ] uk: Завжди, бо паралельний запуск дешевший за токенами
-  en: Always, because parallel runs cost fewer tokens
+- [ ] uk: Завжди, бо паралельний запуск зменшує сумарні токени
+  en: Always, because parallel runs reduce total tokens
 - [x] uk: Коли підзадачі незалежні й не потребують результатів одна одної
   en: When subtasks are independent and need no results from each other
 - [ ] uk: Коли кожен наступний крок напряму залежить від результату попереднього
@@ -989,8 +993,8 @@ en: When should agents run in parallel rather than sequentially?
 - [ ] uk: Коли всі агенти мають однаковий system prompt і tools
   en: When all agents share the same system prompt and tools
 
-why.uk: Паралельність скорочує latency лише для незалежних частин, наприклад пошуку за різними напрямами. Якщо крок потребує результату попереднього, потрібен послідовний pipeline, а паралельний запуск не зменшує, а збільшує сумарні токени через дублювання контексту.
-why.en: Parallelism cuts latency only for independent parts, such as searching along different lines. If a step needs the previous result, a sequential pipeline is required, and running in parallel does not lower but raises the total tokens through duplicated context.
+why.uk: Паралельність скорочує latency лише для незалежних частин, наприклад пошуку за різними напрямами. Якщо крок потребує результату попереднього, потрібен послідовний pipeline, а паралельний запуск неможливий. Паралельність зменшує latency, але не сумарні токени.
+why.en: Parallelism cuts latency only for independent parts, such as searching along different lines. If a step needs the previous result, a sequential pipeline is required, and running in parallel is impossible. Parallelism reduces latency, not total tokens.
 
 ### Quiz: advanced
 
@@ -1087,13 +1091,13 @@ requires: agent-architecture, tool-calling
 
 ### Description
 
-uk: Як влаштовані coding agents: harness навколо моделі, агентний цикл з tools для читання й редагування файлів і запуску bash, sandbox і permissions, файли контексту (`CLAUDE.md`, `AGENTS.md`), skills, hooks, subagents та MCP-сервери. Побудова власних агентів на Claude Agent SDK і OpenAI Agents SDK: системний prompt, дозволені tools, режими permissions, hooks перед і після виклику tool, сесії та облік вартості. Headless-запуск агентів у CI і sandboxes (контейнери, E2B) з обмеженням мережі та секретів. Оцінювання coding agents на задачах у стилі SWE-bench з прихованими тестами, pass@k проти pass^k і вартість на розвʼязану задачу. Безпека: секрети в середовищі, network egress і prompt injection через вміст репозиторію.
-en: How coding agents are built: the harness around the model, an agent loop with tools to read and edit files and run bash, sandboxing and permissions, context files (`CLAUDE.md`, `AGENTS.md`), skills, hooks, subagents and MCP servers. Building your own agents on the Claude Agent SDK and the OpenAI Agents SDK: the system prompt, allowed tools, permission modes, hooks before and after a tool call, sessions and cost accounting. Running agents headless in CI and in sandboxes (containers, E2B) with restricted network and secrets. Evaluating coding agents on SWE-bench-style tasks with hidden tests, pass@k versus pass^k, and cost per solved task. Safety: secrets in the environment, network egress and prompt injection through repository content.
+uk: Як влаштовані coding agents: harness навколо моделі, агентний цикл з tools для читання й редагування файлів і запуску bash, sandbox і permissions, файли контексту (`CLAUDE.md`, `AGENTS.md`), skills, hooks, subagents та MCP-сервери. Побудова власних агентів на Claude Agent SDK і OpenAI Agents SDK: системний prompt, попереднє схвалення й блокування tools, режими permissions, hooks перед і після виклику tool, сесії та облік вартості. Headless-запуск агентів у CI і sandboxes (контейнери, E2B) з обмеженням мережі та секретів. Оцінювання coding agents на задачах у стилі SWE-bench з прихованими тестами, pass@k проти pass^k і вартість на розвʼязану задачу. Безпека: секрети в середовищі, network egress і prompt injection через вміст репозиторію.
+en: How coding agents are built: the harness around the model, an agent loop with tools to read and edit files and run bash, sandboxing and permissions, context files (`CLAUDE.md`, `AGENTS.md`), skills, hooks, subagents and MCP servers. Building your own agents on the Claude Agent SDK and the OpenAI Agents SDK: the system prompt, pre-approving and blocking tools, permission modes, hooks before and after a tool call, sessions and cost accounting. Running agents headless in CI and in sandboxes (containers, E2B) with restricted network and secrets. Evaluating coding agents on SWE-bench-style tasks with hidden tests, pass@k versus pass^k, and cost per solved task. Safety: secrets in the environment, network egress and prompt injection through repository content.
 
 ### Sources
 
-- [Claude Agent SDK: Overview](https://docs.claude.com/en/docs/agent-sdk/overview)
-- [Claude Agent SDK: Permissions](https://docs.claude.com/en/docs/agent-sdk/permissions)
+- [Claude Agent SDK: Overview](https://platform.claude.com/docs/en/agent-sdk/overview)
+- [Claude Agent SDK: Permissions](https://platform.claude.com/docs/en/agent-sdk/permissions)
 - [OpenAI Agents SDK](https://openai.github.io/openai-agents-python/)
 - [Anthropic: Claude Code best practices](https://www.anthropic.com/engineering/claude-code-best-practices)
 - [Anthropic: Demystifying evals for AI agents](https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents)
@@ -1101,15 +1105,15 @@ en: How coding agents are built: the harness around the model, an agent loop wit
 
 ### Tasks
 
-- uk: На Claude Agent SDK (Python, `query()` з `ClaudeAgentOptions`) запустити агента, що виправляє падаючий pytest-тест у маленькому репозиторії, з `allowed_tools` лише `Read`, `Edit` і `Bash`, і вивести вартість та кількість кроків з фінального повідомлення.
-  en: On the Claude Agent SDK (Python, `query()` with `ClaudeAgentOptions`), run an agent that fixes a failing pytest test in a small repository, with `allowed_tools` limited to `Read`, `Edit` and `Bash`, and print the cost and number of turns from the final message.
+- uk: На Claude Agent SDK (Python, `query()` з `ClaudeAgentOptions`) запустити агента, що виправляє падаючий pytest-тест у маленькому репозиторії, де `Read`, `Edit` і `Bash` попередньо схвалені через `allowed_tools`, а решта tools заблокована (`disallowed_tools` або callback `can_use_tool`), показати, що виклик заблокованого tool відхиляється, і вивести вартість та кількість кроків з фінального повідомлення.
+  en: On the Claude Agent SDK (Python, `query()` with `ClaudeAgentOptions`), run an agent that fixes a failing pytest test in a small repository, where `Read`, `Edit` and `Bash` are pre-approved via `allowed_tools` and everything else is blocked (`disallowed_tools` or a `can_use_tool` callback), show that a call to a blocked tool is denied, and print the cost and number of turns from the final message.
 - uk: Додати до того ж агента hook `PreToolUse`, що блокує команди bash з `rm -rf`, `curl` і читанням `.env`, і показати тестом, що заблокований виклик повертає пояснення агенту, а не падає.
   en: Add a `PreToolUse` hook to the same agent that blocks bash commands with `rm -rf`, `curl` and reads of `.env`, and show with a test that a blocked call returns an explanation to the agent instead of crashing.
 - uk: Реалізувати того самого агента на OpenAI Agents SDK (`Agent`, `function_tool`, `Runner.run`) з власними tools для читання, редагування файлу і запуску тестів; порівняти обидві реалізації за кількістю коду, контролем permissions і трасуванням.
   en: Implement the same agent on the OpenAI Agents SDK (`Agent`, `function_tool`, `Runner.run`) with your own tools to read and edit a file and run tests; compare both implementations by amount of code, permission control and tracing.
 - uk: Написати `CLAUDE.md` (або `AGENTS.md`) для репозиторію з командами збірки й тестів і правилами стилю; на 5 задачах порівняти частку розвʼязаних і кількість кроків з файлом і без нього.
   en: Write a `CLAUDE.md` (or `AGENTS.md`) for a repository with build and test commands and style rules; on 5 tasks, compare the solve rate and number of turns with and without it.
-- uk: Запустити агента headless у Docker-контейнері без мережі (крім API провайдера) з репозиторієм, змонтованим лише на запис у робочу копію, і переконатися, що секрети хоста недоступні.
+- uk: Запустити агента headless у Docker-контейнері без мережі (крім API провайдера) з репозиторієм, змонтованим як одноразова робоча копія (а не оригінальна директорія), і переконатися, що секрети хоста недоступні.
   en: Run the agent headless in a Docker container with no network (except the provider API) and the repository mounted as a disposable working copy, and verify that host secrets are not reachable.
 - uk: Прогнати агента 5 разів на кожній з 10 задач і порахувати pass@1, pass@5 і pass^5, а також вартість на розвʼязану задачу.
   en: Run the agent 5 times on each of 10 tasks and compute pass@1, pass@5 and pass^5, plus the cost per solved task.
@@ -1174,20 +1178,20 @@ why.en: Hooks are deterministic code in the agent loop: in `PreToolUse` you can 
 
 #### 4
 
-uk: Чим pass^k відрізняється від pass@k при оцінюванні агента?
-en: How does pass^k differ from pass@k when evaluating an agent?
+uk: Агент розвʼязав задачу у 3 з 5 запусків. Що вірно щодо pass@5 і pass^5 для цієї задачі?
+en: An agent solved a task in 3 of 5 runs. What is true about pass@5 and pass^5 for this task?
 
-- [ ] uk: pass^k рахують на прихованих тестах, а pass@k — на відкритих
-  en: pass^k is computed on hidden tests, and pass@k on visible ones
-- [ ] uk: pass^k — середнє, а pass@k — медіана результатів k прогонів
-  en: pass^k is the mean and pass@k the median of k runs' results
-- [x] uk: pass^k — успіх у всіх k спробах, pass@k — хоча б в одній
-  en: pass^k is success in all k tries, pass@k in at least one
-- [ ] uk: pass^k враховує вартість спроб, а pass@k — лише результат
-  en: pass^k accounts for the cost of tries, pass@k only for the outcome
+- [ ] uk: Обидва дорівнюють 60%, бо це частка успішних запусків
+  en: Both equal 60%, since that is the share of successful runs
+- [ ] uk: pass^5 вищий, бо він усереднює всі 5 запусків
+  en: pass^5 is higher, since it averages all 5 runs
+- [x] uk: pass@5 вищий: був хоча б один успіх, а pass^5 не зараховано
+  en: pass@5 is higher: there was at least one success, while pass^5 fails
+- [ ] uk: pass@5 не зараховано, бо 2 запуски з 5 впали
+  en: pass@5 fails, because 2 of the 5 runs failed
 
-why.uk: pass@k показує, на що агент здатний, якщо можна обрати найкращу спробу. pass^k показує стабільність: для автономного агента без людини, що перевіряє, важливе саме те, що він розвʼязує задачу щоразу.
-why.en: pass@k shows what the agent can do if the best try can be picked. pass^k shows consistency: for an autonomous agent with no human checking, what matters is that it solves the task every time.
+why.uk: pass@5 зараховує задачу, якщо хоч один із 5 запусків успішний, а pass^5 — лише якщо успішні всі 5. Для агента, що працює без нагляду, важливий pass^k: ніхто не обере вдалий запуск, тож 60% на запуск означає збій у кожному другому-третьому випадку.
+why.en: pass@5 counts the task if at least one of the 5 runs succeeds, while pass^5 only if all 5 do. For an agent running unattended pass^k matters: nobody picks the lucky run, so 60% per run means a failure in roughly every second or third case.
 
 #### 5
 
@@ -1266,12 +1270,12 @@ en: On long tasks the agent starts repeating the same edits after 40 turns and f
 
 - [ ] uk: Перейти на модель з довшим контекстним вікном
   en: Switch to a model with a longer context window
+- [x] uk: Компактизація контексту й план у файлі
+  en: Context compaction and a plan in a file
 - [ ] uk: Підняти ліміт кроків, щоб агент мав час виправитися
   en: Raise the turn limit so the agent has time to recover
-- [x] uk: Компактизація контексту, план у файлі й subagents для пошуку
-  en: Context compaction, a plan in a file, and subagents for search
-- [ ] uk: Повторювати всі початкові вимоги в кожному новому повідомленні до моделі
-  en: Repeat every original requirement in each new message to the model
+- [ ] uk: Знизити temperature до 0, щоб правки не повторювалися
+  en: Lower temperature to 0 so the edits stop repeating
 
 why.uk: Проблема — шум у контексті, а не його розмір. Стиснення старих результатів tools, явний план і нотатки у файлі, які агент перечитує, та винесення пошуку в subagents тримають важливе в фокусі. Довше вікно дорожче і шум не прибирає.
 why.en: The problem is noise in the context, not its size. Compacting old tool results, an explicit plan and notes in a file that the agent re-reads, and moving search into subagents keep what matters in focus. A longer window costs more and does not remove noise.

@@ -22,14 +22,15 @@ en: Adapts open-weight models to product tasks: prepares datasets, runs SFT with
 | quantization | 1 | 2 |
 | model-serving | 1 | 2 |
 | experiment-tracking | 2 | 3 |
-| prompt-engineering | 1 | 2 |
+| prompt-engineering | 2 | 2 |
 | eval-design | 2 | 3 |
-| llm-as-judge | 1 | 3 |
+| llm-as-judge | 2 | 3 |
 | synthetic-data | 1 | 2 |
 | hf-transformers | 3 | 4 |
 | fine-tuning-data | 3 | 4 |
 | peft-lora | 3 | 4 |
 | preference-tuning | 2 | 4 |
+| ai-system-design | 2 | 3 |
 | algorithms | 2 | 3 |
 | interview-prep | 3 | 4 |
 
@@ -682,7 +683,7 @@ why.en: This is catastrophic forgetting from too strong a shift towards narrow d
 
 uk: Preference tuning (DPO та споріднені методи)
 en: Preference tuning (DPO and related methods)
-requires: peft-lora, fine-tuning-data
+requires: peft-lora, fine-tuning-data, llm-as-judge
 
 ### Description
 

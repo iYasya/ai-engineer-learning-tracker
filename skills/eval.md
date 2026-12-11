@@ -23,13 +23,14 @@ en: Builds the quality measurement system for LLM features: eval datasets, metri
 | prompt-engineering | 3 | 4 |
 | structured-output | 2 | 3 |
 | experiment-tracking | 1 | 2 |
-| retrieval-quality | 1 | 2 |
+| retrieval-quality | 2 | 3 |
 | red-teaming | 0 | 2 |
 | llm-observability | 1 | 2 |
 | eval-design | 3 | 4 |
 | llm-as-judge | 3 | 4 |
 | eval-pipelines | 3 | 4 |
 | online-eval | 2 | 4 |
+| ai-system-design | 2 | 3 |
 | algorithms | 2 | 3 |
 | interview-prep | 3 | 4 |
 
@@ -520,7 +521,7 @@ why.en: Judges tend to rate answers in the style of their own model family highe
 
 uk: Eval pipelines і регресійні evals у CI
 en: Eval pipelines and regression evals in CI
-requires: eval-design, docker-ci
+requires: eval-design, docker-ci, retrieval-quality
 
 ### Description
 
@@ -756,7 +757,7 @@ why.en: A rate limit is an infrastructure problem, not a model quality problem. 
 
 uk: Online evaluation у production
 en: Online evaluation in production
-requires: eval-design, sql-postgres
+requires: eval-design, sql-postgres, llm-as-judge
 
 ### Description
 

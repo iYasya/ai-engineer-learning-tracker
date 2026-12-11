@@ -18,21 +18,24 @@ en: Builds the data pipelines that feed AI systems: incremental loading from dat
 | sql-postgres | 3 | 4 |
 | docker-ci | 2 | 3 |
 | messaging-event-driven | 2 | 3 |
-| llm-basics | 1 | 2 |
+| llm-basics | 2 | 2 |
 | llm-apis | 2 | 3 |
 | structured-output | 2 | 3 |
-| embeddings | 1 | 2 |
+| embeddings | 2 | 2 |
 | chunking-ingestion | 2 | 3 |
 | fine-tuning-data | 1 | 2 |
 | eval-design | 1 | 2 |
 | llm-data-privacy | 1 | 3 |
 | kubernetes | 0 | 2 |
-| vision-language-models | 0 | 2 |
+| vision-language-models | 1 | 2 |
 | data-pipelines | 3 | 4 |
 | document-parsing | 3 | 4 |
 | data-quality | 3 | 4 |
 | synthetic-data | 2 | 4 |
-| text-to-sql | 1 | 3 |
+| text-to-sql | 1 | 2 |
+| vector-search | 1 | 2 |
+| rag-pipelines | 1 | 2 |
+| ai-system-design | 2 | 3 |
 | algorithms | 2 | 3 |
 | interview-prep | 3 | 4 |
 
@@ -254,12 +257,12 @@ why.en: XCom is stored in the metadata DB and meant for small values, and the or
 
 uk: Парсинг документів
 en: Document parsing
-requires: python
+requires: python, llm-apis
 
 ### Description
 
-uk: Витяг тексту і структури з PDF, HTML, Office-документів і сканів: текстовий шар проти скану, порядок читання та багатоколонкова верстка, заголовки, списки й таблиці. Інструменти (pypdf, PyMuPDF, pdfplumber, Docling, Unstructured, trafilatura), OCR через Tesseract, парсинг через vision LLM і вимірювання якості парсингу на еталонних даних.
-en: Extracting text and structure from PDFs, HTML, Office documents and scans: text layer versus scan, reading order and multi-column layout, headings, lists and tables. Tools (pypdf, PyMuPDF, pdfplumber, Docling, Unstructured, trafilatura), OCR with Tesseract, parsing with vision LLMs, and measuring parsing quality against ground truth.
+uk: Витяг тексту і структури з PDF, HTML, Office-документів і сканів: текстовий шар проти скану, порядок читання та багатоколонкова верстка, заголовки, списки й таблиці. Інструменти (pypdf, PyMuPDF, pdfplumber, Docling, Unstructured, trafilatura), OCR через Tesseract, сучасні OCR/VLM-парсери (olmOCR, MinerU, PaddleOCR) і керовані сервіси (Mistral OCR, AWS Textract, Azure AI Document Intelligence), парсинг через vision LLM і вимірювання якості парсингу на еталонних даних.
+en: Extracting text and structure from PDFs, HTML, Office documents and scans: text layer versus scan, reading order and multi-column layout, headings, lists and tables. Tools (pypdf, PyMuPDF, pdfplumber, Docling, Unstructured, trafilatura), OCR with Tesseract, modern OCR/VLM parsers (olmOCR, MinerU, PaddleOCR) and managed services (Mistral OCR, AWS Textract, Azure AI Document Intelligence), parsing with vision LLMs, and measuring parsing quality against ground truth.
 
 ### Sources
 
@@ -267,6 +270,7 @@ en: Extracting text and structure from PDFs, HTML, Office documents and scans: t
 - [PyMuPDF documentation](https://pymupdf.readthedocs.io/en/latest/)
 - [pdfplumber](https://github.com/jsvine/pdfplumber)
 - [Tesseract: Improving the quality of the output](https://tesseract-ocr.github.io/tessdoc/ImproveQuality.html)
+- [MinerU repository](https://github.com/opendatalab/MinerU)
 - [Trafilatura documentation](https://trafilatura.readthedocs.io/en/latest/)
 - [OmniDocBench: benchmarking document parsing (arXiv)](https://arxiv.org/abs/2412.07626)
 
@@ -284,6 +288,8 @@ en: Extracting text and structure from PDFs, HTML, Office documents and scans: t
   en: Extract the main content of 50 web pages with trafilatura and compare it with BeautifulSoup's `get_text()`: what share of boilerplate (menus, cookie banners, footers) stays in the text.
 - uk: Розпарсити 10 складних сторінок (форми, графіки, рукописні примітки) через vision LLM у Markdown за заданою схемою, порівняти з Docling за CER і точністю таблиць і записати вартість і latency на сторінку.
   en: Parse 10 hard pages (forms, charts, handwritten notes) with a vision LLM into Markdown following a given schema, compare with Docling by CER and table accuracy, and record cost and latency per page.
+- uk: Прогнати 15 складних сторінок (скани, багатоколонкова верстка, таблиці з обʼєднаними клітинками) через один із сучасних парсерів (MinerU, olmOCR або керований сервіс на кшталт Mistral OCR чи Azure AI Document Intelligence) і через Docling; порівняти CER, точність таблиць, порядок читання, latency та вартість на сторінку і записати, на яких сторінках кожен програє.
+  en: Run 15 hard pages (scans, multi-column layout, tables with merged cells) through one modern parser (MinerU, olmOCR or a managed service such as Mistral OCR or Azure AI Document Intelligence) and through Docling; compare CER, table accuracy, reading order, latency and cost per page, and record the pages where each one loses.
 
 ### Project
 
@@ -483,11 +489,14 @@ en: Data checks at pipeline boundaries: schema, nulls, uniqueness, ranges, fresh
 - [Open Data Contract Standard (ODCS)](https://bitol-io.github.io/open-data-contract-standard/latest/)
 - [OpenLineage documentation](https://openlineage.io/docs/)
 - [datatrove](https://github.com/huggingface/datatrove)
+- [Pandera documentation](https://pandera.readthedocs.io/)
 
 ### Tasks
 
 - uk: Написати Expectation Suite у GX Core для таблиці `documents` (`document_id` не null і унікальний, `language` з дозволеного списку, довжина тексту в діапазоні, `updated_at` не в майбутньому) і запускати її в конвеєрі так, щоб провал зупиняв downstream-крок.
   en: Write a GX Core Expectation Suite for the `documents` table (`document_id` not null and unique, `language` from an allowed list, text length within a range, `updated_at` not in the future) and run it in the pipeline so that a failure stops the downstream step.
+- uk: Описати Pandera `DataFrameModel` для DataFrame з розпарсеними документами (типи, `nullable`, `unique`, `isin`, `in_range`) і викликати `validate(df, lazy=True)` у кроці конвеєра так, щоб некоректні рядки потрапляли у звіт `SchemaErrors.failure_cases`, а крок падав.
+  en: Write a Pandera `DataFrameModel` for a DataFrame of parsed documents (types, `nullable`, `unique`, `isin`, `in_range`) and call `validate(df, lazy=True)` in a pipeline step so that bad rows land in the `SchemaErrors.failure_cases` report and the step fails.
 - uk: Додати до dbt-моделей generic tests (`unique`, `not_null`, `accepted_values`, `relationships`) і enforced contract для ключової моделі; показати, що зміна типу колонки валить `dbt build`.
   en: Add generic tests (`unique`, `not_null`, `accepted_values`, `relationships`) to dbt models and an enforced contract to a key model; show that changing a column type fails `dbt build`.
 - uk: Додати перевірки свіжості та обсягу: alert, якщо останнє завантаження старше N годин або кількість рядків упала більш ніж на 30% від медіани за 7 днів (через asset checks у Dagster або SQL).

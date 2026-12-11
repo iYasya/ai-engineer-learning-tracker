@@ -791,8 +791,8 @@ en: FastAPI and Pydantic v2: routing, dependency injection, validation, middlewa
   en: Implement sign-up and login with password hashing and the OAuth2 password flow with JWT, and protect the document endpoints with a `get_current_user` dependency.
 - uk: Додати HTTP middleware, що присвоює кожному запиту `X-Request-ID` і пише структурований лог з методом, шляхом, статусом і тривалістю.
   en: Add an HTTP middleware that assigns every request an `X-Request-ID` and writes a structured log line with method, path, status and duration.
-- uk: Перенести обробку після завантаження з `BackgroundTasks` у воркер arq (або Celery) з Redis: retries з backoff, idempotency key, endpoint статусу задачі; показати, що після перезапуску API-процесу задача не губиться.
-  en: Move post-upload processing from `BackgroundTasks` into an arq (or Celery) worker with Redis: retries with backoff, an idempotency key and a job status endpoint; show that the job is not lost when the API process restarts.
+- uk: Перенести обробку після завантаження з `BackgroundTasks` у воркер Celery (або Taskiq чи arq, який зараз у maintenance mode) з Redis: retries з backoff, idempotency key, endpoint статусу задачі; показати, що після перезапуску API-процесу задача не губиться.
+  en: Move post-upload processing from `BackgroundTasks` into a Celery (or Taskiq, or arq, which is now in maintenance mode) worker with Redis: retries with backoff, an idempotency key and a job status endpoint; show that the job is not lost when the API process restarts.
 - uk: Реалізувати обробку документа як Temporal workflow з activities `parse`, `embed` і `summarize`, вбити воркер посеред виконання і показати, що після перезапуску workflow продовжується з незавершеної activity, а не з початку.
   en: Implement document processing as a Temporal workflow with `parse`, `embed` and `summarize` activities, kill the worker mid-run and show that after a restart the workflow continues from the unfinished activity, not from the start.
 
@@ -1029,8 +1029,8 @@ en: How to design the contract between services and clients and choose a style f
   en: Implement cursor (keyset) pagination with an opaque `next_cursor`, filters and sorting; show that offset pagination produces duplicates and gaps when rows are inserted while paging.
 - uk: Додати заголовок `Idempotency-Key` до `POST /generations`: зберігати ключ, хеш запиту і відповідь; повтор повертає ту саму відповідь без нового LLM-виклику, а той самий ключ з іншим тілом дає 422.
   en: Add an `Idempotency-Key` header to `POST /generations`: store the key, a request hash and the response; a retry returns the same response without a new LLM call, and the same key with a different body gives a 422.
-- uk: Зробити довгу операцію асинхронною: `POST` повертає 202 Accepted з `Location` на `/jobs/{id}`, а статус задачі віддається з `Retry-After`.
-  en: Make a long operation async: `POST` returns 202 Accepted with a `Location` pointing at `/jobs/{id}`, and the job status is served with `Retry-After`.
+- uk: Зробити довгу операцію асинхронною: `POST` повертає 202 Accepted з `Location` на `/jobs/{id}`, а статус задачі віддається з підказкою інтервалу опитування (поле `poll_interval` у тілі; `Retry-After` на 200 — лише домовленість, а не семантика RFC 9110).
+  en: Make a long operation async: `POST` returns 202 Accepted with a `Location` pointing at `/jobs/{id}`, and the job status is served with a polling-interval hint (a `poll_interval` body field; `Retry-After` on a 200 is only a convention, not RFC 9110 semantics).
 - uk: Перевести помилки на RFC 9457 (`application/problem+json` з `type`, `title`, `status`, `detail`, `instance`) з request id і без внутрішніх деталей.
   en: Move errors to RFC 9457 (`application/problem+json` with `type`, `title`, `status`, `detail`, `instance`) with a request id and no internal details.
 - uk: Додати `ETag` до `GET /documents/{id}`: `If-None-Match` дає 304, а `PATCH` з `If-Match` на застарілій версії дає 412 замість тихого перезапису.
@@ -1092,8 +1092,8 @@ en: A request starts a generation that takes several minutes. What response shou
 - [ ] uk: 504 Gateway Timeout, щоб клієнт повторив запит пізніше
   en: 504 Gateway Timeout, so the client retries the request later
 
-why.uk: 202 означає «прийнято, але ще не виконано». Статус задачі можна опитувати з `Retry-After`, отримати через webhook або стрімити через SSE.
-why.en: 202 means "accepted but not done yet". The job status can be polled with `Retry-After`, delivered by a webhook or streamed over SSE.
+why.uk: 202 означає «прийнято, але ще не виконано». Статус задачі можна опитувати з підказкою інтервалу (`poll_interval`), отримати через webhook або стрімити через SSE.
+why.en: 202 means "accepted but not done yet". The job status can be polled with an interval hint (`poll_interval`), delivered by a webhook or streamed over SSE.
 
 #### 3
 
@@ -1309,8 +1309,8 @@ requires: python
 
 ### Description
 
-uk: SQL і PostgreSQL (індекси, транзакції, JSONB), async SQLAlchemy 2.0 та міграції Alembic. PostgreSQL — типове сховище для метаданих, історії діалогів і, з pgvector, навіть для векторів, тож AI-інженер має розуміти, що відбувається під ORM.
-en: SQL and PostgreSQL (indexes, transactions, JSONB), async SQLAlchemy 2.0 and Alembic migrations. PostgreSQL is the usual store for metadata, chat history and, with pgvector, even vectors, so an AI engineer has to understand what happens under the ORM.
+uk: SQL і PostgreSQL (основи: JOIN-и різних типів, GROUP BY й агрегати, CTE, віконні функції; далі індекси, транзакції, JSONB), async SQLAlchemy 2.0 та міграції Alembic. PostgreSQL — типове сховище для метаданих, історії діалогів і, з pgvector, навіть для векторів, тож AI-інженер має розуміти, що відбувається під ORM.
+en: SQL and PostgreSQL (core SQL: join types, GROUP BY and aggregates, CTEs, window functions; then indexes, transactions, JSONB), async SQLAlchemy 2.0 and Alembic migrations. PostgreSQL is the usual store for metadata, chat history and, with pgvector, even vectors, so an AI engineer has to understand what happens under the ORM.
 
 ### Sources
 
@@ -1327,8 +1327,10 @@ en: SQL and PostgreSQL (indexes, transactions, JSONB), async SQLAlchemy 2.0 and 
   en: Define `users` and `documents` tables with a foreign key and a unique constraint, generate the first migration with `alembic revision --autogenerate`, review it, and run `upgrade` and `downgrade`.
 - uk: Порівняти `EXPLAIN ANALYZE` запиту до і після додавання composite B-tree індексу.
   en: Compare `EXPLAIN ANALYZE` of a query before and after adding a composite B-tree index.
-- uk: Додати колонку `metadata JSONB` з GIN-індексом і написати запит з оператором `@>`, що використовує цей індекс.
-  en: Add a `metadata JSONB` column with a GIN index and write a query with the `@>` operator that uses it.
+- uk: Додати колонку `metadata JSONB` з GIN-індексом (в моделі змапити як `meta = mapped_column("metadata", JSONB)`, бо `metadata` зарезервовано в SQLAlchemy Declarative) і написати запит з оператором `@>`, що використовує цей індекс.
+  en: Add a `metadata JSONB` column with a GIN index (map it in the model as `meta = mapped_column("metadata", JSONB)`, because `metadata` is reserved in SQLAlchemy Declarative) and write a query with the `@>` operator that uses it.
+- uk: Знайти останній документ кожного користувача через CTE та `row_number() over (partition by user_id order by created_at desc)`, а також зібрати звіт «кількість документів на користувача» через `LEFT JOIN` і `GROUP BY ... HAVING`, що показує і користувачів без документів.
+  en: Find each user's latest document with a CTE and `row_number() over (partition by user_id order by created_at desc)`, and build a "documents per user" report with `LEFT JOIN` and `GROUP BY ... HAVING` that also shows users with no documents.
 - uk: Налаштувати `create_async_engine` і `async_sessionmaker`, написати запити через `select()` і прибрати N+1 за допомогою `selectinload`.
   en: Set up `create_async_engine` and `async_sessionmaker`, write queries with `select()`, and remove an N+1 with `selectinload`.
 - uk: Реалізувати операцію в `async with session.begin()`, показати rollback при винятку і захистити конкурентне оновлення через `SELECT ... FOR UPDATE`.
@@ -1441,6 +1443,23 @@ en: You renamed a column in the model and ran `alembic revision --autogenerate`.
 why.uk: Autogenerate порівнює схеми і не знає ваших намірів, тож перейменування бачить як drop + add. Згенеровані міграції завжди треба переглядати.
 why.en: Autogenerate compares schemas and cannot know your intent, so it sees a rename as drop + add. Always review generated migrations.
 
+#### 7
+
+uk: Вам потрібен список усіх користувачів разом із кількістю їхніх документів, включно з тими, хто документів не має. Який варіант правильний?
+en: You need a list of all users with their document counts, including users who have no documents. Which approach is right?
+
+- [ ] uk: `INNER JOIN` документів із `GROUP BY user_id`, бо він повертає всі рядки лівої таблиці
+  en: `INNER JOIN` to documents with `GROUP BY user_id`, since it returns every row of the left table
+- [ ] uk: `INNER JOIN` з умовою `WHERE count(*) >= 0`, щоб лишилися й порожні групи
+  en: `INNER JOIN` with `WHERE count(*) >= 0`, to keep the empty groups too
+- [x] uk: `LEFT JOIN` документів і `count(d.id)` з `GROUP BY u.id`; користувачі без документів отримають 0
+  en: `LEFT JOIN` to documents and `count(d.id)` with `GROUP BY u.id`; users without documents get 0
+- [ ] uk: `CROSS JOIN` користувачів і документів, а потім фільтр за збігом `user_id` у `HAVING`
+  en: `CROSS JOIN` users and documents, then filter on a matching `user_id` in `HAVING`
+
+why.uk: `INNER JOIN` відкидає користувачів без збігу, а `LEFT JOIN` зберігає їх з NULL. `count(d.id)` не рахує NULL, тож дає 0, а `count(*)` дав би 1. `WHERE` фільтрує рядки до групування, `HAVING` — групи після агрегатів.
+why.en: `INNER JOIN` drops users with no match, while `LEFT JOIN` keeps them with NULLs. `count(d.id)` ignores NULLs and gives 0, whereas `count(*)` would give 1. `WHERE` filters rows before grouping, `HAVING` filters groups after aggregates.
+
 ### Quiz: advanced
 
 #### 1
@@ -1511,6 +1530,23 @@ en: A service has 8 pods with 4 workers each, every one with `pool_size=10, max_
 why.uk: Пул живе в межах процесу, тож загальна кількість зʼєднань множиться на всі процеси. Зʼєднання PostgreSQL дорогі, тому їх рахують заздалегідь і використовують пулер.
 why.en: A pool lives inside one process, so total connections multiply across all processes. PostgreSQL connections are expensive, so you budget them up front and use a pooler.
 
+#### 5
+
+uk: Треба показати кожен документ разом із кількістю документів того ж користувача й номером документа за датою. Чому тут краще віконна функція, ніж `GROUP BY` чи корельований підзапит?
+en: You need each document shown together with the count of that user's documents and its rank by date. Why is a window function better here than `GROUP BY` or a correlated subquery?
+
+- [ ] uk: Віконні функції завжди швидші за `GROUP BY`, бо їх не торкається planner і вони не потребують сортування
+  en: Window functions are always faster than `GROUP BY`, since the planner does not touch them and they need no sorting
+- [x] uk: Вони рахують агрегат чи ранг по партиції, не згортаючи рядки, тож один прохід замінює join із підзапитом на кожен рядок
+  en: They compute an aggregate or rank per partition without collapsing rows, so one pass replaces a join or a per-row subquery
+- [ ] uk: `GROUP BY` не може повернути агрегат разом зі звичайними колонками жодним способом, тож віконні функції — єдиний варіант
+  en: `GROUP BY` cannot return an aggregate next to plain columns in any way, so window functions are the only option
+- [ ] uk: Корельований підзапит неможливий у PostgreSQL, бо підзапит не може посилатися на зовнішній запит
+  en: A correlated subquery is impossible in PostgreSQL, because a subquery cannot reference the outer query
+
+why.uk: `GROUP BY` згортає рядки в групи, тож деталі втрачаються, якщо не робити join назад. Корельований підзапит працює, але може виконуватися для кожного рядка. Віконна функція `count(*) over (partition by user_id)` лишає всі рядки; швидкість усе одно перевіряють через `EXPLAIN`.
+why.en: `GROUP BY` collapses rows into groups, so detail is lost unless you join back. A correlated subquery works but may run once per row. A window function like `count(*) over (partition by user_id)` keeps every row; you still verify speed with `EXPLAIN`.
+
 ## Skill: docker-ci
 
 uk: Docker та CI
@@ -1519,8 +1555,8 @@ requires: backend-api
 
 ### Description
 
-uk: Docker-образи й контейнери, Docker Compose для локального оточення (API, worker, PostgreSQL з pgvector, Redis), фонові воркери та обробка через черги, health checks, GitHub Actions для CI/CD, конфігурація через змінні середовища і робота із секретами. Так сервіс однаково запускається в колеги, в CI і в продакшені, а API-ключі до LLM-провайдерів не потрапляють у репозиторій.
-en: Docker images and containers, Docker Compose for local environments (API, worker, PostgreSQL with pgvector, Redis), background workers and queue-based processing, health checks, GitHub Actions for CI/CD, configuration through environment variables, and secrets handling. This is how a service runs the same on a colleague's laptop, in CI and in production, and how LLM provider API keys stay out of the repository.
+uk: Docker-образи й контейнери, Docker Compose для локального оточення (API, worker, PostgreSQL з pgvector, Redis), фонові воркери та обробка через черги, health checks, structured logs, метрики й traces, timeouts і fallback для зовнішніх API, GitHub Actions для CI/CD, конфігурація через змінні середовища і робота із секретами. Так сервіс однаково запускається в колеги, в CI і в продакшені, а API-ключі до LLM-провайдерів не потрапляють у репозиторій.
+en: Docker images and containers, Docker Compose for local environments (API, worker, PostgreSQL with pgvector, Redis), background workers and queue-based processing, health checks, structured logs, metrics and traces, timeouts and fallbacks for external APIs, GitHub Actions for CI/CD, configuration through environment variables, and secrets handling. This is how a service runs the same on a colleague's laptop, in CI and in production, and how LLM provider API keys stay out of the repository.
 
 ### Sources
 
@@ -1550,6 +1586,8 @@ en: Docker images and containers, Docker Compose for local environments (API, wo
   en: Add Redis and a separate worker service to `compose.yaml`, built from the same image with a different command, that consumes jobs from a queue, and show that the worker scales separately from the API (`docker compose up --scale worker=3`).
 - uk: Додати endpoints `/health/live` і `/health/ready` (ready перевіряє PostgreSQL і Redis) та використати ready як `healthcheck` сервісу API в Compose.
   en: Add `/health/live` and `/health/ready` endpoints (ready checks PostgreSQL and Redis) and use ready as the API service `healthcheck` in Compose.
+- uk: Додати структуровані JSON-логи з request id та endpoint метрик (latency, кількість токенів і вартість виклику LLM) або OpenTelemetry traces від API до LLM і БД, а також timeout, retry з backoff і fallback на випадок недоступності LLM API; перевірити це в CI тестом із замоканим збоєм провайдера.
+  en: Add structured JSON logs with a request id and a metrics endpoint (latency, token counts and cost of each LLM call) or OpenTelemetry traces from the API to the LLM and the database, plus a timeout, retry with backoff and a fallback for when the LLM API is down; verify it in CI with a test that mocks a provider outage.
 
 ### Project
 
@@ -1707,11 +1745,11 @@ en: Choosing a base image for a Python service: why is `python:*-slim` often bet
   en: The slim image is always smaller than Alpine, because Debian strips the docs and locales that Alpine keeps
 - [ ] uk: Alpine не можна запускати від non-root користувача, бо в BusyBox немає `useradd` і повʼязаних інструментів
   en: Alpine cannot run as a non-root user, because BusyBox lacks `useradd` and the tooling around it
-- [x] uk: Alpine має musl, тож частина пакетів не має готових wheels і збирається з сирців — повільно й крихко
-  en: Alpine uses musl, so many packages lack prebuilt wheels and compile from source, which is slow and fragile
+- [x] uk: Alpine має musl: для більшості популярних пакетів є musllinux wheels, але лишаються прогалини (частина ML/наукових стеків), відмінності musl від glibc і довші збірки
+  en: Alpine uses musl: most popular packages ship musllinux wheels, but gaps remain (some ML/scientific stacks), musl behaves differently from glibc, and builds are slower
 
-why.uk: Більшість наукових і ML-пакетів розраховані на glibc. Slim-образ трохи більший, зате збірки швидші й передбачуваніші; розмір зменшують через multi-stage.
-why.en: Most scientific and ML packages target glibc. The slim image is a bit bigger, but builds are faster and more predictable; multi-stage builds keep the size down.
+why.uk: Багато наукових і ML-пакетів насамперед орієнтовані на glibc, тож на Alpine трапляються збірки з сирців і дрібні відмінності в поведінці. Slim-образ трохи більший, зате збірки швидші й передбачуваніші; розмір зменшують через multi-stage.
+why.en: Many scientific and ML packages primarily target glibc, so on Alpine you hit source builds and subtle behaviour differences. The slim image is a bit bigger, but builds are faster and more predictable; multi-stage builds keep the size down.
 
 #### 3
 
@@ -2055,8 +2093,8 @@ requires: python
 
 ### Description
 
-uk: Supervised і unsupervised learning, classification і regression, features і labels, NumPy і Pandas, розбиття на train/validation/test, overfitting і underfitting, loss functions і gradient descent, метрики (precision, recall, F1, confusion matrix, ROC-AUC), pipelines у scikit-learn, нейромережі та backpropagation на концептуальному рівні. Без цього неможливо чесно оцінити якість моделі, класифікатора чи навіть RAG-системи.
-en: Supervised and unsupervised learning, classification and regression, features and labels, NumPy and Pandas, train/validation/test splits, overfitting and underfitting, loss functions and gradient descent, metrics (precision, recall, F1, confusion matrix, ROC-AUC), scikit-learn pipelines, and neural networks and backpropagation at concept level. Without this you cannot honestly evaluate a model, a classifier or even a RAG system.
+uk: Supervised і unsupervised learning, classification і regression, features і labels, NumPy і Pandas, розбиття на train/validation/test, cross-validation, overfitting і underfitting, regularization, data leakage, data drift, loss functions і gradient descent, метрики (precision, recall, F1, confusion matrix, ROC-AUC), pipelines у scikit-learn, нейромережі та backpropagation на концептуальному рівні. Без цього неможливо чесно оцінити якість моделі, класифікатора чи навіть RAG-системи.
+en: Supervised and unsupervised learning, classification and regression, features and labels, NumPy and Pandas, train/validation/test splits, cross-validation, overfitting and underfitting, regularization, data leakage, data drift, loss functions and gradient descent, metrics (precision, recall, F1, confusion matrix, ROC-AUC), scikit-learn pipelines, and neural networks and backpropagation at concept level. Without this you cannot honestly evaluate a model, a classifier or even a RAG system.
 
 ### Sources
 
@@ -2322,8 +2360,8 @@ requires: ml-basics
 
 ### Description
 
-uk: Основи NLP, токени й tokenization, word і sentence embeddings та векторні представлення, cosine similarity, transformer на рівні концепцій (self-attention, multi-head attention, encoder і decoder), pretraining та inference (autoregressive генерація), context window, sampling (temperature, top-p), hallucinations і різниця між pretraining та instruction tuning. Це ментальна модель, без якої промпти, RAG і агенти перетворюються на шаманство.
-en: NLP fundamentals, tokens and tokenization, word and sentence embeddings and vector representations, cosine similarity, the transformer at concept level (self-attention, multi-head attention, encoder and decoder), pretraining and inference (autoregressive generation), the context window, sampling (temperature, top-p), hallucinations, and pretraining vs instruction tuning. This is the mental model without which prompts, RAG and agents turn into guesswork.
+uk: Основи NLP, токени й tokenization, word і sentence embeddings та векторні представлення, cosine similarity, transformer на рівні концепцій (self-attention, multi-head attention, encoder і decoder), pretraining та inference (autoregressive генерація, prefill проти decode, KV cache, causal masking), context window, sampling (temperature, top-p), hallucinations і різниця між pretraining та instruction tuning. Це ментальна модель, без якої промпти, RAG і агенти перетворюються на шаманство.
+en: NLP fundamentals, tokens and tokenization, word and sentence embeddings and vector representations, cosine similarity, the transformer at concept level (self-attention, multi-head attention, encoder and decoder), pretraining and inference (autoregressive generation, prefill vs decode, the KV cache, causal masking), the context window, sampling (temperature, top-p), hallucinations, and pretraining vs instruction tuning. This is the mental model without which prompts, RAG and agents turn into guesswork.
 
 ### Sources
 
@@ -2477,20 +2515,20 @@ why.en: Each head has its own Q, K and V projections and can focus on a differen
 
 #### 8
 
-uk: Яка архітектура типова для моделей, що генерують текст (GPT, Llama), і яка — для класичних моделей sentence embeddings (BERT-подібних)?
-en: Which architecture is typical for text-generating models (GPT, Llama), and which for classic sentence embedding models (BERT-like)?
+uk: Чим принципово відрізняється self-attention у моделі GPT/Llama (decoder-only) від класичного BERT-encoder?
+en: What is the fundamental difference between self-attention in a GPT/Llama (decoder-only) model and in a classic BERT encoder?
 
-- [ ] uk: Обидві — encoder-decoder, різниця лише в розмірі моделі
-  en: Both are encoder-decoder; they differ only in model size
-- [x] uk: Генеративні — decoder-only, embedding-моделі — encoder-only
-  en: Generative ones are decoder-only, embedding ones encoder-only
-- [ ] uk: Генеративні — encoder-only, embedding-моделі — decoder-only
-  en: Generative ones are encoder-only, embedding ones decoder-only
-- [ ] uk: Генеративні — encoder-decoder, embedding-моделі — рекурентні мережі
-  en: Generative ones are encoder-decoder, embedding ones recurrent networks
+- [ ] uk: У decoder-only увага рахується лише між першим і останнім токеном, а в encoder — між усіма парами
+  en: In a decoder-only model attention is computed only between the first and the last token, while in an encoder it is between all pairs
+- [ ] uk: Decoder-only моделі не використовують attention, а лише рекурентні шари, які читають токени зліва направо
+  en: Decoder-only models do not use attention, only recurrent layers that read tokens left to right
+- [x] uk: У decoder-only causal mask дозволяє токену бачити лише попередні токени, а encoder бачить увесь текст в обидва боки
+  en: In a decoder-only model a causal mask lets a token see only earlier tokens, while an encoder sees the whole text in both directions
+- [ ] uk: Encoder використовує causal mask, щоб генерувати текст по одному токену, а decoder-only бачить увесь текст одразу
+  en: An encoder uses a causal mask to generate text one token at a time, while a decoder-only model sees the whole text at once
 
-why.uk: Decoder-only модель бачить лише попередні токени і генерує текст по одному токену. Encoder бачить увесь текст в обидва боки, тому добре стискає його зміст у вектор. Частина сучасних embedding-моделей побудована на decoder, але класичний BERT — encoder.
-why.en: A decoder-only model sees only previous tokens and generates text one token at a time. An encoder sees the whole text in both directions, so it compresses meaning into a vector well. Some modern embedding models are decoder-based, but classic BERT is an encoder.
+why.uk: Causal mask забороняє дивитися вперед, тож decoder-only модель можна навчати передбачати наступний токен і генерувати текст авторегресивно. Encoder (BERT) бачить контекст з обох боків. Це не привʼязує ролі жорстко: багато сучасних embedding-моделей побудовані на decoder-only LLM.
+why.en: The causal mask forbids looking ahead, so a decoder-only model can be trained to predict the next token and generate text autoregressively. An encoder (BERT) sees context on both sides. The roles are not rigidly tied to the architecture: many modern embedding models are built on decoder-only LLMs.
 
 ### Quiz: advanced
 
@@ -2819,8 +2857,8 @@ requires: python
 
 ### Description
 
-uk: Структури даних і складність: Big-O за часом і памʼяттю, вартість операцій `list`, `dict`, `set`, `deque`, `heapq`, `bisect` і `collections` (`Counter`, `defaultdict`, `OrderedDict`). Базові патерни задач: two pointers, sliding window, hashing, BFS/DFS по графах і сітках, binary search по відповіді, heap для top-k, інтервали та простий dynamic programming. Ідіоми Python, що економлять час на співбесіді (`enumerate`, `zip`, comprehensions, `sorted` з `key`, генератори). Як проходить live coding раунд: уточнити умову, розібрати приклади, вголос почати з brute force, потім оптимізувати й перевірити крайові випадки. AI-flavoured задачі: cosine top-k, простий токенізатор, LRU cache, rate limiter, streaming chunker.
-en: Data structures and complexity: Big-O in time and memory, the cost of operations on `list`, `dict`, `set`, `deque`, `heapq`, `bisect` and `collections` (`Counter`, `defaultdict`, `OrderedDict`). Core problem patterns: two pointers, sliding window, hashing, BFS/DFS over graphs and grids, binary search on the answer, a heap for top-k, intervals and simple dynamic programming. Python idioms that save time in an interview (`enumerate`, `zip`, comprehensions, `sorted` with `key`, generators). How a live coding round runs: clarify the problem, work through examples, start aloud with brute force, then optimise and test edge cases. AI-flavoured problems: cosine top-k, a simple tokenizer, an LRU cache, a rate limiter, a streaming chunker.
+uk: Структури даних і складність: Big-O за часом і памʼяттю, вартість операцій `list`, `dict`, `set`, `deque`, `heapq`, `bisect` і `collections` (`Counter`, `defaultdict`, `OrderedDict`). Базові патерни задач: two pointers, sliding window, hashing, BFS/DFS по графах і сітках, binary search по відповіді, heap для top-k, інтервали та простий dynamic programming. Патерни рівня Middle: stack (дужки, monotonic stack для «наступного більшого елемента»), звʼязні списки (reverse, fast/slow pointers), дерева (DFS, BFS по рівнях), prefix sums, backtracking (перестановки, підмножини), union-find і topological sort. Ідіоми Python, що економлять час на співбесіді (`enumerate`, `zip`, comprehensions, `sorted` з `key`, генератори). Як проходить live coding раунд: уточнити умову, розібрати приклади, вголос почати з brute force, потім оптимізувати й перевірити крайові випадки. AI-flavoured задачі: cosine top-k, простий токенізатор, LRU cache, rate limiter, streaming chunker.
+en: Data structures and complexity: Big-O in time and memory, the cost of operations on `list`, `dict`, `set`, `deque`, `heapq`, `bisect` and `collections` (`Counter`, `defaultdict`, `OrderedDict`). Core problem patterns: two pointers, sliding window, hashing, BFS/DFS over graphs and grids, binary search on the answer, a heap for top-k, intervals and simple dynamic programming. Middle-level patterns: stack (brackets, a monotonic stack for "next greater element"), linked lists (reversal, fast/slow pointers), trees (DFS, level-order BFS), prefix sums, backtracking (permutations, subsets), union-find and topological sort. Python idioms that save time in an interview (`enumerate`, `zip`, comprehensions, `sorted` with `key`, generators). How a live coding round runs: clarify the problem, work through examples, start aloud with brute force, then optimise and test edge cases. AI-flavoured problems: cosine top-k, a simple tokenizer, an LRU cache, a rate limiter, a streaming chunker.
 
 ### Sources
 
@@ -2833,8 +2871,8 @@ en: Data structures and complexity: Big-O in time and memory, the cost of operat
 
 ### Tasks
 
-- uk: Розвʼязати по 5 задач на кожен патерн (two pointers, sliding window, hashing, BFS/DFS, binary search, heap, intervals, DP) і для кожної записати складність за часом і памʼяттю в docstring.
-  en: Solve 5 problems for each pattern (two pointers, sliding window, hashing, BFS/DFS, binary search, heap, intervals, DP) and record the time and memory complexity of each in its docstring.
+- uk: Розвʼязати по 4–5 задач на кожен із 14 патернів (two pointers, sliding window, hashing, BFS/DFS, binary search, heap, intervals, DP, stack/monotonic stack, linked lists, trees, prefix sums, backtracking, union-find/topological sort), щоб разом вийшло щонайменше 60, і для кожної записати складність за часом і памʼяттю в docstring.
+  en: Solve 4–5 problems for each of the 14 patterns (two pointers, sliding window, hashing, BFS/DFS, binary search, heap, intervals, DP, stack/monotonic stack, linked lists, trees, prefix sums, backtracking, union-find/topological sort) for at least 60 in total, and record the time and memory complexity of each in its docstring.
 - uk: Реалізувати cosine top-k для 100 000 векторів двома способами (сортування всіх scores і `heapq.nlargest`), виміряти час через `timeit` і пояснити різницю O(n log n) проти O(n log k).
   en: Implement cosine top-k over 100,000 vectors in two ways (sorting all scores and `heapq.nlargest`), measure the time with `timeit` and explain the O(n log n) versus O(n log k) difference.
 - uk: Реалізувати LRU cache з `get`/`put` за O(1) на `OrderedDict` і окремо на `dict` з двозвʼязним списком; покрити тестами витіснення та оновлення наявного ключа.
@@ -2955,6 +2993,23 @@ en: What does `bisect.bisect_left(a, x)` return for a sorted list `a`?
 why.uk: `bisect_left` — це binary search: повертає першу позицію, де `a[i] >= x`. `bisect_right` дає позицію після рівних, а `insort` вставляє, але сама вставка в `list` — O(n).
 why.en: `bisect_left` is a binary search: it returns the first position where `a[i] >= x`. `bisect_right` gives the position after equal items, and `insort` inserts, but the insertion into a `list` itself is O(n).
 
+#### 7
+
+uk: Дано масив чисел, треба для кожного елемента знайти найближчий елемент праворуч, що більший за нього, за O(n). Який підхід підходить?
+en: Given an array of numbers, find for each element the nearest element to its right that is greater, in O(n). Which approach fits?
+
+- [ ] uk: Два вкладені цикли: для кожного елемента шукати вправо, поки не знайдеться більший
+  en: Two nested loops: for each element scan to the right until a greater one is found
+- [ ] uk: Відсортувати масив і для кожного елемента взяти наступний за ним у відсортованому порядку
+  en: Sort the array and for each element take the one after it in sorted order
+- [x] uk: Monotonic stack: іти за індексами, а коли поточний елемент більший за вершину стеку, знімати її і записувати відповідь
+  en: A monotonic stack: walk the indices, and when the current element is greater than the top, pop it and record the answer
+- [ ] uk: Побудувати `heapq` з усіх елементів і по черзі діставати мінімум для кожної позиції
+  en: Build a `heapq` of all elements and pop the minimum for each position in turn
+
+why.uk: Кожен індекс заходить у стек і виходить із нього щонайбільше раз, тож загалом O(n). Вкладені цикли дають O(n²) у гіршому випадку, а сортування губить позиції елементів.
+why.en: Each index is pushed and popped at most once, so the total is O(n). Nested loops are O(n²) in the worst case, and sorting loses the element positions.
+
 ### Quiz: advanced
 
 #### 1
@@ -3029,7 +3084,7 @@ why.en: The `dict` lookup is O(1), but updating the order with `list.remove` is 
 
 uk: Підготовка до співбесід AI Engineer
 en: AI Engineer interview preparation
-requires: ai-system-design
+requires: ai-system-design, algorithms
 
 ### Description
 
@@ -3172,20 +3227,20 @@ why.en: A deep-dive checks whether the decision was deliberate: the context (a m
 
 #### 1
 
-uk: На AI system design ви 30 хвилин з 45 описували ingestion і chunking, і не встигли до eval та вартості. Як треба було розподілити час?
-en: In an AI system design round you spent 30 of 45 minutes on ingestion and chunking and never reached eval and cost. How should the time have been split?
+uk: На AI system design раунді в 45 хвилин ви 30 хвилин описували ingestion і chunking і не встигли до eval та вартості. Який розподіл часу був би кращим?
+en: In a 45-minute AI system design round you spent 30 minutes on ingestion and chunking and never reached eval and cost. Which time split would have been better?
 
-- [ ] uk: Так само, бо якість даних визначає все інше в системі
-  en: The same, since data quality determines everything else
-- [x] uk: Спершу end-to-end ескіз, далі глибше там, де просить інтервʼюер
-  en: An end-to-end sketch first, then depth where the interviewer asks
-- [ ] uk: Почати з eval і вартості, а архітектуру описати наприкінці
-  en: Start with eval and cost and describe the architecture at the end
-- [ ] uk: Пропустити вимоги, щоб лишити достатньо часу на всі компоненти
-  en: Skip the requirements to leave enough time to cover every component
+- [ ] uk: ~15 хв на ingestion і chunking, бо дані визначають якість, а решту часу порівну на eval і вартість
+  en: ~15 min on ingestion and chunking, since data drives quality, and the rest split evenly between eval and cost
+- [ ] uk: ~15 хв на eval і вартість одразу, а архітектуру описати за останні 10 хвилин
+  en: ~15 min on eval and cost first, and describe the architecture in the last 10 minutes
+- [x] uk: ~5–10 хв на вимоги, ~10 хв на high-level дизайн, ~15–20 хв на deep dive там, де цікавить інтервʼюера, ~5 хв на trade-offs, eval і вартість
+  en: ~5–10 min on requirements, ~10 min on a high-level design, ~15–20 min on a deep dive where the interviewer is interested, ~5 min on trade-offs, eval and cost
+- [ ] uk: ~2 хв на вимоги й увесь час на детальний дизайн одного компонента, щоб показати глибину
+  en: ~2 min on requirements and all the rest on a detailed design of one component, to show depth
 
-why.uk: Рубрика зазвичай покриває весь цикл: вимоги, архітектура, eval, latency і вартість, збої, rollout. Короткий наскрізний дизайн за 10–15 хвилин дає інтервʼюеру вибрати, куди копати, і не лишає пустих розділів.
-why.en: The rubric usually covers the whole cycle: requirements, architecture, eval, latency and cost, failure modes, rollout. A short end-to-end design in 10–15 minutes lets the interviewer choose where to dig and leaves no section empty.
+why.uk: Рубрика зазвичай покриває весь цикл: вимоги, архітектура, eval, latency і вартість, збої, rollout. Спершу короткі вимоги й наскрізний ескіз, потім глибина там, куди веде інтервʼюер, і наприкінці trade-offs; тоді не лишається порожніх розділів.
+why.en: The rubric usually covers the whole cycle: requirements, architecture, eval, latency and cost, failure modes, rollout. Short requirements and an end-to-end sketch come first, then depth where the interviewer leads, and trade-offs at the end, so no section is left empty.
 
 #### 2
 
@@ -3206,20 +3261,20 @@ why.en: 92% on 50 synthetic questions and on 500 real queries are different thin
 
 #### 3
 
-uk: Два оффери: A платить на 15% більше, але AI-фіча там — демо без eval і даних; B — менше, але є eval-інфраструктура і production-трафік. Ви на старті кар'єри в AI. Як порівнювати?
-en: Two offers: A pays 15% more, but its AI feature is a demo without eval or data; B pays less but has eval infrastructure and production traffic. You are early in your AI career. How do you compare?
+uk: Два оффери: A платить на 15% більше, але AI-фіча там — демо без eval і даних; B — менше, але є eval-інфраструктура і production-трафік. Як їх порівнювати?
+en: Two offers: A pays 15% more, but its AI feature is a demo without eval or data; B pays less but has eval infrastructure and production traffic. How do you compare them?
 
-- [ ] uk: Обрати A, бо зарплата — єдиний обʼєктивний критерій
-  en: Choose A, since pay is the only objective criterion
-- [ ] uk: Обрати той, де більше відомих AI-фреймворків у стеку
-  en: Choose the one with more well-known AI frameworks in the stack
-- [ ] uk: Відмовити обом і чекати офферу від компанії з гучнішою назвою
-  en: Decline both and wait for an offer from a company with a bigger name
-- [x] uk: Зважити гроші проти того, що дасть досвід для наступного кроку
-  en: Weigh the money against what the experience gives next
+- [ ] uk: Обрати A: різниця в 15% щороку накопичується, а досвід можна надолужити на наступному місці
+  en: Choose A: the 15% gap compounds every year, and experience can be made up at the next job
+- [x] uk: Порівняти за таблицею: гроші, реальні задачі й дані, ментори, ризики; зважити різницю в зарплаті проти досвіду з eval і production
+  en: Compare with a table: money, real work and data, mentors, risks; weigh the pay gap against the eval and production experience
+- [ ] uk: Обрати B завжди, бо production-досвід важливіший за гроші за будь-яких умов
+  en: Always choose B, since production experience matters more than money under any conditions
+- [ ] uk: Обрати той, де в стеку більше відомих AI-фреймворків, бо вони краще виглядають у резюме
+  en: Choose the one with more well-known AI frameworks in the stack, since they look better on a CV
 
-why.uk: На початку зміни ролі досвід з реальними даними, eval і production часто вартує більше за різницю в зарплаті, бо визначає наступний оффер. Рішення варто прописати таблицею: гроші, задачі, ментори, ризики.
-why.en: Early in a role change, experience with real data, evals and production is often worth more than the pay gap, because it shapes the next offer. Write the decision down as a table: money, work, mentors, risks.
+why.uk: Жодна відповідь не універсальна: рішення залежить від фінансових обмежень і того, що дасть наступний крок. Досвід з реальними даними, eval і production часто вартує більше за невелику різницю в зарплаті, бо визначає наступний оффер, але це варто прописати таблицею.
+why.en: No answer is universal: the decision depends on your financial constraints and what the next step needs. Experience with real data, evals and production is often worth more than a small pay gap because it shapes the next offer, but write it down as a table.
 
 #### 4
 

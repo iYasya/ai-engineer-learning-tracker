@@ -22,7 +22,7 @@ Personal learning tracker for the transition from **Senior Ruby Backend Develope
 | `fine-tuning.md` | Fine-tuning Engineer | hf-transformers, fine-tuning-data, peft-lora, preference-tuning |
 | `ml-engineer.md` | ML Engineer | pytorch, classical-ml, experiment-tracking, ml-pipelines, model-monitoring |
 | `data-for-ai.md` | Data Engineer for AI | data-pipelines, document-parsing, data-quality, synthetic-data |
-| `multimodal.md` | Multimodal AI Engineer | computer-vision-basics, vision-language-models, image-generation, multimodal-retrieval |
+| `multimodal.md` | Multimodal AI Engineer | computer-vision-basics, vision-language-models, image-generation, video-generation, multimodal-retrieval |
 | `voice.md` | Voice AI Engineer | audio-basics, speech-to-text, text-to-speech, realtime-voice |
 | `ai-product.md` | AI Product Engineer | ai-product-discovery, ai-ux, ai-product-metrics, ai-unit-economics |
 | `ai-solutions.md` | AI Solutions Engineer / Architect | requirements-scoping, ai-solution-architecture, enterprise-integration, ai-governance |
@@ -45,7 +45,25 @@ Readiness for a direction is the share of its Middle and Senior target levels co
 
 [`portfolio.md`](portfolio.md) lists the portfolio projects, the requirements every project shares (README, architecture diagram, Docker Compose, tests, …) and the job search checklist (CV, GitHub profile, mock interviews, applications). A project is complete when every item of its checklist is done and its repository is linked. The format is described at the top of [`tracker/portfolio.py`](tracker/portfolio.py); `uv run tracker check-skills` validates it together with the skill tree.
 
-Ready for a Middle position means the Middle targets of the chosen direction are met and the portfolio projects are complete.
+Ready for a Middle position means the Middle targets of the chosen direction are met and 2–3 portfolio projects that fit the direction are complete. Not every project is needed; pick from the ones that fit:
+
+| Direction | Projects that fit |
+| --- | --- |
+| Applied LLM | `rails-ai-features`, `enterprise-knowledge-assistant`, `ai-copilot-workspace` |
+| RAG | `enterprise-knowledge-assistant`, `ai-copilot-workspace` |
+| AI Agents | `ai-business-automation-agent`, `ai-copilot-workspace` |
+| LLM Evaluation | `enterprise-knowledge-assistant`, `llm-platform-gateway` |
+| AI Security | `llm-platform-gateway`, `ai-business-automation-agent` |
+| LLMOps / AI Platform | `llm-platform-gateway`, `enterprise-knowledge-assistant` |
+| Inference / Model Serving | `document-intelligence-pipeline`, `ai-creative-studio` |
+| Fine-tuning | `document-intelligence-pipeline` |
+| ML Engineer | `document-intelligence-pipeline` |
+| Data Engineer for AI | `document-intelligence-pipeline`, `enterprise-knowledge-assistant` |
+| Multimodal | `ai-creative-studio`, `document-intelligence-pipeline` |
+| Voice AI | no dedicated project yet: use the `realtime-voice` skill project |
+| AI Product | `ai-copilot-workspace`, `rails-ai-features` |
+| AI Solutions / Architect | `enterprise-knowledge-assistant`, `ai-business-automation-agent` |
+| Full-stack AI | `ai-copilot-workspace`, `rails-ai-features` |
 
 ## Rules of learning
 
