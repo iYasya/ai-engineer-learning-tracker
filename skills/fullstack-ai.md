@@ -29,6 +29,8 @@ en: Ships LLM features to users across the full stack: TypeScript and Next.js on
 | nextjs | 3 | 4 |
 | ai-sdk-ui | 3 | 4 |
 | fullstack-ai-integration | 2 | 4 |
+| algorithms | 2 | 3 |
+| interview-prep | 3 | 4 |
 
 ## Skill: typescript
 

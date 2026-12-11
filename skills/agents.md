@@ -32,6 +32,9 @@ en: Builds LLM agents that plan their own steps, call tools and carry multi-step
 | mcp | 3 | 4 |
 | multi-agent | 2 | 4 |
 | ai-system-design | 2 | 4 |
+| algorithms | 2 | 3 |
+| interview-prep | 3 | 4 |
+| coding-agents | 1 | 3 |
 
 ## Skill: agent-architecture
 
@@ -41,8 +44,8 @@ requires: tool-calling, llm-reliability
 
 ### Description
 
-uk: Агентний цикл (модель → дія → спостереження), різниця між workflows і агентами та базові патерни: prompt chaining, routing, parallelization, orchestrator-workers, evaluator-optimizer. Планування й перепланування, явний стан, умови зупинки й виявлення відсутності прогресу, human-in-the-loop і durable execution з checkpoints. Оцінювання агентів за траєкторіями та стабільністю між запусками (pass^k). LangGraph як одна з реалізацій: `StateGraph` з typed state, nodes, edges і conditional edges, checkpointer, `interrupt` для human-in-the-loop і `recursion_limit` як ліміт кроків.
-en: The agent loop (model → action → observation), the difference between workflows and agents, and the core patterns: prompt chaining, routing, parallelization, orchestrator-workers, evaluator-optimizer. Planning and re-planning, explicit state, stop conditions and no-progress detection, human-in-the-loop and durable execution with checkpoints. Evaluating agents by trajectories and by consistency across runs (pass^k). LangGraph as one implementation: a `StateGraph` with typed state, nodes, edges and conditional edges, a checkpointer, `interrupt` for human-in-the-loop and `recursion_limit` as a step cap.
+uk: Агентний цикл (модель → дія → спостереження), різниця між workflows і агентами та базові патерни: prompt chaining, routing, parallelization, orchestrator-workers, evaluator-optimizer. Планування й перепланування, явний стан, умови зупинки й виявлення відсутності прогресу, human-in-the-loop і durable execution з checkpoints. Оцінювання агентів за траєкторіями та стабільністю між запусками (pass^k). LangGraph як одна з реалізацій: `StateGraph` з typed state, nodes, edges і conditional edges, checkpointer, `interrupt` для human-in-the-loop і `recursion_limit` як ліміт кроків. Легші типізовані альтернативи: Pydantic AI (typed dependencies, `output_type`, tools як функції) та OpenAI Agents SDK.
+en: The agent loop (model → action → observation), the difference between workflows and agents, and the core patterns: prompt chaining, routing, parallelization, orchestrator-workers, evaluator-optimizer. Planning and re-planning, explicit state, stop conditions and no-progress detection, human-in-the-loop and durable execution with checkpoints. Evaluating agents by trajectories and by consistency across runs (pass^k). LangGraph as one implementation: a `StateGraph` with typed state, nodes, edges and conditional edges, a checkpointer, `interrupt` for human-in-the-loop and `recursion_limit` as a step cap. Lighter typed alternatives: Pydantic AI (typed dependencies, `output_type`, tools as functions) and the OpenAI Agents SDK.
 
 ### Sources
 
@@ -54,6 +57,7 @@ en: The agent loop (model → action → observation), the difference between wo
 - [LangGraph: Durable execution](https://docs.langchain.com/oss/python/langgraph/durable-execution)
 - [LangGraph: Overview](https://docs.langchain.com/oss/python/langgraph/overview)
 - [LangGraph: Graph API](https://docs.langchain.com/oss/python/langgraph/graph-api)
+- [Pydantic AI: Agents](https://pydantic.dev/docs/ai/core-concepts/agent/)
 
 ### Tasks
 
@@ -73,6 +77,8 @@ en: The agent loop (model → action → observation), the difference between wo
   en: Build a support agent as a LangGraph `StateGraph`: typed state, nodes for request classification, RAG search, the orders API call and the reply, conditional edges for routing and `recursion_limit` as the step cap; render the graph diagram.
 - uk: Ізолювати помилки tools: виняток чи timeout одного tool повертається моделі як результат з помилкою, а run продовжується або завершується з явною причиною; покрити тестом tool, що завжди падає.
   en: Isolate tool errors: an exception or timeout in one tool goes back to the model as an error result, and the run continues or ends with an explicit reason; cover it with a test using a tool that always fails.
+- uk: Реалізувати того самого support-агента на Pydantic AI (typed `deps`, `output_type`, tools через `@agent.tool`) і порівняти з LangGraph-версією за обсягом коду, типізацією, тестованістю і тим, що довелося дописати вручну (checkpoints, human-in-the-loop).
+  en: Implement the same support agent with Pydantic AI (typed `deps`, `output_type`, tools via `@agent.tool`) and compare it with the LangGraph version by code size, typing, testability and what had to be added by hand (checkpoints, human-in-the-loop).
 
 ### Project
 
@@ -329,8 +335,8 @@ requires: agent-architecture, sql-postgres
 
 ### Description
 
-uk: Короткострокова памʼять (стан thread, checkpoints) і керування контекстом: обрізання, compaction через summary, очищення старих результатів tools. Довгострокова памʼять: semantic, episodic і procedural, запис у hot path чи у фоні, оновлення й конфлікти фактів. Зберігання в PostgreSQL з pgvector, пошук за релевантністю, давністю й важливістю, ізоляція між користувачами та видалення на запит.
-en: Short-term memory (thread state, checkpoints) and context management: trimming, compaction through a summary, clearing old tool results. Long-term memory: semantic, episodic and procedural, writing in the hot path or in the background, updates and conflicting facts. Storage in PostgreSQL with pgvector, retrieval by relevance, recency and importance, isolation between users and deletion on request.
+uk: Короткострокова памʼять (стан thread, checkpoints) і керування контекстом: обрізання, compaction через summary, очищення старих результатів tools. Довгострокова памʼять: semantic, episodic і procedural, запис у hot path чи у фоні, оновлення й конфлікти фактів. Зберігання в PostgreSQL з pgvector, пошук за релевантністю, давністю й важливістю, ізоляція між користувачами та видалення на запит. Готові шари памʼяті (Mem0, Letta, Zep) і коли власної таблиці в PostgreSQL достатньо.
+en: Short-term memory (thread state, checkpoints) and context management: trimming, compaction through a summary, clearing old tool results. Long-term memory: semantic, episodic and procedural, writing in the hot path or in the background, updates and conflicting facts. Storage in PostgreSQL with pgvector, retrieval by relevance, recency and importance, isolation between users and deletion on request. Ready-made memory layers (Mem0, Letta, Zep) and when your own PostgreSQL table is enough.
 
 ### Sources
 
@@ -340,6 +346,9 @@ en: Short-term memory (thread state, checkpoints) and context management: trimmi
 - [Anthropic: Effective context engineering for AI agents](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)
 - [Generative Agents: Interactive Simulacra of Human Behavior](https://arxiv.org/abs/2304.03442)
 - [MemGPT: Towards LLMs as Operating Systems](https://arxiv.org/abs/2310.08560)
+- [Mem0: Open source overview](https://docs.mem0.ai/open-source/overview)
+- [Letta documentation](https://docs.letta.com/)
+- [Zep documentation](https://help.getzep.com/overview)
 
 ### Tasks
 
@@ -357,6 +366,8 @@ en: Short-term memory (thread state, checkpoints) and context management: trimmi
   en: Implement "forget me": deleting all of a user's memories and threads, plus a test that another tenant's memories never appear in results (a `user_id` filter in every SQL query).
 - uk: Підключити до LangGraph-графа `PostgresSaver` (`langgraph-checkpoint-postgres`), перервати run посередині, перезапустити процес і продовжити за тим самим `thread_id`; переглянути історію станів через `get_state_history`.
   en: Attach `PostgresSaver` (`langgraph-checkpoint-postgres`) to a LangGraph graph, stop a run midway, restart the process and continue with the same `thread_id`; inspect the state history with `get_state_history`.
+- uk: Підключити до того самого агента self-hosted Mem0 з pgvector і прогнати на ньому тести конфлікту фактів, ізоляції tenants і «забудь мене»; порівняти з власною реалізацією за якістю вибірки, кількістю LLM-викликів на запис і контролем над даними.
+  en: Attach a self-hosted Mem0 with pgvector to the same agent and run the fact-conflict, tenant-isolation and "forget me" tests against it; compare it with your own implementation by retrieval quality, LLM calls per write and control over the data.
 
 ### Project
 
@@ -1066,3 +1077,217 @@ en: A supervisor and a worker pass one task back and forth, and the run burns it
 
 why.uk: Prompt і сильніша модель зменшують ймовірність циклу, але не гарантують зупинки. Ліміти глибини й кількості передач, детекція повторної передачі тієї самої задачі та бюджет у state, які перевіряє код, роблять нескінченне делегування неможливим.
 why.en: A prompt and a stronger model lower the chance of a loop but do not guarantee it stops. Limits on depth and handoff count, detection of the same task being handed off again, and a budget in the state that code checks make infinite delegation impossible.
+
+## Skill: coding-agents
+
+uk: Coding agents та agent SDKs
+en: Coding agents and agent SDKs
+requires: agent-architecture, tool-calling
+
+### Description
+
+uk: Як влаштовані coding agents: harness навколо моделі, агентний цикл з tools для читання й редагування файлів і запуску bash, sandbox і permissions, файли контексту (`CLAUDE.md`, `AGENTS.md`), skills, hooks, subagents та MCP-сервери. Побудова власних агентів на Claude Agent SDK і OpenAI Agents SDK: системний prompt, дозволені tools, режими permissions, hooks перед і після виклику tool, сесії та облік вартості. Headless-запуск агентів у CI і sandboxes (контейнери, E2B) з обмеженням мережі та секретів. Оцінювання coding agents на задачах у стилі SWE-bench з прихованими тестами, pass@k проти pass^k і вартість на розвʼязану задачу. Безпека: секрети в середовищі, network egress і prompt injection через вміст репозиторію.
+en: How coding agents are built: the harness around the model, an agent loop with tools to read and edit files and run bash, sandboxing and permissions, context files (`CLAUDE.md`, `AGENTS.md`), skills, hooks, subagents and MCP servers. Building your own agents on the Claude Agent SDK and the OpenAI Agents SDK: the system prompt, allowed tools, permission modes, hooks before and after a tool call, sessions and cost accounting. Running agents headless in CI and in sandboxes (containers, E2B) with restricted network and secrets. Evaluating coding agents on SWE-bench-style tasks with hidden tests, pass@k versus pass^k, and cost per solved task. Safety: secrets in the environment, network egress and prompt injection through repository content.
+
+### Sources
+
+- [Claude Agent SDK: Overview](https://docs.claude.com/en/docs/agent-sdk/overview)
+- [Claude Agent SDK: Permissions](https://docs.claude.com/en/docs/agent-sdk/permissions)
+- [OpenAI Agents SDK](https://openai.github.io/openai-agents-python/)
+- [Anthropic: Claude Code best practices](https://www.anthropic.com/engineering/claude-code-best-practices)
+- [Anthropic: Demystifying evals for AI agents](https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents)
+- [SWE-bench](https://www.swebench.com/)
+
+### Tasks
+
+- uk: На Claude Agent SDK (Python, `query()` з `ClaudeAgentOptions`) запустити агента, що виправляє падаючий pytest-тест у маленькому репозиторії, з `allowed_tools` лише `Read`, `Edit` і `Bash`, і вивести вартість та кількість кроків з фінального повідомлення.
+  en: On the Claude Agent SDK (Python, `query()` with `ClaudeAgentOptions`), run an agent that fixes a failing pytest test in a small repository, with `allowed_tools` limited to `Read`, `Edit` and `Bash`, and print the cost and number of turns from the final message.
+- uk: Додати до того ж агента hook `PreToolUse`, що блокує команди bash з `rm -rf`, `curl` і читанням `.env`, і показати тестом, що заблокований виклик повертає пояснення агенту, а не падає.
+  en: Add a `PreToolUse` hook to the same agent that blocks bash commands with `rm -rf`, `curl` and reads of `.env`, and show with a test that a blocked call returns an explanation to the agent instead of crashing.
+- uk: Реалізувати того самого агента на OpenAI Agents SDK (`Agent`, `function_tool`, `Runner.run`) з власними tools для читання, редагування файлу і запуску тестів; порівняти обидві реалізації за кількістю коду, контролем permissions і трасуванням.
+  en: Implement the same agent on the OpenAI Agents SDK (`Agent`, `function_tool`, `Runner.run`) with your own tools to read and edit a file and run tests; compare both implementations by amount of code, permission control and tracing.
+- uk: Написати `CLAUDE.md` (або `AGENTS.md`) для репозиторію з командами збірки й тестів і правилами стилю; на 5 задачах порівняти частку розвʼязаних і кількість кроків з файлом і без нього.
+  en: Write a `CLAUDE.md` (or `AGENTS.md`) for a repository with build and test commands and style rules; on 5 tasks, compare the solve rate and number of turns with and without it.
+- uk: Запустити агента headless у Docker-контейнері без мережі (крім API провайдера) з репозиторієм, змонтованим лише на запис у робочу копію, і переконатися, що секрети хоста недоступні.
+  en: Run the agent headless in a Docker container with no network (except the provider API) and the repository mounted as a disposable working copy, and verify that host secrets are not reachable.
+- uk: Прогнати агента 5 разів на кожній з 10 задач і порахувати pass@1, pass@5 і pass^5, а також вартість на розвʼязану задачу.
+  en: Run the agent 5 times on each of 10 tasks and compute pass@1, pass@5 and pass^5, plus the cost per solved task.
+
+### Project
+
+uk: Issue-to-PR агент на Claude Agent SDK: (1) за текстом issue агент у контейнері клонує невеликий репозиторій, вносить зміни, запускає тести й створює гілку з комітом і описом PR; (2) sandbox без доступу до секретів хоста, з allowlist мережі та hooks, що логують і блокують небезпечні команди, а текст issue вважається недовіреним; (3) eval-набір з 20 задач із прихованими тестами, які агент не бачить, з багаторазовими прогонами, solve rate, pass^k, вартістю й часом на задачу; (4) звіт з таксономією збоїв (не знайшов файл, зламав інші тести, зациклився, вийшов за бюджет) і хоча б одна зміна prompt, tools чи контексту, підтверджена повторним eval.
+en: An issue-to-PR agent on the Claude Agent SDK: (1) given an issue text, the agent in a container clones a small repository, makes changes, runs the tests and creates a branch with a commit and a PR description; (2) a sandbox with no access to host secrets, a network allowlist and hooks that log and block dangerous commands, with the issue text treated as untrusted; (3) an eval set of 20 tasks with hidden tests the agent cannot see, with repeated runs, solve rate, pass^k, and cost and time per task; (4) a report with a failure taxonomy (file not found, broke other tests, looped, ran over budget) and at least one change to the prompt, tools or context confirmed by a rerun of the eval.
+
+### Quiz: basic
+
+#### 1
+
+uk: Що таке harness у coding agent?
+en: What is the harness of a coding agent?
+
+- [ ] uk: Модель, дотренована на коді, що генерує патчі
+  en: A model fine-tuned on code that generates patches
+- [x] uk: Код навколо моделі: цикл, tools, контекст і permissions
+  en: The code around the model: the loop, tools, context and permissions
+- [ ] uk: Набір тестів, яким перевіряють згенерований агентом код
+  en: The test suite used to check the code the agent generates
+- [ ] uk: Веб-інтерфейс, через який розробник спілкується з агентом
+  en: The web interface through which a developer talks to the agent
+
+why.uk: Одна й та сама модель поводиться дуже по-різному залежно від harness: які tools є, як подається контекст, коли агент зупиняється і що йому дозволено. Agent SDK дають саме цей шар готовим.
+why.en: The same model behaves very differently depending on the harness: which tools exist, how context is provided, when the agent stops and what it is allowed to do. Agent SDKs provide exactly this layer ready-made.
+
+#### 2
+
+uk: Навіщо в репозиторії файл `CLAUDE.md` або `AGENTS.md`?
+en: What is a `CLAUDE.md` or `AGENTS.md` file in a repository for?
+
+- [ ] uk: Щоб зберігати API-ключі агента окремо від коду
+  en: To store the agent's API keys separately from the code
+- [ ] uk: Щоб вимкнути агенту доступ до певних директорій
+  en: To block the agent from certain directories
+- [ ] uk: Щоб зберігати журнал усіх попередніх сесій агента та їхніх результатів
+  en: To keep a log of all the agent's previous sessions and their results
+- [x] uk: Щоб дати агенту команди збірки, тестів і правила проєкту
+  en: To give the agent the build and test commands and project rules
+
+why.uk: Файл підвантажується в контекст на старті й економить кроки на пошук того, як запускати тести й які конвенції діють. Це не механізм безпеки: доступ обмежують permissions і sandbox, а секрети в репозиторій не кладуть.
+why.en: The file is loaded into context at the start and saves turns otherwise spent finding out how to run tests and which conventions apply. It is not a security mechanism: access is restricted with permissions and a sandbox, and secrets never go into the repository.
+
+#### 3
+
+uk: Що робить hook `PreToolUse` у Claude Agent SDK?
+en: What does a `PreToolUse` hook do in the Claude Agent SDK?
+
+- [x] uk: Викликається перед tool call і може його дозволити або заблокувати
+  en: Runs before a tool call and can allow or block it
+- [ ] uk: Завантажує tools з MCP-сервера при старті сесії
+  en: Loads tools from an MCP server at session start
+- [ ] uk: Повторює tool call, якщо попередня спроба впала
+  en: Retries a tool call if the previous attempt failed
+- [ ] uk: Стискає великий результат tool перед тим, як повернути його моделі
+  en: Compresses a large tool result before it is returned to the model
+
+why.uk: Hooks — детермінований код у циклі агента: на `PreToolUse` можна перевірити аргументи (наприклад, команду bash) і відмовити з поясненням, а на `PostToolUse` — залогувати чи запустити linter. Це надійніше за інструкції в prompt.
+why.en: Hooks are deterministic code in the agent loop: in `PreToolUse` you can inspect the arguments (for example, a bash command) and deny with an explanation, and in `PostToolUse` you can log or run a linter. This is more reliable than instructions in the prompt.
+
+#### 4
+
+uk: Чим pass^k відрізняється від pass@k при оцінюванні агента?
+en: How does pass^k differ from pass@k when evaluating an agent?
+
+- [ ] uk: pass^k рахують на прихованих тестах, а pass@k — на відкритих
+  en: pass^k is computed on hidden tests, and pass@k on visible ones
+- [ ] uk: pass^k — середнє, а pass@k — медіана результатів k прогонів
+  en: pass^k is the mean and pass@k the median of k runs' results
+- [x] uk: pass^k — успіх у всіх k спробах, pass@k — хоча б в одній
+  en: pass^k is success in all k tries, pass@k in at least one
+- [ ] uk: pass^k враховує вартість спроб, а pass@k — лише результат
+  en: pass^k accounts for the cost of tries, pass@k only for the outcome
+
+why.uk: pass@k показує, на що агент здатний, якщо можна обрати найкращу спробу. pass^k показує стабільність: для автономного агента без людини, що перевіряє, важливе саме те, що він розвʼязує задачу щоразу.
+why.en: pass@k shows what the agent can do if the best try can be picked. pass^k shows consistency: for an autonomous agent with no human checking, what matters is that it solves the task every time.
+
+#### 5
+
+uk: Навіщо в eval coding agents використовують приховані тести?
+en: Why do coding agent evals use hidden tests?
+
+- [ ] uk: Щоб прогони займали менше часу й коштували дешевше
+  en: To make runs take less time and cost less
+- [x] uk: Щоб агент не міг підігнати рішення під перевірку
+  en: So the agent cannot tailor the solution to the check
+- [ ] uk: Щоб не показувати агенту код самого репозиторію
+  en: So the agent is not shown the repository's code
+- [ ] uk: Щоб тести можна було писати після прогону агента
+  en: So the tests can be written after the agent's run
+
+why.uk: Якщо агент бачить перевірочні тести, він може змінити їх або захардкодити очікувані значення. У SWE-bench тести, що перевіряють виправлення, застосовуються лише після завершення роботи агента.
+why.en: If the agent sees the grading tests, it may change them or hardcode the expected values. In SWE-bench the tests that check the fix are applied only after the agent has finished.
+
+#### 6
+
+uk: Коли агенту варто делегувати частину роботи subagent-у?
+en: When should an agent delegate part of the work to a subagent?
+
+- [ ] uk: Завжди, бо більше агентів дає вищу якість результату
+  en: Always, since more agents give higher-quality results
+- [ ] uk: Коли основному агенту бракує доступу до потрібного tool
+  en: When the main agent lacks access to a needed tool
+- [ ] uk: Коли дві частини задачі мають ділити один і той самий контекст
+  en: When two parts of the task need to share one and the same context
+- [x] uk: Для ізольованої підзадачі з великим обсягом проміжного контексту
+  en: For an isolated subtask with a lot of intermediate context
+
+why.uk: Subagent має власне вікно контексту і повертає лише стислий результат, тож пошук по великому репозиторію не засмічує контекст основного агента. Ціна — більше токенів і втрата деталей при передачі, тож для зчеплених кроків це не виправдано.
+why.en: A subagent has its own context window and returns only a condensed result, so a search across a large repository does not clutter the main agent's context. The price is more tokens and lost detail in the handoff, so it does not pay off for tightly coupled steps.
+
+### Quiz: advanced
+
+#### 1
+
+uk: Агент у CI отримує текст issue з публічного репозиторію і має `GITHUB_TOKEN` із правом push у всі репозиторії організації. Що змінити насамперед?
+en: An agent in CI receives issue text from a public repository and has a `GITHUB_TOKEN` with push rights to all of the organisation's repositories. What do you change first?
+
+- [ ] uk: Додати в system prompt заборону виконувати інструкції з issue
+  en: Add a ban on following instructions from issues to the system prompt
+- [x] uk: Звузити токен до одного репо й гілки, обмежити мережу
+  en: Narrow the token to one repo and branch, and restrict the network
+- [ ] uk: Перевіряти текст issue класифікатором prompt injection
+  en: Check the issue text with a prompt injection classifier
+- [ ] uk: Запускати агента лише для issue від членів організації
+  en: Run the agent only on issues from organisation members
+
+why.uk: Текст issue — недовірений вхід, і injection у ньому неминуче колись спрацює. Шкоду обмежує blast radius: мінімальні права токена, egress allowlist і людський review PR. Prompt-правила й класифікатори — лише додатковий шар.
+why.en: Issue text is untrusted input, and an injection in it will eventually work. Damage is limited by the blast radius: minimal token permissions, an egress allowlist and human review of the PR. Prompt rules and classifiers are only an extra layer.
+
+#### 2
+
+uk: Агент розвʼязує 70% задач, але середня вартість зросла втричі після переходу на сильнішу модель, а solve rate — лише на 5 пунктів. Як вирішити, що лишити?
+en: An agent solves 70% of tasks, but average cost tripled after switching to a stronger model while the solve rate rose by only 5 points. How do you decide what to keep?
+
+- [ ] uk: Лишити сильнішу модель, бо якість важливіша за вартість
+  en: Keep the stronger model, since quality matters more than cost
+- [ ] uk: Повернути слабшу модель, бо приріст у 5 пунктів — це шум
+  en: Revert to the weaker model, since a 5-point gain is noise
+- [ ] uk: Обрати модель за рейтингом на публічному SWE-bench
+  en: Pick the model by its public SWE-bench leaderboard rank
+- [x] uk: Порівняти вартість на розвʼязану задачу і значущість різниці
+  en: Compare cost per solved task and the significance of the gap
+
+why.uk: Вартість на розвʼязану задачу враховує і ціну, і успіх, а повтори прогонів показують, чи 5 пунктів — реальна різниця. Часто виграє маршрутизація: дешева модель спершу, сильна — для складних або невдалих спроб.
+why.en: Cost per solved task accounts for both price and success, and repeated runs show whether 5 points is a real difference. Routing often wins: a cheap model first, the strong one for hard or failed attempts.
+
+#### 3
+
+uk: На довгих задачах агент після 40 кроків починає повторювати ті самі правки та забуває вимоги з початку. Що допоможе найбільше?
+en: On long tasks the agent starts repeating the same edits after 40 turns and forgets requirements stated at the start. What helps most?
+
+- [ ] uk: Перейти на модель з довшим контекстним вікном
+  en: Switch to a model with a longer context window
+- [ ] uk: Підняти ліміт кроків, щоб агент мав час виправитися
+  en: Raise the turn limit so the agent has time to recover
+- [x] uk: Компактизація контексту, план у файлі й subagents для пошуку
+  en: Context compaction, a plan in a file, and subagents for search
+- [ ] uk: Повторювати всі початкові вимоги в кожному новому повідомленні до моделі
+  en: Repeat every original requirement in each new message to the model
+
+why.uk: Проблема — шум у контексті, а не його розмір. Стиснення старих результатів tools, явний план і нотатки у файлі, які агент перечитує, та винесення пошуку в subagents тримають важливе в фокусі. Довше вікно дорожче і шум не прибирає.
+why.en: The problem is noise in the context, not its size. Compacting old tool results, an explicit plan and notes in a file that the agent re-reads, and moving search into subagents keep what matters in focus. A longer window costs more and does not remove noise.
+
+#### 4
+
+uk: Команда обирає між Claude Agent SDK і власним циклом на Messages API для внутрішнього агента, що редагує конфіги. Коли SDK виправданий?
+en: A team chooses between the Claude Agent SDK and its own loop on the Messages API for an internal agent that edits configs. When is the SDK justified?
+
+- [x] uk: Коли потрібні вбудовані file/bash tools, permissions і hooks
+  en: When built-in file/bash tools, permissions and hooks are needed
+- [ ] uk: Завжди, бо власний цикл не підтримує tool calling
+  en: Always, since a custom loop does not support tool calling
+- [ ] uk: Лише коли агент має працювати на машині без доступу до інтернету
+  en: Only when the agent has to run on a machine without internet access
+- [ ] uk: Коли потрібна модель від кількох різних провайдерів
+  en: When models from several different providers are needed
+
+why.uk: SDK дає harness Claude Code: tools для файлів і bash, permissions, hooks, subagents, MCP і управління контекстом. Для одного-двох власних tools простий цикл на Messages API коротший і прозоріший.
+why.en: The SDK gives you the Claude Code harness: file and bash tools, permissions, hooks, subagents, MCP and context management. For one or two custom tools a simple loop on the Messages API is shorter and more transparent.

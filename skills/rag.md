@@ -29,7 +29,11 @@ en: Builds systems that answer questions from a company's own data: document ing
 | chunking-ingestion | 3 | 4 |
 | retrieval-quality | 3 | 4 |
 | rag-pipelines | 3 | 4 |
+| graph-rag | 1 | 3 |
+| search-relevance | 2 | 3 |
 | ai-system-design | 2 | 4 |
+| algorithms | 2 | 3 |
+| interview-prep | 3 | 4 |
 
 ## Skill: embeddings
 
@@ -999,8 +1003,8 @@ requires: retrieval-quality, llm-apis
 
 ### Description
 
-uk: Архітектура RAG: офлайн-індексація (завантаження, chunking, embeddings, збереження) та онлайн-шлях запиту (retrieval, збирання контексту, генерація). Збирання контексту (дедуплікація, порядок, token budget), grounded generation з відповіддю лише за джерелами та чесною відмовою, citations через Anthropic Citations API чи анотації OpenAI file search. Оцінка faithfulness і answer relevance, hallucination detection, tracing кожного етапу, контроль доступу, свіжість даних, latency й вартість у production, а також коли варто давати моделі retrieval як tool (agentic RAG) замість фіксованого пайплайна.
-en: RAG architecture: offline indexing (loading, chunking, embedding, storage) and the online query path (retrieval, context assembly, generation). Assembling context (deduplication, ordering, token budget), grounded generation that answers only from sources and refuses honestly, citations via the Anthropic Citations API or OpenAI file search annotations. Evaluating faithfulness and answer relevance, hallucination detection, tracing of every stage, access control, data freshness, latency and cost in production, and when to give the model retrieval as a tool (agentic RAG) instead of a fixed pipeline.
+uk: Архітектура RAG: офлайн-індексація (завантаження, chunking, embeddings, збереження) та онлайн-шлях запиту (retrieval, збирання контексту, генерація). Збирання контексту (дедуплікація, порядок, token budget), grounded generation з відповіддю лише за джерелами та чесною відмовою, citations через Anthropic Citations API чи анотації OpenAI file search. Оцінка faithfulness і answer relevance, hallucination detection, tracing кожного етапу, контроль доступу, свіжість даних, latency й вартість у production, а також коли варто давати моделі retrieval як tool (agentic RAG) замість фіксованого пайплайна. Фреймворки LangChain і LlamaIndex проти власного коду: що вони дають і де заважають контролю.
+en: RAG architecture: offline indexing (loading, chunking, embedding, storage) and the online query path (retrieval, context assembly, generation). Assembling context (deduplication, ordering, token budget), grounded generation that answers only from sources and refuses honestly, citations via the Anthropic Citations API or OpenAI file search annotations. Evaluating faithfulness and answer relevance, hallucination detection, tracing of every stage, access control, data freshness, latency and cost in production, and when to give the model retrieval as a tool (agentic RAG) instead of a fixed pipeline. The LangChain and LlamaIndex frameworks versus your own code: what they give you and where they get in the way of control.
 
 ### Sources
 
@@ -1012,6 +1016,8 @@ en: RAG architecture: offline indexing (loading, chunking, embedding, storage) a
 - [Retrieval-Augmented Generation for LLMs: A survey (arXiv)](https://arxiv.org/abs/2312.10997)
 - [Microsoft: RAG solution design and evaluation guide](https://learn.microsoft.com/en-us/azure/architecture/ai-ml/guide/rag/rag-solution-design-and-evaluation-guide)
 - [LangChain: Retrieval](https://docs.langchain.com/oss/python/langchain/retrieval)
+- [LlamaIndex: Framework documentation](https://developers.llamaindex.ai/python/framework/)
+- [LlamaIndex: Introduction to RAG](https://developers.llamaindex.ai/python/framework/understanding/rag/)
 
 ### Tasks
 
@@ -1031,6 +1037,8 @@ en: RAG architecture: offline indexing (loading, chunking, embedding, storage) a
   en: Give the model retrieval as a `search_docs` tool and compare it with the fixed pipeline by quality, number of calls and latency on multi-step questions.
 - uk: Додати tracing кожного запиту (Langfuse або OpenTelemetry): окремі spans для rewriting, retrieval, rerank і генерації з latency, токенами та вартістю.
   en: Add tracing to every request (Langfuse or OpenTelemetry): separate spans for rewriting, retrieval, rerank and generation with latency, tokens and cost.
+- uk: Зібрати той самий Basic RAG на LlamaIndex (`VectorStoreIndex` над pgvector, query engine з джерелами) і порівняти з власною реалізацією на тих самих 20 питаннях за якістю, latency, обсягом коду і тим, що довелося налаштовувати поза фреймворком.
+  en: Build the same Basic RAG with LlamaIndex (`VectorStoreIndex` over pgvector, a query engine with sources) and compare it with your own implementation on the same 20 questions by quality, latency, code size and what had to be configured outside the framework.
 
 ### Project
 
@@ -1227,3 +1235,430 @@ en: RAG gave a wrong answer. How do you tell whether retrieval or generation is 
 
 why.uk: Якщо потрібного факту немає серед переданих чанків (низький context recall), модель не могла відповісти правильно — це проблема retrieval чи chunking. Якщо факт є, а відповідь йому суперечить (низька faithfulness), винні prompt, збирання контексту чи модель. Тому RAG оцінюють окремими метриками для кожного етапу.
 why.en: If the needed fact is not among the chunks passed in (low context recall), the model could not answer correctly: a retrieval or chunking problem. If the fact is there and the answer contradicts it (low faithfulness), the prompt, context assembly or the model is at fault. That is why RAG is evaluated with separate metrics per stage.
+
+## Skill: graph-rag
+
+uk: GraphRAG та knowledge graphs
+en: GraphRAG and knowledge graphs
+requires: rag-pipelines, structured-output
+
+### Description
+
+uk: Коли vector RAG не справляється: multi-hop питання, агрегації й глобальні питання про весь корпус, питання про звʼязки між сутностями. Витягування сутностей і звʼязків через LLM у property graph, entity resolution і дедуплікація, основи Neo4j і Cypher. Community detection і community summaries у Microsoft GraphRAG, local search проти global search, LightRAG як легша альтернатива, hybrid retrieval з графа й векторів. Ризики text-to-Cypher, вартість індексації, оновлення графа при зміні документів і порівняння з plain RAG на одному eval-наборі.
+en: When vector RAG falls short: multi-hop questions, aggregations and global questions about the whole corpus, questions about relations between entities. Extracting entities and relations with an LLM into a property graph, entity resolution and deduplication, Neo4j and Cypher basics. Community detection and community summaries in Microsoft GraphRAG, local search versus global search, LightRAG as a lighter alternative, and hybrid retrieval from the graph and vectors. The risks of text-to-Cypher, the cost of indexing, keeping the graph updated as documents change, and comparing with plain RAG on the same eval set.
+
+### Sources
+
+- [From Local to Global: A Graph RAG Approach (arXiv)](https://arxiv.org/abs/2404.16130)
+- [Microsoft GraphRAG](https://microsoft.github.io/graphrag/)
+- [LightRAG](https://github.com/HKUDS/LightRAG)
+- [Neo4j: Cypher manual](https://neo4j.com/docs/cypher-manual/current/introduction/)
+- [Neo4j GraphRAG for Python](https://neo4j.com/docs/neo4j-graphrag-python/current/)
+
+### Tasks
+
+- uk: Запустити Neo4j у Docker, вручну створити граф з 20 сутностей (люди, компанії, проєкти) і написати Cypher-запити: сусіди вузла, шлях довжиною 2–3 між двома сутностями, агрегація за типом звʼязку.
+  en: Run Neo4j in Docker, create a graph of 20 entities (people, companies, projects) by hand, and write Cypher queries: a node's neighbours, a path of length 2–3 between two entities, an aggregation by relation type.
+- uk: Витягнути сутності й звʼязки з 30 документів через LLM зі structured output (Pydantic-схема з типами сутностей і дозволеними типами звʼязків) і завантажити їх у Neo4j через `MERGE`; перевірити вручну точність на 5 документах.
+  en: Extract entities and relations from 30 documents with an LLM and structured output (a Pydantic schema with entity types and allowed relation types) and load them into Neo4j with `MERGE`; check the precision by hand on 5 documents.
+- uk: Додати entity resolution: обʼєднати варіанти назв однієї сутності («OpenAI», «OpenAI Inc.», «Open AI») через нормалізацію і схожість embeddings з порогом; показати кількість вузлів до й після та 5 помилкових злиттів, якщо вони є.
+  en: Add entity resolution: merge name variants of one entity ("OpenAI", "OpenAI Inc.", "Open AI") with normalisation and embedding similarity above a threshold; show the node count before and after, and any 5 wrong merges.
+- uk: Проіндексувати той самий корпус через Microsoft GraphRAG (`graphrag index`) і поставити по 5 питань у режимах `local` і `global`; записати вартість індексації в токенах і різницю у відповідях.
+  en: Index the same corpus with Microsoft GraphRAG (`graphrag index`) and ask 5 questions each in `local` and `global` modes; record the indexing cost in tokens and the difference in answers.
+- uk: Проіндексувати корпус через LightRAG і порівняти з Microsoft GraphRAG за часом і вартістю індексації та за відповідями на ті самі 10 питань.
+  en: Index the corpus with LightRAG and compare it with Microsoft GraphRAG by indexing time and cost and by the answers to the same 10 questions.
+- uk: Реалізувати hybrid retrieval: vector search знаходить стартові чанки, з них беруться згадані сутності, а граф додає звʼязки до 2 hops; порівняти контекст і відповідь з plain vector RAG на 5 multi-hop питаннях.
+  en: Implement hybrid retrieval: vector search finds seed chunks, the entities they mention are taken, and the graph adds relations up to 2 hops; compare the context and the answer with plain vector RAG on 5 multi-hop questions.
+
+### Project
+
+uk: GraphRAG над корпусом з 200+ повʼязаних документів (наприклад, новини про компанії, внутрішня wiki чи судові рішення): (1) конвеєр витягує сутності й звʼязки за фіксованою схемою, робить entity resolution і інкрементально оновлює граф при зміні документа, не перебудовуючи все; (2) три режими retrieval через один інтерфейс: plain vector RAG, graph-based (local і global search) і hybrid; (3) eval-набір з 60+ питань, поділених на single-hop, multi-hop і global, зі звітом якості відповідей (LLM-as-judge, відкалібрований на ручній розмітці) для кожного режиму й типу питань; (4) звіт з latency кожного режиму, вартістю індексації й оновлення та висновком, для яких питань граф окупається.
+en: GraphRAG over a corpus of 200+ related documents (for example, company news, an internal wiki or court decisions): (1) the pipeline extracts entities and relations with a fixed schema, does entity resolution and updates the graph incrementally when a document changes, without rebuilding everything; (2) three retrieval modes behind one interface: plain vector RAG, graph-based (local and global search) and hybrid; (3) an eval set of 60+ questions split into single-hop, multi-hop and global, with a report of answer quality (LLM-as-judge calibrated on manual labels) per mode and question type; (4) a report with the latency of each mode, the cost of indexing and updates, and a conclusion on which questions make the graph pay off.
+
+### Quiz: basic
+
+#### 1
+
+uk: Яке питання plain vector RAG найгірше обробляє?
+en: Which question does plain vector RAG handle worst?
+
+- [ ] uk: «Яка ціна тарифу Pro?» — відповідь є в одному абзаці документації
+  en: "What is the price of the Pro plan?" — the answer sits in one paragraph of the docs
+- [x] uk: «Які основні теми повторюються в усіх скаргах за рік?»
+  en: "What main themes recur across all complaints of the year?"
+- [ ] uk: «Як налаштувати SSO через Okta?» — є окрема сторінка з інструкцією
+  en: "How do I set up SSO with Okta?" — there is a separate how-to page
+- [ ] uk: «Що означає код помилки E1042?» — код згадано в одному документі
+  en: "What does error code E1042 mean?" — the code appears in one document
+
+why.uk: Глобальне питання потребує огляду всього корпусу, а top-k чанків дає лише кілька фрагментів. GraphRAG відповідає на такі питання через community summaries, а точкові питання добре закриває звичайний retrieval.
+why.en: A global question needs an overview of the whole corpus, while top-k chunks give only a few fragments. GraphRAG answers such questions with community summaries, and pinpoint questions are covered well by ordinary retrieval.
+
+#### 2
+
+uk: Що таке multi-hop питання?
+en: What is a multi-hop question?
+
+- [ ] uk: Питання, яке користувач ставить у кілька повідомлень одного діалогу
+  en: A question that a user asks over several messages of one conversation
+- [ ] uk: Питання, на яке модель відповідає кількома мовами одночасно
+  en: A question that the model answers in several languages at once
+- [x] uk: Питання, де треба поєднати факти з кількох документів
+  en: A question that needs facts chained from several documents
+- [ ] uk: Питання, яке retrieval виконує кілька разів для більшої стабільності результату
+  en: A question that retrieval runs several times for a more stable result
+
+why.uk: Наприклад, «Хто керує компанією, яка купила постачальника X?»: один документ про угоду, інший про керівника. Звʼязки в графі дозволяють пройти цей ланцюжок, а схожість embeddings часто знаходить лише першу ланку.
+why.en: For example, "Who runs the company that bought supplier X?": one document covers the deal, another the CEO. Graph relations let you walk this chain, while embedding similarity often finds only the first link.
+
+#### 3
+
+uk: Навіщо в GraphRAG entity resolution?
+en: Why does GraphRAG need entity resolution?
+
+- [x] uk: Щоб різні написання однієї сутності стали одним вузлом графа
+  en: So that different spellings of one entity become one graph node
+- [ ] uk: Щоб визначити, який тип сутності (людина чи компанія) має кожен вузол
+  en: To decide which entity type (person or company) every node has
+- [ ] uk: Щоб прибрати з графа сутності, які згадані лише в одному документі
+  en: To remove entities mentioned in only one document from the graph
+- [ ] uk: Щоб перекласти назви сутностей однією мовою перед індексацією
+  en: To translate entity names into one language before indexing
+
+why.uk: LLM витягує «IBM», «I.B.M.» і «International Business Machines» як різні сутності, і звʼязки розпадаються на кілька вузлів. Без злиття обхід графа й community detection дають неповні результати.
+why.en: An LLM extracts "IBM", "I.B.M." and "International Business Machines" as different entities, and the relations split across several nodes. Without merging, graph traversal and community detection give incomplete results.
+
+#### 4
+
+uk: Чим global search відрізняється від local search у Microsoft GraphRAG?
+en: How does global search differ from local search in Microsoft GraphRAG?
+
+- [ ] uk: Global шукає по всіх індексах організації, local — лише по одному проєкту
+  en: Global searches all of the organisation's indexes, local only one project
+- [ ] uk: Global використовує зовнішній web search, local — лише власний корпус
+  en: Global uses external web search, local only the own corpus
+- [ ] uk: Global працює без LLM, а local викликає модель для кожного вузла
+  en: Global works without an LLM, while local calls the model for every node
+- [x] uk: Global іде через community summaries, local — від сутностей
+  en: Global uses community summaries, local starts from entities
+
+why.uk: Global search проходить map-reduce по звітах про спільноти й відповідає на питання про корпус загалом. Local search знаходить сутності з питання і збирає їхніх сусідів, звʼязки й повʼязані чанки.
+why.en: Global search runs map-reduce over community reports and answers questions about the corpus as a whole. Local search finds the question's entities and gathers their neighbours, relations and linked chunks.
+
+#### 5
+
+uk: Що робить цей Cypher-запит: `MATCH (p:Person)-[:WORKS_AT]->(c:Company {name: 'Acme'}) RETURN p.name`?
+en: What does this Cypher query do: `MATCH (p:Person)-[:WORKS_AT]->(c:Company {name: 'Acme'}) RETURN p.name`?
+
+- [ ] uk: Створює звʼязок `WORKS_AT` між усіма людьми й компанією Acme
+  en: Creates a `WORKS_AT` relation between every person and the Acme company
+- [x] uk: Повертає імена людей, повʼязаних з Acme звʼязком `WORKS_AT`
+  en: Returns the names of people linked to Acme by a `WORKS_AT` relation
+- [ ] uk: Повертає всі компанії, в яких працює хоча б одна людина
+  en: Returns every company where at least one person works
+- [ ] uk: Видаляє людей, які працюють в Acme, і повертає їхні імена
+  en: Deletes the people who work at Acme and returns their names
+
+why.uk: `MATCH` шукає шаблон шляху у графі: вузол `Person`, спрямований звʼязок `WORKS_AT` і вузол `Company` з властивістю `name`. Створення робить `CREATE` чи `MERGE`, видалення — `DELETE`.
+why.en: `MATCH` looks for a path pattern in the graph: a `Person` node, a directed `WORKS_AT` relation and a `Company` node with a `name` property. Creation is `CREATE` or `MERGE`, deletion is `DELETE`.
+
+#### 6
+
+uk: Чому індексація корпусу в Microsoft GraphRAG значно дорожча, ніж у plain vector RAG?
+en: Why is indexing a corpus with Microsoft GraphRAG much more expensive than with plain vector RAG?
+
+- [ ] uk: Граф зберігається в окремій платній базі, а вектори можна тримати в PostgreSQL
+  en: The graph is stored in a separate paid database, while vectors can live in PostgreSQL
+- [ ] uk: GraphRAG використовує embedding-моделі з більшою розмірністю векторів
+  en: GraphRAG uses embedding models with a larger vector dimension
+- [x] uk: LLM викликається на кожен чанк для витягування й ще раз для звітів про спільноти
+  en: An LLM is called for every chunk to extract, and again for community reports
+- [ ] uk: Кожен чанк індексується кілька разів з різним розміром вікна
+  en: Every chunk is indexed several times with different window sizes
+
+why.uk: Vector RAG рахує лише embeddings, а GraphRAG проганяє через LLM увесь корпус (витягування, gleanings, описи сутностей) і генерує summary для кожної спільноти. Тому вартість індексації треба оцінити на вибірці до запуску на всьому корпусі.
+why.en: Vector RAG only computes embeddings, while GraphRAG runs the whole corpus through an LLM (extraction, gleanings, entity descriptions) and generates a summary for every community. So the indexing cost should be estimated on a sample before running on the whole corpus.
+
+### Quiz: advanced
+
+#### 1
+
+uk: Команда хоче GraphRAG для бази знань підтримки, де 90% питань — «як зробити X» з відповіддю в одній статті. Що варто зробити спершу?
+en: A team wants GraphRAG for a support knowledge base where 90% of questions are "how do I do X" with the answer in one article. What should come first?
+
+- [x] uk: Eval за типами питань: де саме помиляється plain RAG
+  en: An eval by question type: where exactly plain RAG fails
+- [ ] uk: Одразу проіндексувати всю базу через GraphRAG, бо граф кращий за вектори
+  en: Index the whole base with GraphRAG right away, because a graph beats vectors
+- [ ] uk: Замінити vector store на Neo4j і перенести туди всі embeddings
+  en: Replace the vector store with Neo4j and move all embeddings there
+- [ ] uk: Перейти на text-to-Cypher, щоб модель сама будувала запити до графа
+  en: Switch to text-to-Cypher so the model builds the graph queries itself
+
+why.uk: Точкові питання добре закриває hybrid search з reranking, а граф додає вартість індексації й підтримки. Граф виправданий, коли eval показує провали саме на multi-hop чи глобальних питаннях.
+why.en: Pinpoint questions are covered well by hybrid search with reranking, and a graph adds indexing and maintenance cost. A graph is justified when the eval shows failures specifically on multi-hop or global questions.
+
+#### 2
+
+uk: Документи оновлюються щодня, а повна переіндексація в Microsoft GraphRAG займає 6 годин і коштує $400. Як підтримувати граф актуальним?
+en: Documents change daily, while a full re-index in Microsoft GraphRAG takes 6 hours and costs $400. How do you keep the graph current?
+
+- [ ] uk: Перебудовувати граф раз на місяць і показувати користувачам дату оновлення
+  en: Rebuild the graph once a month and show users the update date
+- [ ] uk: Перестати оновлювати граф і відповідати на нові питання лише через vector RAG
+  en: Stop updating the graph and answer new questions only with vector RAG
+- [ ] uk: Щодня перебудовувати граф повністю, але на дешевшій моделі
+  en: Rebuild the graph fully every day, but on a cheaper model
+- [x] uk: Обробляти лише змінені документи й зачеплені спільноти
+  en: Process only changed documents and the affected communities
+
+why.uk: Витягування з незмінених документів не треба повторювати: зміни мапляться на сутності, звʼязки від видалених текстів прибираються, а summaries перераховуються лише для зачеплених спільнот. Дешевша модель на витягуванні часто помітно погіршує якість графа.
+why.en: Extraction from unchanged documents does not need repeating: changes map onto entities, relations from removed text are dropped, and summaries are recomputed only for affected communities. A cheaper model for extraction often noticeably degrades the graph.
+
+#### 3
+
+uk: Агент генерує Cypher з питання користувача й виконує його в Neo4j, де є дані всіх клієнтів. Що найважливіше зробити?
+en: An agent generates Cypher from the user's question and runs it in Neo4j, which holds every customer's data. What matters most?
+
+- [ ] uk: Додати в prompt приклади Cypher, щоб модель рідше помилялася в синтаксисі
+  en: Add Cypher examples to the prompt so the model makes fewer syntax errors
+- [x] uk: Read-only доступ, фільтр за клієнтом на сервері й таймаути
+  en: Read-only access, a server-side customer filter and timeouts
+- [ ] uk: Логувати згенеровані запити, щоб потім знайти небезпечні
+  en: Log the generated queries so dangerous ones can be found later
+- [ ] uk: Перевіряти відповідь моделі на наявність слів `DELETE` і `DETACH`
+  en: Check the model's answer for the words `DELETE` and `DETACH`
+
+why.uk: Text-to-Cypher має ті самі ризики, що й text-to-SQL: запис, витік чужих даних і важкі обходи графа. Права в базі, фільтр за клієнтом, заданий сервером, і таймаути працюють незалежно від моделі; пошук слів легко обійти.
+why.en: Text-to-Cypher has the same risks as text-to-SQL: writes, leaking others' data and expensive traversals. Database permissions, a server-set customer filter and timeouts work regardless of the model; keyword checks are easy to bypass.
+
+#### 4
+
+uk: Hybrid retrieval (вектори + 2 hops по графу) підвищив якість на multi-hop питаннях, але на single-hop якість впала, а контекст виріс утричі. Що робити?
+en: Hybrid retrieval (vectors + 2 graph hops) improved multi-hop quality, but single-hop quality dropped and the context tripled. What should you do?
+
+- [ ] uk: Залишити hybrid для всіх питань, бо multi-hop важливіші
+  en: Keep hybrid for all questions, because multi-hop matters more
+- [ ] uk: Повернутися до plain RAG і прибрати граф з системи повністю
+  en: Go back to plain RAG and remove the graph from the system entirely
+- [x] uk: Маршрутизувати за типом питання й обмежувати розширення по графу
+  en: Route by question type and limit the graph expansion
+- [ ] uk: Збільшити кількість hops до 3, щоб контекст став повнішим
+  en: Increase the hops to 3 so the context becomes more complete
+
+why.uk: Розширення по графу додає шум у прості питання. Router (класифікатор чи LLM) вмикає граф лише там, де він допомагає, а ранжування сусідів і ліміт на кількість фактів тримають контекст компактним.
+why.en: Graph expansion adds noise to simple questions. A router (a classifier or an LLM) enables the graph only where it helps, and ranking neighbours with a cap on the number of facts keeps the context compact.
+
+## Skill: search-relevance
+
+uk: Пошукові рушії та релевантність (OpenSearch / Elasticsearch)
+en: Search engines and relevance (OpenSearch / Elasticsearch)
+requires: vector-search
+
+### Description
+
+uk: Inverted index і analyzers (tokenizers, token filters, мовні analyzers, synonyms), BM25 і його параметри `k1` та `b`, mappings і типи полів (`text` проти `keyword`, multi-fields). Bool queries (`must`, `should`, `filter`, `must_not`), boosting і `function_score`, різниця між filter context і query context. Поля `knn_vector` / `dense_vector` і k-NN пошук, hybrid search з нормалізацією scores, RRF і search pipelines в OpenSearch. Aliases і reindex без простою, оцінювання релевантності через judgment lists, nDCG і Ranking Evaluation API, основи learning to rank через OpenSearch LTR plugin.
+en: The inverted index and analyzers (tokenizers, token filters, language analyzers, synonyms), BM25 and its `k1` and `b` parameters, mappings and field types (`text` versus `keyword`, multi-fields). Bool queries (`must`, `should`, `filter`, `must_not`), boosting and `function_score`, and the difference between filter context and query context. `knn_vector` / `dense_vector` fields and k-NN search, hybrid search with score normalization, RRF and search pipelines in OpenSearch. Aliases and zero-downtime reindexing, relevance evaluation with judgment lists, nDCG and the Ranking Evaluation API, and the basics of learning to rank with the OpenSearch LTR plugin.
+
+### Sources
+
+- [OpenSearch: Text analysis](https://docs.opensearch.org/latest/analyzers/)
+- [OpenSearch: Hybrid search](https://docs.opensearch.org/latest/vector-search/ai-search/hybrid-search/index/)
+- [OpenSearch: Learning to Rank](https://docs.opensearch.org/latest/search-plugins/ltr/index/)
+- [Elasticsearch: Query DSL, query and filter context](https://www.elastic.co/docs/explore-analyze/query-filter/languages/querydsl)
+- [Elasticsearch: Ranking evaluation API](https://www.elastic.co/docs/api/elasticsearch/operation/operation-rank-eval)
+- [Elasticsearch: Aliases](https://www.elastic.co/docs/manage-data/data-store/aliases)
+
+### Tasks
+
+- uk: Запустити OpenSearch у Docker, через `_analyze` порівняти `standard`, `english` і власний analyzer (lowercase, `asciifolding`, stemmer) на 10 фразах і пояснити різницю в токенах.
+  en: Run OpenSearch in Docker, use `_analyze` to compare the `standard`, `english` and a custom analyzer (lowercase, `asciifolding`, stemmer) on 10 phrases, and explain the differences in tokens.
+- uk: Створити mapping для каталогу товарів: `title` як `text` з multi-field `title.keyword`, `brand` як `keyword`, `price` як `float`; показати, чому `term`-запит по `title` не знаходить товар, а по `title.keyword` знаходить.
+  en: Create a mapping for a product catalogue: `title` as `text` with a `title.keyword` multi-field, `brand` as `keyword`, `price` as `float`; show why a `term` query on `title` misses the product while one on `title.keyword` finds it.
+- uk: Додати synonym filter (`synonym_graph` на час пошуку) зі списком з 20 синонімів і показати на 5 запитах, які документи зʼявилися в результатах; оновити синоніми без reindex через `_reload_search_analyzers` або reopen індексу.
+  en: Add a synonym filter (`synonym_graph` at search time) with a list of 20 synonyms and show on 5 queries which documents appeared in the results; update the synonyms without a reindex via `_reload_search_analyzers` or by reopening the index.
+- uk: Написати bool query з `must` по тексту, `filter` за ціною й наявністю та `should` з boost за брендом; через `explain` показати, які частини впливають на score, а які ні.
+  en: Write a bool query with `must` on text, `filter` on price and availability, and `should` with a brand boost; use `explain` to show which parts affect the score and which do not.
+- uk: Додати поле `knn_vector` з embeddings назв і описів, налаштувати search pipeline з `normalization-processor` (min_max, arithmetic_mean з вагами) і порівняти BM25, k-NN і hybrid на 20 запитах.
+  en: Add a `knn_vector` field with embeddings of titles and descriptions, configure a search pipeline with a `normalization-processor` (min_max, arithmetic_mean with weights) and compare BM25, k-NN and hybrid on 20 queries.
+- uk: Зробити reindex у новий індекс зі зміненим mapping і перемкнути alias атомарно через `_aliases` з `remove` і `add` в одному запиті; показати, що клієнти весь час отримують результати.
+  en: Reindex into a new index with a changed mapping and switch the alias atomically through `_aliases` with `remove` and `add` in one request; show that clients get results the whole time.
+
+### Project
+
+uk: Сервіс пошуку товарів або документів на OpenSearch: (1) mapping з власними analyzers і synonyms, а зміни синонімів застосовуються без простою; (2) hybrid search BM25 + k-NN через search pipeline з нормалізацією та підібраними вагами, плюс filters за атрибутами, що не впливають на score; (3) judgment list з 50+ запитів з оцінками релевантності 0–3 і скрипт, що рахує nDCG@10 (власною реалізацією або через Ranking Evaluation API) до й після кожної зміни, з таблицею змін у README; (4) зміна mapping розгортається через новий індекс і атомарне перемикання alias, а тест під навантаженням підтверджує, що жоден запит під час перемикання не впав.
+en: A product or document search service on OpenSearch: (1) a mapping with custom analyzers and synonyms, where synonym changes are applied without downtime; (2) hybrid BM25 + k-NN search through a search pipeline with normalization and tuned weights, plus attribute filters that do not affect the score; (3) a judgment list of 50+ queries with relevance grades 0–3 and a script that computes nDCG@10 (own implementation or the Ranking Evaluation API) before and after every change, with a table of changes in the README; (4) a mapping change is rolled out through a new index and an atomic alias switch, and a load test confirms that no request failed during the switch.
+
+### Quiz: basic
+
+#### 1
+
+uk: Що зберігає inverted index?
+en: What does an inverted index store?
+
+- [ ] uk: Для кожного документа — відсортований список усіх його слів
+  en: For every document, a sorted list of all its words
+- [x] uk: Для кожного терма — список документів, де він трапляється
+  en: For every term, the list of documents where it occurs
+- [ ] uk: Для кожного документа — його embedding для швидкого пошуку
+  en: For every document, its embedding for fast search
+- [ ] uk: Для кожного запиту — кешований результат минулого пошуку
+  en: For every query, a cached result of a previous search
+
+why.uk: Inverted index відображає терм у posting list документів (з частотами й позиціями), тож пошук за словом не переглядає всі документи. Embeddings зберігаються в окремих структурах для k-NN, наприклад HNSW.
+why.en: An inverted index maps a term to a posting list of documents (with frequencies and positions), so a word search does not scan every document. Embeddings live in separate k-NN structures such as HNSW.
+
+#### 2
+
+uk: Чим поле `text` відрізняється від `keyword`?
+en: How does a `text` field differ from a `keyword` field?
+
+- [ ] uk: `text` зберігає до 256 символів, а `keyword` — довільну довжину
+  en: `text` stores up to 256 characters, while `keyword` stores any length
+- [ ] uk: `keyword` підтримує повнотекстовий пошук, а `text` — лише точний збіг
+  en: `keyword` supports full-text search, while `text` supports only exact matches
+- [ ] uk: Обидва однакові, різниця лише в тому, як поле показується в Dashboards
+  en: Both are the same; the only difference is how the field shows in Dashboards
+- [x] uk: `text` розбивається analyzer на терми, `keyword` — ні
+  en: `text` is split into terms by an analyzer, `keyword` is not
+
+why.uk: `text` потрібен для повнотекстового пошуку, а `keyword` — для точних фільтрів, сортування й агрегацій. Тому часто роблять multi-field: `title` як `text` і `title.keyword` як `keyword`.
+why.en: `text` serves full-text search, while `keyword` serves exact filters, sorting and aggregations. That is why a multi-field is common: `title` as `text` and `title.keyword` as `keyword`.
+
+#### 3
+
+uk: Чим умова в `filter` bool query відрізняється від умови в `must`?
+en: How does a clause in a bool query's `filter` differ from one in `must`?
+
+- [x] uk: `filter` не впливає на score і може кешуватися
+  en: `filter` does not affect the score and can be cached
+- [ ] uk: `filter` застосовується після пошуку до вже повернутих результатів
+  en: `filter` is applied after the search to the results already returned
+- [ ] uk: `filter` працює лише з числовими полями та датами
+  en: `filter` works only with numeric and date fields
+- [ ] uk: `filter` повертає документи, які не відповідають умові
+  en: `filter` returns the documents that do not match the clause
+
+why.uk: Обидва обмежують набір документів, але `must` у query context ще й додає до score, а `filter` у filter context лише відбирає «так/ні». Умови на кшталт ціни, наявності чи tenant мають бути в `filter`, щоб не змінювати ранжування.
+why.en: Both restrict the set of documents, but `must` in query context also adds to the score, while `filter` in filter context only selects yes/no. Clauses such as price, availability or tenant belong in `filter` so they do not change the ranking.
+
+#### 4
+
+uk: Що регулює параметр `b` у BM25?
+en: What does the `b` parameter control in BM25?
+
+- [ ] uk: Максимальну кількість термів запиту, що враховуються у score
+  en: The maximum number of query terms counted in the score
+- [ ] uk: Вагу рідкісних термів порівняно з частими в усьому індексі
+  en: The weight of rare terms compared with frequent ones across the index
+- [x] uk: Наскільки сильно score нормалізується за довжиною документа
+  en: How strongly the score is normalised by document length
+- [ ] uk: Поріг, нижче якого документи не потрапляють у результати
+  en: The threshold below which documents are dropped from the results
+
+why.uk: При `b = 0` довжина документа не враховується, при `b = 1` — нормалізація повна (за замовчуванням 0.75). `k1` керує насиченням частоти терма, а вагу рідкісних термів дає IDF.
+why.en: With `b = 0` document length is ignored, with `b = 1` normalisation is full (the default is 0.75). `k1` controls term frequency saturation, and the weight of rare terms comes from IDF.
+
+#### 5
+
+uk: Навіщо в hybrid search нормалізувати scores перед обʼєднанням?
+en: Why are scores normalised before combining them in hybrid search?
+
+- [ ] uk: Щоб скоротити кількість документів, які повертає кожен запит
+  en: To cut the number of documents each query returns
+- [x] uk: Шкали BM25 і k-NN різні, тож одна з них домінує
+  en: BM25 and k-NN scales differ, so one of them dominates
+- [ ] uk: Щоб scores можна було показати користувачу у відсотках
+  en: So that scores can be shown to the user as percentages
+- [ ] uk: Щоб пришвидшити k-NN пошук за рахунок меншої точності
+  en: To speed up k-NN search at the cost of precision
+
+why.uk: BM25 необмежений і залежить від запиту, а схожість векторів лежить у вузькому діапазоні. Normalization processor (min_max чи l2) зводить їх до спільної шкали перед зваженим обʼєднанням; RRF обходить проблему, працюючи з рангами.
+why.en: BM25 is unbounded and query-dependent, while vector similarity lies in a narrow range. A normalization processor (min_max or l2) brings them to a common scale before the weighted combination; RRF sidesteps the problem by working with ranks.
+
+#### 6
+
+uk: Що таке judgment list?
+en: What is a judgment list?
+
+- [ ] uk: Журнал запитів користувачів з кількістю кліків по кожному
+  en: A log of user queries with the number of clicks on each
+- [ ] uk: Список правил boosting, які застосовуються до певних запитів
+  en: A list of boosting rules applied to specific queries
+- [ ] uk: Перелік документів, які заборонено показувати в результатах
+  en: A list of documents that must never appear in results
+- [x] uk: Набір запитів з оцінками релевантності документів для кожного
+  en: A set of queries with relevance grades of documents for each
+
+why.uk: Judgment list (від експертів або виведений з кліків) дає базу для nDCG, precision@k і Ranking Evaluation API. Без нього зміни analyzers і boosting оцінюють за кількома запитами на око.
+why.en: A judgment list (from experts or derived from clicks) is the basis for nDCG, precision@k and the Ranking Evaluation API. Without it, changes to analyzers and boosting are judged by eye on a few queries.
+
+### Quiz: advanced
+
+#### 1
+
+uk: Треба змінити analyzer поля `title` в індексі з 20M документів, а пошук не може зупинятися. Як це зробити?
+en: The analyzer of the `title` field has to change in an index of 20M documents, and search cannot stop. How do you do it?
+
+- [ ] uk: Оновити mapping поля через `_mapping` — нові документи індексуватимуться вже по-новому
+  en: Update the field mapping with `_mapping` — new documents will be indexed the new way
+- [ ] uk: Видалити індекс і створити заново вночі, коли трафік мінімальний
+  en: Delete the index and recreate it at night when traffic is lowest
+- [x] uk: Новий індекс з новим mapping, `_reindex`, потім атомарне перемикання alias
+  en: A new index with the new mapping, `_reindex`, then an atomic alias switch
+- [ ] uk: Додати новий analyzer як `search_analyzer`, не чіпаючи вже проіндексовані дані
+  en: Add the new analyzer as a `search_analyzer` without touching indexed data
+
+why.uk: Analyzer індексації не можна змінити на наявному полі, а різні analyzers для індексації й пошуку дають неузгоджені терми. Застосунок читає й пише через alias, тож перемикання на новий індекс непомітне й дозволяє rollback.
+why.en: The index-time analyzer of an existing field cannot be changed, and different analyzers at index and search time produce mismatched terms. The application reads and writes through an alias, so switching to the new index is invisible and allows rollback.
+
+#### 2
+
+uk: Після переходу на hybrid search nDCG@10 загалом виріс, але запити з точними артикулами («SKU-48213») стали гіршими. Що робити?
+en: After moving to hybrid search, overall nDCG@10 rose, but queries with exact part numbers ("SKU-48213") got worse. What should you do?
+
+- [x] uk: Міряти nDCG за типами запитів і для кодів робити точний `term`-пошук
+  en: Measure nDCG per query type and run an exact `term` lookup for codes
+- [ ] uk: Залишити як є, бо середній nDCG важливіший за окремий тип запитів
+  en: Leave it, because the average nDCG matters more than one query type
+- [ ] uk: Повністю прибрати k-NN, бо він погіршує точні збіги
+  en: Remove k-NN entirely, because it hurts exact matches
+- [ ] uk: Перенавчити embedding-модель на артикулах товарів
+  en: Retrain the embedding model on the product part numbers
+
+why.uk: Середня метрика ховає регресію на важливому сегменті. Embeddings погано розрізняють коди, тож для таких запитів виявляють шаблон і роблять `term`-пошук по `keyword` полю або змінюють ваги нормалізації.
+why.en: An average metric hides a regression in an important segment. Embeddings tell codes apart poorly, so for such queries you detect the pattern and run a `term` query on a `keyword` field or change the normalisation weights.
+
+#### 3
+
+uk: Маркетинг просить піднімати в результатах нові й популярні товари. Як це зробити, не зламавши релевантність?
+en: Marketing wants new and popular products ranked higher. How do you do it without breaking relevance?
+
+- [ ] uk: Сортувати результати за датою додавання замість score
+  en: Sort the results by date added instead of by score
+- [ ] uk: Додати до всіх нових товарів у назву ключові слова популярних запитів
+  en: Add popular query keywords to the titles of all new products
+- [ ] uk: Фільтрувати старі товари, щоб вони взагалі не зʼявлялися
+  en: Filter out old products so they never appear
+- [x] uk: `function_score` з decay за датою та обмеженим boost популярності
+  en: `function_score` with a date decay and a capped popularity boost
+
+why.uk: `function_score` змішує текстову релевантність з бізнес-сигналами (`gauss` decay, `field_value_factor` з `log1p` і `max_boost`). Сортування за датою ігнорує текст, а зміну ваг треба перевіряти nDCG, щоб не поховати релевантні документи.
+why.en: `function_score` mixes text relevance with business signals (`gauss` decay, `field_value_factor` with `log1p` and `max_boost`). Sorting by date ignores the text, and weight changes must be checked with nDCG so relevant documents are not buried.
+
+#### 4
+
+uk: Команда хоче додати learning to rank. Що має бути готовим перед тим, як тренувати модель?
+en: A team wants to add learning to rank. What must be in place before training a model?
+
+- [ ] uk: Кластер з GPU для inference моделі ранжування на кожен запит
+  en: A GPU cluster to run the ranking model on every request
+- [x] uk: Judgment list, набір features і baseline nDCG поточного ранжування
+  en: A judgment list, a feature set and a baseline nDCG of the current ranking
+- [ ] uk: Повна заміна BM25 на k-NN пошук, бо LTR працює лише з векторами
+  en: A full replacement of BM25 with k-NN, because LTR works only with vectors
+- [ ] uk: Мінімум мільйон розмічених запитів, інакше модель не навчиться
+  en: At least a million labelled queries, otherwise the model will not learn
+
+why.uk: LTR plugin переранжовує top-N кандидатів моделлю (наприклад, XGBoost чи RankLib), натренованою на features (BM25 полів, свіжість, популярність) і judgments. Без baseline неможливо довести, що модель краща за налаштований вручну запит.
+why.en: The LTR plugin reranks the top-N candidates with a model (for example, XGBoost or RankLib) trained on features (field BM25, freshness, popularity) and judgments. Without a baseline you cannot prove the model beats the hand-tuned query.

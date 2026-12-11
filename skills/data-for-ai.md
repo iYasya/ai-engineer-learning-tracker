@@ -31,6 +31,9 @@ en: Builds the data pipelines that feed AI systems: incremental loading from dat
 | document-parsing | 3 | 4 |
 | data-quality | 3 | 4 |
 | synthetic-data | 2 | 4 |
+| text-to-sql | 1 | 3 |
+| algorithms | 2 | 3 |
+| interview-prep | 3 | 4 |
 
 ## Skill: data-pipelines
 

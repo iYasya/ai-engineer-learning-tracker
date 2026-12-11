@@ -755,8 +755,8 @@ requires: async-python
 
 ### Description
 
-uk: FastAPI і Pydantic v2: routing, dependency injection, валідація, middleware, обробка помилок, background tasks, lifespan, автентифікація, логування, конфігурація і OpenAPI. Майже кожна AI-фіча доходить до користувача через API, а Pydantic ще й валідує structured output від LLM.
-en: FastAPI and Pydantic v2: routing, dependency injection, validation, middleware, error handling, background tasks, lifespan, authentication, logging, configuration and OpenAPI. Nearly every AI feature reaches users through an API, and Pydantic also validates structured output from LLMs.
+uk: FastAPI і Pydantic v2: routing, dependency injection, валідація, middleware, обробка помилок, background tasks, lifespan, автентифікація, логування, конфігурація і OpenAPI. Майже кожна AI-фіча доходить до користувача через API, а Pydantic ще й валідує structured output від LLM. Для довгих LLM-задач — черги фонових задач (arq або Celery, аналог Sidekiq) з retries та idempotency, а для багатокрокових процесів, що мають пережити збій, — durable workflows у Temporal.
+en: FastAPI and Pydantic v2: routing, dependency injection, validation, middleware, error handling, background tasks, lifespan, authentication, logging, configuration and OpenAPI. Nearly every AI feature reaches users through an API, and Pydantic also validates structured output from LLMs. For long LLM jobs, background job queues (arq or Celery, the Sidekiq counterparts) with retries and idempotency, and for multi-step processes that must survive a crash, durable workflows in Temporal.
 
 ### Sources
 
@@ -769,6 +769,9 @@ en: FastAPI and Pydantic v2: routing, dependency injection, validation, middlewa
 - [FastAPI: Middleware](https://fastapi.tiangolo.com/tutorial/middleware/)
 - [FastAPI: OAuth2 with Password (and hashing), Bearer with JWT tokens](https://fastapi.tiangolo.com/tutorial/security/oauth2-jwt/)
 - [FastAPI Advanced User Guide](https://fastapi.tiangolo.com/advanced/)
+- [arq documentation](https://arq-docs.helpmanual.io/)
+- [Celery: First steps](https://docs.celeryq.dev/en/stable/getting-started/first-steps-with-celery.html)
+- [Temporal: Python SDK](https://docs.temporal.io/develop/python)
 
 ### Tasks
 
@@ -788,6 +791,10 @@ en: FastAPI and Pydantic v2: routing, dependency injection, validation, middlewa
   en: Implement sign-up and login with password hashing and the OAuth2 password flow with JWT, and protect the document endpoints with a `get_current_user` dependency.
 - uk: Додати HTTP middleware, що присвоює кожному запиту `X-Request-ID` і пише структурований лог з методом, шляхом, статусом і тривалістю.
   en: Add an HTTP middleware that assigns every request an `X-Request-ID` and writes a structured log line with method, path, status and duration.
+- uk: Перенести обробку після завантаження з `BackgroundTasks` у воркер arq (або Celery) з Redis: retries з backoff, idempotency key, endpoint статусу задачі; показати, що після перезапуску API-процесу задача не губиться.
+  en: Move post-upload processing from `BackgroundTasks` into an arq (or Celery) worker with Redis: retries with backoff, an idempotency key and a job status endpoint; show that the job is not lost when the API process restarts.
+- uk: Реалізувати обробку документа як Temporal workflow з activities `parse`, `embed` і `summarize`, вбити воркер посеред виконання і показати, що після перезапуску workflow продовжується з незавершеної activity, а не з початку.
+  en: Implement document processing as a Temporal workflow with `parse`, `embed` and `summarize` activities, kill the worker mid-run and show that after a restart the workflow continues from the unfinished activity, not from the start.
 
 ### Project
 
@@ -2211,3 +2218,430 @@ en: Model routing is proposed: an LLM classifier decides whether a request goes 
 
 why.uk: Роутер додає виклик, latency і власні помилки: запит, відправлений не туди, втрачає якість. Routing окупається, лише коли велика частка запитів справді проходить поріг якості на малій моделі, що перевіряють на eval-наборі й моніторять у production.
 why.en: The router adds a call, latency and its own errors: a misrouted request loses quality. Routing pays off only when a large share of requests really meets the quality bar on the small model, which you verify on an eval set and monitor in production.
+
+## Skill: algorithms
+
+uk: Алгоритми та live coding на Python
+en: Algorithms and live coding in Python
+requires: python
+
+### Description
+
+uk: Структури даних і складність: Big-O за часом і памʼяттю, вартість операцій `list`, `dict`, `set`, `deque`, `heapq`, `bisect` і `collections` (`Counter`, `defaultdict`, `OrderedDict`). Базові патерни задач: two pointers, sliding window, hashing, BFS/DFS по графах і сітках, binary search по відповіді, heap для top-k, інтервали та простий dynamic programming. Ідіоми Python, що економлять час на співбесіді (`enumerate`, `zip`, comprehensions, `sorted` з `key`, генератори). Як проходить live coding раунд: уточнити умову, розібрати приклади, вголос почати з brute force, потім оптимізувати й перевірити крайові випадки. AI-flavoured задачі: cosine top-k, простий токенізатор, LRU cache, rate limiter, streaming chunker.
+en: Data structures and complexity: Big-O in time and memory, the cost of operations on `list`, `dict`, `set`, `deque`, `heapq`, `bisect` and `collections` (`Counter`, `defaultdict`, `OrderedDict`). Core problem patterns: two pointers, sliding window, hashing, BFS/DFS over graphs and grids, binary search on the answer, a heap for top-k, intervals and simple dynamic programming. Python idioms that save time in an interview (`enumerate`, `zip`, comprehensions, `sorted` with `key`, generators). How a live coding round runs: clarify the problem, work through examples, start aloud with brute force, then optimise and test edge cases. AI-flavoured problems: cosine top-k, a simple tokenizer, an LRU cache, a rate limiter, a streaming chunker.
+
+### Sources
+
+- [Python wiki: TimeComplexity](https://wiki.python.org/moin/TimeComplexity)
+- [Python docs: heapq](https://docs.python.org/3/library/heapq.html)
+- [Python docs: collections](https://docs.python.org/3/library/collections.html)
+- [Python docs: bisect](https://docs.python.org/3/library/bisect.html)
+- [NeetCode: Roadmap](https://neetcode.io/roadmap)
+- [Tech Interview Handbook: Coding interview prep](https://www.techinterviewhandbook.org/coding-interview-prep/)
+
+### Tasks
+
+- uk: Розвʼязати по 5 задач на кожен патерн (two pointers, sliding window, hashing, BFS/DFS, binary search, heap, intervals, DP) і для кожної записати складність за часом і памʼяттю в docstring.
+  en: Solve 5 problems for each pattern (two pointers, sliding window, hashing, BFS/DFS, binary search, heap, intervals, DP) and record the time and memory complexity of each in its docstring.
+- uk: Реалізувати cosine top-k для 100 000 векторів двома способами (сортування всіх scores і `heapq.nlargest`), виміряти час через `timeit` і пояснити різницю O(n log n) проти O(n log k).
+  en: Implement cosine top-k over 100,000 vectors in two ways (sorting all scores and `heapq.nlargest`), measure the time with `timeit` and explain the O(n log n) versus O(n log k) difference.
+- uk: Реалізувати LRU cache з `get`/`put` за O(1) на `OrderedDict` і окремо на `dict` з двозвʼязним списком; покрити тестами витіснення та оновлення наявного ключа.
+  en: Implement an LRU cache with O(1) `get`/`put` on `OrderedDict` and separately on a `dict` with a doubly linked list; cover eviction and updating an existing key with tests.
+- uk: Реалізувати rate limiter (sliding window log на `deque` і token bucket) з інжектованим годинником, щоб тести не залежали від реального часу.
+  en: Implement a rate limiter (a sliding window log on a `deque` and a token bucket) with an injected clock so that tests do not depend on real time.
+- uk: Написати генератор, що розбиває потік тексту на чанки до N токенів з overlap, не тримаючи весь документ у памʼяті; перевірити на файлі 1 GB, що памʼять не росте.
+  en: Write a generator that splits a stream of text into chunks of up to N tokens with overlap without holding the whole document in memory; check on a 1 GB file that memory does not grow.
+- uk: Провести 3 сесії з таймером на 45 хвилин з невідомою задачею, коментуючи рішення вголос англійською, і записати, де саме зайшли в глухий кут.
+  en: Run 3 timed 45-minute sessions on an unseen problem, narrating the solution aloud in English, and write down exactly where you got stuck.
+
+### Project
+
+uk: Репозиторій для підготовки до live coding: (1) 60+ розвʼязаних задач, згрупованих за патернами, кожна з pytest-тестами на крайові випадки (порожній вхід, один елемент, дублікати, великі дані) і нотаткою про складність; (2) окремий модуль AI-flavoured задач (cosine top-k, токенізатор, LRU cache, rate limiter, streaming chunker) з тестами і бенчмарком; (3) README з шаблоном відповіді на раунді (уточнення, приклади, brute force, оптимізація, тести) і таблицею патернів з ознаками, за якими їх впізнати; (4) 5 mock-сесій по 45 хвилин з письмовими ретро: час до першого робочого рішення, пропущені крайові випадки та що змінено в підготовці.
+en: A live coding preparation repository: (1) 60+ solved problems grouped by pattern, each with pytest tests for edge cases (empty input, one element, duplicates, large data) and a complexity note; (2) a separate module of AI-flavoured problems (cosine top-k, a tokenizer, an LRU cache, a rate limiter, a streaming chunker) with tests and a benchmark; (3) a README with an answer template for the round (clarify, examples, brute force, optimise, test) and a pattern table with the signals that identify each one; (4) 5 timed 45-minute mock sessions with written retros: time to the first working solution, missed edge cases and what changed in the preparation.
+
+### Quiz: basic
+
+#### 1
+
+uk: Яка середня складність перевірки `x in s`, якщо `s` — це `set`, і якщо це `list`?
+en: What is the average complexity of `x in s` when `s` is a `set`, and when it is a `list`?
+
+- [ ] uk: O(log n) для `set` і O(n) для `list`
+  en: O(log n) for a `set` and O(n) for a `list`
+- [x] uk: O(1) для `set` і O(n) для `list`
+  en: O(1) for a `set` and O(n) for a `list`
+- [ ] uk: O(1) для обох, бо Python кешує результати пошуку
+  en: O(1) for both, because Python caches lookup results
+- [ ] uk: O(n) для обох, бо обидва перебирають елементи
+  en: O(n) for both, because both scan the elements
+
+why.uk: `set` і `dict` — hash tables: пошук у середньому O(1). `list` перебирає елементи по черзі, тож у циклі `if x in lst` легко отримати O(n²).
+why.en: `set` and `dict` are hash tables: lookup is O(1) on average. A `list` scans elements one by one, so `if x in lst` inside a loop easily becomes O(n²).
+
+#### 2
+
+uk: Треба знайти 10 найбільших елементів з 10 мільйонів. Що найкраще підходить?
+en: You need the 10 largest elements out of 10 million. What fits best?
+
+- [ ] uk: Відсортувати весь список і взяти останні 10 елементів
+  en: Sort the whole list and take the last 10 elements
+- [ ] uk: Десять разів викликати `max` і видаляти знайдений елемент
+  en: Call `max` ten times, removing the found element each time
+- [ ] uk: Побудувати `set` і взяти з нього перші 10 елементів
+  en: Build a `set` and take its first 10 elements
+- [x] uk: `heapq.nlargest(10, items)` з купою розміру k
+  en: `heapq.nlargest(10, items)` with a heap of size k
+
+why.uk: Купа розміру k дає O(n log k) і O(k) памʼяті. Повне сортування — O(n log n), а `max` з видаленням — це 10 проходів плюс зсуви списку. `set` не впорядкований за значенням.
+why.en: A heap of size k gives O(n log k) and O(k) memory. A full sort is O(n log n), and `max` with removal is 10 passes plus list shifts. A `set` is not ordered by value.
+
+#### 3
+
+uk: Чому для черги в BFS використовують `collections.deque`, а не `list`?
+en: Why use `collections.deque` rather than a `list` as the queue in BFS?
+
+- [x] uk: `popleft()` у `deque` — O(1), а `list.pop(0)` — O(n)
+  en: `deque.popleft()` is O(1), while `list.pop(0)` is O(n)
+- [ ] uk: `deque` автоматично прибирає вже відвідані вершини
+  en: A `deque` removes already visited nodes automatically
+- [ ] uk: `list` не може зберігати кортежі координат сітки
+  en: A `list` cannot store tuples of grid coordinates
+- [ ] uk: `deque` сортує елементи за відстанню до старту
+  en: A `deque` sorts elements by distance from the start
+
+why.uk: Видалення з початку `list` зсуває всі елементи, тож BFS стає квадратичним. `deque` додає і видаляє з обох кінців за O(1). Відвідані вершини все одно треба тримати в окремому `set`.
+why.en: Removing from the front of a `list` shifts every element, so BFS becomes quadratic. A `deque` appends and pops at both ends in O(1). Visited nodes still have to be kept in a separate `set`.
+
+#### 4
+
+uk: Яку ознаку в умові найчастіше закриває sliding window?
+en: Which signal in a problem statement is most often solved with a sliding window?
+
+- [ ] uk: Знайти шлях між двома вершинами графа
+  en: Find a path between two nodes of a graph
+- [ ] uk: Порахувати кількість способів скласти задану суму з набору монет
+  en: Count the number of ways to make a given sum from a set of coins
+- [x] uk: Найкращий неперервний підмасив або підрядок з умовою
+  en: The best contiguous subarray or substring under a condition
+- [ ] uk: Знайти елемент у відсортованому масиві
+  en: Find an element in a sorted array
+
+why.uk: Вікно рухає праву межу, а ліву зсуває, коли умова порушена, тож кожен елемент входить і виходить один раз: O(n) замість O(n²). Шлях у графі — BFS/DFS, кількість способів — DP, пошук у відсортованому — binary search.
+why.en: The window advances the right edge and moves the left edge when the condition breaks, so each element enters and leaves once: O(n) instead of O(n²). A graph path is BFS/DFS, counting ways is DP, and a sorted lookup is binary search.
+
+#### 5
+
+uk: Як почати live coding раунд після того, як прочитали умову?
+en: How do you start a live coding round after reading the problem?
+
+- [ ] uk: Одразу писати оптимальне рішення, щоб встигнути з тестами
+  en: Start writing the optimal solution right away to leave time for tests
+- [x] uk: Уточнити вхід, обмеження й крайові випадки та пройти приклад
+  en: Clarify the input, constraints and edge cases, and walk through an example
+- [ ] uk: Мовчки подумати кілька хвилин, щоб не показати помилкових ідей
+  en: Think silently for a few minutes so as not to show wrong ideas
+- [ ] uk: Одразу спитати інтервʼюера, який алгоритм і складність він очікує
+  en: Ask the interviewer up front which algorithm and complexity they expect
+
+why.uk: Інтервʼюер оцінює і процес: уточнення розміру даних, дублікатів і порожнього входу часто підказує патерн і рятує від розвʼязання не тієї задачі. Далі — brute force вголос, оптимізація і тести.
+why.en: The interviewer grades the process too: clarifying data size, duplicates and empty input often hints at the pattern and saves you from solving the wrong problem. Then comes brute force aloud, optimisation and tests.
+
+#### 6
+
+uk: Що дає `bisect.bisect_left(a, x)` для відсортованого списку `a`?
+en: What does `bisect.bisect_left(a, x)` return for a sorted list `a`?
+
+- [ ] uk: Індекс першого елемента, що строго більший за `x`, за O(n)
+  en: The index of the first element strictly greater than `x`, in O(n)
+- [ ] uk: `True`, якщо `x` є в списку, інакше `False`
+  en: `True` if `x` is in the list, otherwise `False`
+- [ ] uk: Новий відсортований список з уже вставленим `x`
+  en: A new sorted list with `x` already inserted
+- [x] uk: Позицію вставки `x` зліва від рівних, за O(log n)
+  en: The insertion point of `x`, left of equal items, in O(log n)
+
+why.uk: `bisect_left` — це binary search: повертає першу позицію, де `a[i] >= x`. `bisect_right` дає позицію після рівних, а `insort` вставляє, але сама вставка в `list` — O(n).
+why.en: `bisect_left` is a binary search: it returns the first position where `a[i] >= x`. `bisect_right` gives the position after equal items, and `insort` inserts, but the insertion into a `list` itself is O(n).
+
+### Quiz: advanced
+
+#### 1
+
+uk: На раунді ви за 10 хвилин написали brute force O(n²), а n до 10⁵. До кінця лишилося 25 хвилин. Що робити?
+en: In the round you wrote an O(n²) brute force in 10 minutes, and n is up to 10⁵. 25 minutes are left. What do you do?
+
+- [ ] uk: Здати brute force, бо працююче рішення важливіше за швидке
+  en: Submit the brute force, since a working solution beats a fast one
+- [ ] uk: Стерти його й одразу писати оптимізацію з нуля
+  en: Delete it and immediately write the optimisation from scratch
+- [x] uk: Назвати вузьке місце, запропонувати O(n log n) і переписати
+  en: Name the bottleneck, propose O(n log n) and rewrite it
+- [ ] uk: Додати кеш результатів, щоб повтори не рахувалися
+  en: Add a result cache so that repeated work is skipped
+
+why.uk: 10¹⁰ операцій не вкладуться в ліміт, тож brute force — лише опора для тестів. Сильний кандидат пояснює, яка частина квадратична (вкладений пошук), і замінює її на hash map, сортування чи heap, залишаючи brute force для звірки.
+why.en: 10¹⁰ operations will not fit the limit, so the brute force is only a reference for tests. A strong candidate explains which part is quadratic (the nested search) and replaces it with a hash map, sorting or a heap, keeping the brute force to cross-check.
+
+#### 2
+
+uk: Rate limiter на `deque` з timestamp-ами проходить тести локально, але в production один API-ключ робить 50 000 запитів за вікно. Що погано в рішенні?
+en: A rate limiter on a `deque` of timestamps passes tests locally, but in production one API key makes 50,000 requests per window. What is wrong with the design?
+
+- [ ] uk: `deque` не потокобезпечний, тому лічильник іноді губить запити
+  en: `deque` is not thread-safe, so the counter sometimes loses requests
+- [x] uk: Памʼять і час очищення ростуть з лімітом; краще token bucket
+  en: Memory and cleanup grow with the limit; a token bucket is better
+- [ ] uk: Timestamp-и в секундах занадто грубі для вікна в одну хвилину
+  en: Timestamps in seconds are too coarse for a one-minute window
+- [ ] uk: Для кожного ключа треба окремий процес, щоб вікна не змішувалися
+  en: Each key needs its own process so that windows do not mix
+
+why.uk: Sliding window log зберігає кожен запит, тож на великий ліміт це 50 000 записів на ключ. Token bucket тримає два числа (токени й час оновлення) і дає O(1) памʼяті. У кількох процесах стан однаково треба виносити, наприклад у Redis.
+why.en: A sliding window log stores every request, so a large limit means 50,000 entries per key. A token bucket keeps two numbers (tokens and last refill time) and uses O(1) memory. Across several processes the state has to move out anyway, for example into Redis.
+
+#### 3
+
+uk: Задача: знайти мінімальну місткість чанка, щоб документ з речень відомої довжини вмістився в k чанків без розриву речень. Який підхід найкращий?
+en: Problem: find the minimal chunk capacity so that a document of sentences with known lengths fits into k chunks without splitting sentences. Which approach is best?
+
+- [x] uk: Binary search по місткості з жадібною перевіркою за O(n)
+  en: Binary search on the capacity with a greedy O(n) check
+- [ ] uk: Перебрати всі способи розбиття і вибрати найкращий
+  en: Enumerate every way to split and pick the best one
+- [ ] uk: Відсортувати речення за довжиною і роздавати їх по черзі в k чанків
+  en: Sort sentences by length and deal them out to the k chunks in turn
+- [ ] uk: Взяти середню довжину речення, помножену на n/k
+  en: Take the average sentence length multiplied by n/k
+
+why.uk: Перевірка «чи вміщається в k чанків при місткості C» монотонна, тож binary search по C від max(довжина) до суми дає O(n log S). Сортування ламає порядок речень, а середнє не гарантує, що кожен чанк вміститься.
+why.en: The check "does it fit into k chunks with capacity C" is monotonic, so a binary search on C from max(length) to the sum gives O(n log S). Sorting breaks the sentence order, and the average does not guarantee that each chunk fits.
+
+#### 4
+
+uk: Ви реалізували LRU cache на `dict` і `list` (`list.remove` при кожному `get`). Інтервʼюер питає про складність і production. Що відповісти?
+en: You implemented an LRU cache with a `dict` and a `list` (`list.remove` on every `get`). The interviewer asks about complexity and production. What do you answer?
+
+- [ ] uk: Усе O(1), бо `dict` дає O(1) пошук ключа
+  en: Everything is O(1), because `dict` gives O(1) key lookup
+- [ ] uk: Складність прийнятна, бо кеш зазвичай малий
+  en: The complexity is fine because caches are usually small
+- [ ] uk: Треба замінити `list` на `set`, щоб видалення стало O(1)
+  en: Replace the `list` with a `set` so that removal becomes O(1)
+- [x] uk: `get` — O(n) через `list.remove`; потрібен `OrderedDict`
+  en: `get` is O(n) due to `list.remove`; an `OrderedDict` is needed
+
+why.uk: Пошук у `dict` — O(1), але оновлення порядку через `list.remove` — O(n). `OrderedDict.move_to_end` і `popitem(last=False)` дають O(1), а для готового рішення є `functools.lru_cache`. `set` не зберігає порядок використання.
+why.en: The `dict` lookup is O(1), but updating the order with `list.remove` is O(n). `OrderedDict.move_to_end` and `popitem(last=False)` give O(1), and `functools.lru_cache` is the ready-made option. A `set` does not keep the usage order.
+
+## Skill: interview-prep
+
+uk: Підготовка до співбесід AI Engineer
+en: AI Engineer interview preparation
+requires: ai-system-design
+
+### Description
+
+uk: Типовий цикл співбесід на AI Engineer: recruiter screen, live coding, питання з основ LLM і ML, AI system design, take-home, глибокий розбір власного проєкту та behavioral. Фреймворк відповіді на AI system design: вимоги й метрики успіху, простий baseline, дані, вибір retrieval і моделі, eval, latency і вартість, режими збоїв і rollout. Behavioral-історії за STAR з конкретними цифрами й власною роллю, подача переходу з Ruby backend в AI як переваги (production, дані, надійність). Гігієна take-home: time box, README з trade-offs, тести, чесний опис обмежень. Питання до роботодавця про AI-практики команди та порівняння офферів.
+en: The typical AI Engineer interview loop: recruiter screen, live coding, LLM and ML fundamentals, AI system design, a take-home, a deep-dive into your own project, and behavioral. An answer framework for AI system design: requirements and success metrics, a simple baseline, data, retrieval and model choice, eval, latency and cost, failure modes and rollout. Behavioral stories in STAR form with concrete numbers and your own role, and presenting the move from Ruby backend to AI as a strength (production, data, reliability). Take-home hygiene: a time box, a README with trade-offs, tests, an honest account of limitations. Questions to ask the employer about the team's AI practices, and comparing offers.
+
+### Sources
+
+- [Tech Interview Handbook: Behavioral interviews](https://www.techinterviewhandbook.org/behavioral-interview/)
+- [Tech Interview Handbook: System design](https://www.techinterviewhandbook.org/system-design/)
+- [Tech Interview Handbook: Negotiation](https://www.techinterviewhandbook.org/negotiation/)
+- [Chip Huyen: Introduction to Machine Learning Interviews](https://huyenchip.com/ml-interviews-book/)
+- [Alexey Grigorev: AI Engineering Field Guide](https://github.com/alexeygrigorev/ai-engineering-field-guide)
+
+### Tasks
+
+- uk: Написати 6 STAR-історій з досвіду backend-розробки (складний інцидент, конфлікт, рішення з неповними даними, менторство, провал, вплив на бізнес) з цифрами й чітким «що зробив я».
+  en: Write 6 STAR stories from your backend career (a hard incident, a conflict, a decision with incomplete data, mentoring, a failure, business impact) with numbers and a clear "what I did".
+- uk: Для кожного портфоліо-проєкту підготувати 2-хвилинний pitch і 15-хвилинний deep-dive: архітектура, ключові trade-offs, метрики eval, що зробили б інакше.
+  en: For each portfolio project, prepare a 2-minute pitch and a 15-minute deep-dive: architecture, key trade-offs, eval metrics, what you would do differently.
+- uk: Провести 3 mock-сесії AI system design по 45 хвилин з таймером і оцінити кожну за рубрикою: вимоги, baseline, eval, вартість, збої, rollout.
+  en: Run 3 timed 45-minute AI system design mocks and grade each against a rubric: requirements, baseline, eval, cost, failure modes, rollout.
+- uk: Виконати один take-home з публічного прикладу за суворий time box 4 години: README з trade-offs і обмеженнями, тести, інструкція запуску однією командою.
+  en: Do one take-home from a public example under a strict 4-hour time box: a README with trade-offs and limitations, tests, a one-command run.
+- uk: Записати відео mock-інтервʼю англійською (питання з основ LLM і розбір проєкту), переглянути й виписати місця з нечіткими або надто довгими відповідями.
+  en: Record a mock interview in English (LLM fundamentals and a project walkthrough), watch it back and list the answers that were unclear or too long.
+- uk: Скласти список з 10 питань до роботодавця (eval, як міряють якість у production, доступ до даних, бюджет на inference) і таблицю для порівняння офферів.
+  en: Compile 10 questions for the employer (eval, how quality is measured in production, data access, inference budget) and a table for comparing offers.
+
+### Project
+
+uk: Interview kit у репозиторії чи документі: (1) 6+ STAR-історій і pitch переходу з Ruby в AI на 1 хвилину; (2) deep-dive для кожного портфоліо-проєкту з діаграмою, trade-offs і цифрами eval, latency та вартості; (3) нотатки AI system design для 5 класичних задач (RAG над документами компанії, support agent, LLM gateway, витяг даних з документів, рекомендації з LLM) за єдиним фреймворком; (4) банк із 50+ питань з основ LLM, RAG, eval і агентів з короткими відповідями, і щонайменше 3 mock-інтервʼю з людьми з письмовим feedback та зафіксованим покращенням між першим і останнім.
+en: An interview kit in a repository or document: (1) 6+ STAR stories and a 1-minute pitch of the move from Ruby to AI; (2) a deep-dive for every portfolio project with a diagram, trade-offs and eval, latency and cost numbers; (3) AI system design notes for 5 classic prompts (RAG over company documents, a support agent, an LLM gateway, document data extraction, recommendations with LLMs) following one framework; (4) a bank of 50+ questions on LLM fundamentals, RAG, eval and agents with short answers, and at least 3 mock interviews with people, with written feedback and a recorded improvement from the first to the last.
+
+### Quiz: basic
+
+#### 1
+
+uk: З чого почати відповідь на AI system design задачу «зробіть асистента для підтримки»?
+en: How do you start an answer to the AI system design prompt "build a support assistant"?
+
+- [ ] uk: Обрати найкращу модель і vector DB, щоб задати рамки дизайну
+  en: Pick the best model and vector DB to frame the design
+- [x] uk: Уточнити користувачів, обсяги, метрики успіху та обмеження
+  en: Clarify users, volumes, success metrics and constraints
+- [ ] uk: Намалювати multi-agent архітектуру з окремими ролями
+  en: Draw a multi-agent architecture with separate roles
+- [ ] uk: Описати, як дотренувати модель на історії тікетів
+  en: Describe how to fine-tune a model on the ticket history
+
+why.uk: Без вимог не зрозуміло, що оптимізувати: частку автоматично закритих тікетів, точність, latency чи вартість. Вибір моделі, RAG чи fine-tuning випливає з них, а не навпаки.
+why.en: Without requirements it is unclear what to optimise: the share of tickets resolved automatically, accuracy, latency or cost. The choice of model, RAG or fine-tuning follows from them, not the other way round.
+
+#### 2
+
+uk: Що означає R у STAR-історії і чому це важливо?
+en: What does the R in a STAR story stand for, and why does it matter?
+
+- [ ] uk: Role: яку посаду ви займали в команді на той момент
+  en: Role: which position you held in the team at the time
+- [ ] uk: Reason: чому компанія взагалі взялася за цей проєкт
+  en: Reason: why the company took on the project at all
+- [x] uk: Result: вимірюваний підсумок ваших дій
+  en: Result: the measurable outcome of your actions
+- [ ] uk: Risk: що могло піти не так і як ви це оцінили
+  en: Risk: what could go wrong and how you assessed it
+
+why.uk: Situation, Task, Action, Result. Результат з цифрами (latency впала з 800 до 200 мс, інцидентів стало менше вдвічі) робить історію перевірною, а Action має описувати саме ваші дії, а не команди.
+why.en: Situation, Task, Action, Result. A result with numbers (latency dropped from 800 to 200 ms, incidents halved) makes the story verifiable, and Action should describe your own actions rather than the team's.
+
+#### 3
+
+uk: Як найкраще подати перехід з Ruby backend в AI Engineering на співбесіді?
+en: How is the move from Ruby backend to AI Engineering best presented in an interview?
+
+- [ ] uk: Не згадувати Ruby, щоб не виглядати не-Python розробником
+  en: Avoid mentioning Ruby so as not to look like a non-Python developer
+- [ ] uk: Наголосити, що мова не важлива, бо LLM пише код замість вас
+  en: Stress that the language does not matter because the LLM writes the code
+- [ ] uk: Вибачитися за брак досвіду і попросити розглянути вас на junior-позицію
+  en: Apologise for the lack of experience and ask to be considered for a junior position
+- [x] uk: Як перевагу: production, дані й надійність, підкріплені AI-проєктами
+  en: As a strength: production, data and reliability, backed by AI projects
+
+why.uk: Багато AI-систем ламаються саме на інженерії: черги, ретраї, бази, observability. Досвід Senior backend плюс портфоліо з eval і метриками показує, що ви доведете AI-фічу до production, а не лише до демо.
+why.en: Many AI systems fail on the engineering: queues, retries, databases, observability. Senior backend experience plus a portfolio with evals and metrics shows you can take an AI feature to production, not just to a demo.
+
+#### 4
+
+uk: Take-home розраховано на 4 години, але ви бачите ще багато покращень. Що правильно?
+en: A take-home is scoped at 4 hours, but you see many more improvements. What is right?
+
+- [x] uk: Дотриматися time box і описати в README, що зробили б далі
+  en: Keep the time box and describe in the README what you would do next
+- [ ] uk: Працювати ще кілька днів, щоб здати максимально повне рішення
+  en: Work a few more days to hand in the most complete solution
+- [ ] uk: Здати якомога раніше без тестів, щоб показати швидкість
+  en: Hand in as early as possible without tests to show speed
+- [ ] uk: Додати кілька додаткових фреймворків, щоб показати широту ваших знань
+  en: Add several extra frameworks to show the breadth of your knowledge
+
+why.uk: Оцінюють судження: що ви обрали зробити за обмежений час, тести, зрозумілий запуск і чесні trade-offs. Розділ «що далі» показує, що ви бачите покращення, не ламаючи умову задачі.
+why.en: The judgement is what is graded: what you chose to do within limited time, tests, an easy run and honest trade-offs. A "next steps" section shows you see the improvements without breaking the task's terms.
+
+#### 5
+
+uk: Яке питання до роботодавця найкраще показує, як команда працює з AI-фічами?
+en: Which question to the employer best reveals how the team works on AI features?
+
+- [ ] uk: Яку модель і якого провайдера ви використовуєте в production зараз?
+  en: Which model and provider do you use in production right now?
+- [ ] uk: Чи можна працювати віддалено кілька днів на тиждень?
+  en: Can I work remotely a few days a week?
+- [x] uk: Як ви вимірюєте якість AI-фічі перед релізом і після?
+  en: How do you measure an AI feature's quality before and after release?
+- [ ] uk: Скільки GPU компанія має в наявності для експериментів команди?
+  en: How many GPUs does the company have available for team experiments?
+
+why.uk: Відповідь показує зрілість: є eval-набори, online-метрики й процес регресій, чи якість оцінюють «на око». Назва моделі змінюється щокварталу й мало говорить про роботу.
+why.en: The answer shows maturity: whether there are eval sets, online metrics and a regression process, or quality is judged by eye. The model name changes every quarter and says little about the work.
+
+#### 6
+
+uk: Інтервʼюер на deep-dive питає: «Чому ви обрали pgvector, а не окрему vector DB?». Яка відповідь найсильніша?
+en: In a deep-dive the interviewer asks: "Why did you choose pgvector over a dedicated vector DB?". Which answer is strongest?
+
+- [ ] uk: Так було в туторіалі, за яким я будував проєкт
+  en: That is what the tutorial I followed used
+- [ ] uk: pgvector найшвидший з усіх варіантів за будь-яких обсягів даних
+  en: pgvector is the fastest of all the options at any data volume
+- [ ] uk: Окремі vector DB вже застаріли і їх ніхто не використовує
+  en: Dedicated vector DBs are outdated and no one uses them
+- [x] uk: Обсяг і вимоги, чим заплатили й коли варто мігрувати
+  en: The volume and requirements, the cost paid, and when to migrate
+
+why.uk: Deep-dive перевіряє, чи рішення свідоме: контекст (мільйон векторів, транзакції з даними, одна база в інфраструктурі), ціна (менше можливостей масштабування) і поріг, коли ви б змінили вибір.
+why.en: A deep-dive checks whether the decision was deliberate: the context (a million vectors, transactions with the data, one database in the stack), the cost (less room to scale) and the threshold at which you would change the choice.
+
+### Quiz: advanced
+
+#### 1
+
+uk: На AI system design ви 30 хвилин з 45 описували ingestion і chunking, і не встигли до eval та вартості. Як треба було розподілити час?
+en: In an AI system design round you spent 30 of 45 minutes on ingestion and chunking and never reached eval and cost. How should the time have been split?
+
+- [ ] uk: Так само, бо якість даних визначає все інше в системі
+  en: The same, since data quality determines everything else
+- [x] uk: Спершу end-to-end ескіз, далі глибше там, де просить інтервʼюер
+  en: An end-to-end sketch first, then depth where the interviewer asks
+- [ ] uk: Почати з eval і вартості, а архітектуру описати наприкінці
+  en: Start with eval and cost and describe the architecture at the end
+- [ ] uk: Пропустити вимоги, щоб лишити достатньо часу на всі компоненти
+  en: Skip the requirements to leave enough time to cover every component
+
+why.uk: Рубрика зазвичай покриває весь цикл: вимоги, архітектура, eval, latency і вартість, збої, rollout. Короткий наскрізний дизайн за 10–15 хвилин дає інтервʼюеру вибрати, куди копати, і не лишає пустих розділів.
+why.en: The rubric usually covers the whole cycle: requirements, architecture, eval, latency and cost, failure modes, rollout. A short end-to-end design in 10–15 minutes lets the interviewer choose where to dig and leaves no section empty.
+
+#### 2
+
+uk: Інтервʼюер питає: «Ваш RAG дав 92% на eval. Наскільки ви довіряєте цьому числу?». Яка відповідь показує Middle+ рівень?
+en: The interviewer asks: "Your RAG scored 92% on eval. How much do you trust that number?". Which answer shows a Middle+ level?
+
+- [ ] uk: Повністю, бо eval прогнали автоматично на всьому наборі
+  en: Fully, because the eval ran automatically over the whole set
+- [ ] uk: Не довіряю, бо LLM-as-judge принципово ненадійний метод
+  en: I do not, because LLM-as-judge is fundamentally unreliable
+- [x] uk: Розмір і походження набору, згода judge з людьми, похибка
+  en: Set size and origin, judge-human agreement, a confidence interval
+- [ ] uk: Довіряю, бо результат кращий, ніж у свіжих статтях і бенчмарках на цю тему
+  en: I trust it because it beats the results reported in recent papers on the topic
+
+why.uk: 92% на 50 синтетичних питаннях і на 500 реальних запитах — різні речі. Сильна відповідь називає, звідки набір, як judge звірено з людською розміткою, похибку і де число може не переноситися на production.
+why.en: 92% on 50 synthetic questions and on 500 real queries are different things. A strong answer names where the set came from, how the judge was checked against human labels, the error margin and where the number may not carry over to production.
+
+#### 3
+
+uk: Два оффери: A платить на 15% більше, але AI-фіча там — демо без eval і даних; B — менше, але є eval-інфраструктура і production-трафік. Ви на старті кар'єри в AI. Як порівнювати?
+en: Two offers: A pays 15% more, but its AI feature is a demo without eval or data; B pays less but has eval infrastructure and production traffic. You are early in your AI career. How do you compare?
+
+- [ ] uk: Обрати A, бо зарплата — єдиний обʼєктивний критерій
+  en: Choose A, since pay is the only objective criterion
+- [ ] uk: Обрати той, де більше відомих AI-фреймворків у стеку
+  en: Choose the one with more well-known AI frameworks in the stack
+- [ ] uk: Відмовити обом і чекати офферу від компанії з гучнішою назвою
+  en: Decline both and wait for an offer from a company with a bigger name
+- [x] uk: Зважити гроші проти того, що дасть досвід для наступного кроку
+  en: Weigh the money against what the experience gives next
+
+why.uk: На початку зміни ролі досвід з реальними даними, eval і production часто вартує більше за різницю в зарплаті, бо визначає наступний оффер. Рішення варто прописати таблицею: гроші, задачі, ментори, ризики.
+why.en: Early in a role change, experience with real data, evals and production is often worth more than the pay gap, because it shapes the next offer. Write the decision down as a table: money, work, mentors, risks.
+
+#### 4
+
+uk: На behavioral питанні «розкажіть про провал» ви маєте історію, де через ваш деплой впав production на 2 години. Як її подати?
+en: For the behavioral question "tell me about a failure" you have a story where your deploy took production down for 2 hours. How do you present it?
+
+- [x] uk: Чесно: ваша частка провини, відновлення, зміна в процесі
+  en: Honestly: your share of the blame, the recovery, the process change
+- [ ] uk: Обрати іншу історію, де провал був з вини іншої команди
+  en: Pick another story where the failure was another team's fault
+- [ ] uk: Розповісти коротко і швидко перейти до успішних проєктів
+  en: Tell it briefly and move on quickly to successful projects
+- [ ] uk: Пояснити, що інцидент стався через погані процеси в компанії
+  en: Explain that the incident happened because of poor company processes
+
+why.uk: Питання перевіряє ownership і навчання. Сильна відповідь бере відповідальність, показує дії під тиском і конкретну системну зміну (canary, feature flags, postmortem), а не перекладає провину.
+why.en: The question tests ownership and learning. A strong answer takes responsibility, shows actions under pressure and a concrete systemic change (canary, feature flags, a postmortem) rather than shifting blame.

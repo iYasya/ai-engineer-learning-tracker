@@ -30,6 +30,8 @@ en: Adapts open-weight models to product tasks: prepares datasets, runs SFT with
 | fine-tuning-data | 3 | 4 |
 | peft-lora | 3 | 4 |
 | preference-tuning | 2 | 4 |
+| algorithms | 2 | 3 |
+| interview-prep | 3 | 4 |
 
 ## Skill: hf-transformers
 
@@ -467,8 +469,8 @@ requires: hf-transformers, gpu-fundamentals
 
 ### Description
 
-uk: LoRA як low-rank оновлення `W + BA` до заморожених ваг: rank, `lora_alpha`, `target_modules` і кількість trainable параметрів. QLoRA з 4-bit NF4 базою, gradient checkpointing, оцінка памʼяті для full fine-tuning, LoRA та QLoRA, підбір learning rate, збереження і злиття адаптерів, а також порівняння дотренованої моделі з базовою, включно з catastrophic forgetting.
-en: LoRA as a low-rank update `W + BA` to frozen weights: rank, `lora_alpha`, `target_modules` and the number of trainable parameters. QLoRA with a 4-bit NF4 base, gradient checkpointing, memory estimates for full fine-tuning, LoRA and QLoRA, learning rate choice, saving and merging adapters, and comparing the tuned model with the base, catastrophic forgetting included.
+uk: LoRA як low-rank оновлення `W + BA` до заморожених ваг: rank, `lora_alpha`, `target_modules` і кількість trainable параметрів. QLoRA з 4-bit NF4 базою, gradient checkpointing, оцінка памʼяті для full fine-tuning, LoRA та QLoRA, підбір learning rate, збереження і злиття адаптерів, а також порівняння дотренованої моделі з базовою, включно з catastrophic forgetting. Unsloth як спосіб пришвидшити LoRA і QLoRA та зменшити памʼять на одному GPU.
+en: LoRA as a low-rank update `W + BA` to frozen weights: rank, `lora_alpha`, `target_modules` and the number of trainable parameters. QLoRA with a 4-bit NF4 base, gradient checkpointing, memory estimates for full fine-tuning, LoRA and QLoRA, learning rate choice, saving and merging adapters, and comparing the tuned model with the base, catastrophic forgetting included. Unsloth as a way to speed up LoRA and QLoRA and cut memory use on a single GPU.
 
 ### Sources
 
@@ -478,6 +480,7 @@ en: LoRA as a low-rank update `W + BA` to frozen weights: rank, `lora_alpha`, `t
 - [TRL: LoRA Without Regret](https://huggingface.co/docs/trl/lora_without_regret)
 - [Biderman et al.: LoRA Learns Less and Forgets Less](https://arxiv.org/abs/2405.09673)
 - [EleutherAI lm-evaluation-harness](https://github.com/EleutherAI/lm-evaluation-harness)
+- [Unsloth documentation](https://unsloth.ai/docs)
 
 ### Tasks
 
@@ -493,6 +496,8 @@ en: LoRA as a low-rank update `W + BA` to frozen weights: rank, `lora_alpha`, `t
   en: Merge the adapter into a bf16 copy of the base model with `merge_and_unload()` and check on 20 prompts that the merged and unmerged models' logits match within tolerance.
 - uk: Порівняти базову модель з few-shot prompt і дотреновану на held-out наборі задачі, а через lm-evaluation-harness (наприклад, IFEval або MMLU) виміряти, скільки загальних здібностей втрачено.
   en: Compare the base model with a few-shot prompt and the tuned model on the task's held-out set, and use lm-evaluation-harness (for example, IFEval or MMLU) to measure how much general ability was lost.
+- uk: Повторити QLoRA-запуск через Unsloth (`FastLanguageModel`) з тими самими даними й гіперпараметрами і порівняти пікову памʼять, час кроку та val loss зі стандартним PEFT + TRL.
+  en: Repeat the QLoRA run with Unsloth (`FastLanguageModel`) on the same data and hyperparameters, and compare peak memory, step time and val loss with the standard PEFT + TRL setup.
 
 ### Project
 

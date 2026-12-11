@@ -27,7 +27,10 @@ en: Builds LLM features into products on top of provider APIs (OpenAI, Anthropic
 | tool-calling | 3 | 4 |
 | llm-reliability | 3 | 4 |
 | llm-cost-latency | 2 | 4 |
+| text-to-sql | 2 | 3 |
 | ai-system-design | 2 | 4 |
+| algorithms | 2 | 3 |
+| interview-prep | 3 | 4 |
 
 ## Skill: llm-apis
 
@@ -37,8 +40,8 @@ requires: async-python, llm-basics
 
 ### Description
 
-uk: Виклик моделей через API та SDK провайдерів: як працює inference, messages і ролі, `system` та user instructions, параметри генерації (temperature, sampling), context window і token usage, стан розмови, обробка помилок і rate limits, базовий multimodal input та вибір моделі під задачу за якістю, вартістю і latency.
-en: Calling models through provider APIs and SDKs: how inference works, messages and roles, `system` and user instructions, generation parameters (temperature, sampling), the context window and token usage, conversation state, error and rate-limit handling, basic multimodal input, and choosing a model for a task by quality, cost and latency.
+uk: Виклик моделей через API та SDK провайдерів: як працює inference, messages і ролі, `system` та user instructions, параметри генерації (temperature, sampling), context window і token usage, стан розмови, обробка помилок і rate limits, базовий multimodal input та вибір моделі під задачу за якістю, вартістю і latency. Локальні моделі через Ollama з OpenAI-сумісним API для розробки й тестів без витрат.
+en: Calling models through provider APIs and SDKs: how inference works, messages and roles, `system` and user instructions, generation parameters (temperature, sampling), the context window and token usage, conversation state, error and rate-limit handling, basic multimodal input, and choosing a model for a task by quality, cost and latency. Local models through Ollama with an OpenAI-compatible API for development and tests at no cost.
 
 ### Sources
 
@@ -48,6 +51,7 @@ en: Calling models through provider APIs and SDKs: how inference works, messages
 - [Anthropic: Messages API](https://docs.claude.com/en/api/messages)
 - [Anthropic: Working with the Messages API](https://docs.claude.com/en/docs/build-with-claude/working-with-messages)
 - [Anthropic Python SDK](https://github.com/anthropics/anthropic-sdk-python)
+- [Ollama: OpenAI compatibility](https://docs.ollama.com/api/openai-compatibility)
 
 ### Tasks
 
@@ -65,6 +69,8 @@ en: Calling models through provider APIs and SDKs: how inference works, messages
   en: Use the async SDK client and run 10 requests concurrently with `asyncio.gather`.
 - uk: Прогнати однаковий eval-набір з 20 прикладів на трьох моделях різного розміру й обрати модель за якістю, вартістю та latency, задокументувавши рішення.
   en: Run the same 20-example eval set on three models of different sizes and choose one by quality, cost and latency, documenting the decision.
+- uk: Запустити локальну модель через Ollama і викликати її тим самим OpenAI SDK, змінивши лише `base_url`; прогнати на ній той самий eval-набір з 20 прикладів і порівняти якість і latency з hosted-моделями.
+  en: Run a local model with Ollama and call it with the same OpenAI SDK by changing only `base_url`; run the same 20-example eval set on it and compare quality and latency with the hosted models.
 
 ### Project
 
@@ -501,8 +507,8 @@ requires: llm-apis, backend-api
 
 ### Description
 
-uk: Отримання від моделі даних, що відповідають схемі: JSON mode проти Structured Outputs з JSON Schema, Pydantic-моделі, валідація і repair, стрімінг структурованих відповідей. Коректна обробка відсутніх і невизначених полів та облік токенів і вартості кожного витягу.
-en: Getting schema-conforming data from a model: JSON mode versus Structured Outputs with JSON Schema, Pydantic models, validation and repair, and streaming structured responses. Correct handling of missing and uncertain fields, and token and cost tracking for every extraction.
+uk: Отримання від моделі даних, що відповідають схемі: JSON mode проти Structured Outputs з JSON Schema, Pydantic-моделі, валідація і repair, стрімінг структурованих відповідей. Коректна обробка відсутніх і невизначених полів та облік токенів і вартості кожного витягу. Бібліотеки поверх SDK, як-от Instructor: `response_model` з Pydantic, автоматичні retries з помилкою валідації і єдиний інтерфейс для різних провайдерів.
+en: Getting schema-conforming data from a model: JSON mode versus Structured Outputs with JSON Schema, Pydantic models, validation and repair, and streaming structured responses. Correct handling of missing and uncertain fields, and token and cost tracking for every extraction. Libraries on top of the SDKs such as Instructor: a Pydantic `response_model`, automatic retries with the validation error, and one interface across providers.
 
 ### Sources
 
@@ -512,6 +518,7 @@ en: Getting schema-conforming data from a model: JSON mode versus Structured Out
 - [Pydantic: JSON Schema](https://docs.pydantic.dev/latest/concepts/json_schema/)
 - [Pydantic: Validators](https://docs.pydantic.dev/latest/concepts/validators/)
 - [Understanding JSON Schema](https://json-schema.org/understanding-json-schema/)
+- [Instructor](https://python.useinstructor.com/)
 
 ### Tasks
 
@@ -531,6 +538,8 @@ en: Getting schema-conforming data from a model: JSON mode versus Structured Out
   en: Add a streaming endpoint to the extractor: the client receives partial JSON as it is generated, while Pydantic validation and storage run only on the completed object.
 - uk: Зберігати token usage і вартість кожного запиту екстрактора, прогнати 50 тестових документів і порахувати частку порушень схеми та середню вартість документа.
   en: Store token usage and cost for every extractor request, run 50 test documents, and report the schema violation rate and the average cost per document.
+- uk: Переписати екстрактор на Instructor (`response_model`, `max_retries`) і порівняти з власним repair-циклом за обсягом коду, частотою порушень схеми й кількістю повторних викликів на тих самих 50 документах.
+  en: Rewrite the extractor with Instructor (`response_model`, `max_retries`) and compare it with your own repair loop by code size, schema violation rate and number of retry calls on the same 50 documents.
 
 ### Project
 
@@ -1407,3 +1416,217 @@ en: A pipeline makes three sequential LLM calls: intent classification, query re
 
 why.uk: Latency послідовних кроків складається, тож треба скорочувати кожен крок (мала модель, короткий output), запускати незалежні кроки паралельно і стрімити фінальну відповідь для кращого TTFT. Більші моделі й retries роблять хвіст довшим.
 why.en: Latency of sequential steps adds up, so shorten each step (small model, short output), run independent steps in parallel and stream the final answer for better TTFT. Larger models and retries make the tail longer.
+
+## Skill: text-to-sql
+
+uk: Text-to-SQL та LLM над структурованими даними
+en: Text-to-SQL and LLMs over structured data
+requires: sql-postgres, structured-output, tool-calling
+
+### Description
+
+uk: Схема як контекст: лише відібрані таблиці, описи колонок, приклади значень і semantic layer з бізнес-визначеннями метрик. Schema linking для великих схем (retrieval релевантних таблиць і колонок), few-shot зі сховища перевірених пар «питання → SQL», конвеєр генерація → валідація (парсинг через `sqlglot`, allow-list таблиць, лише `SELECT`, обовʼязковий `LIMIT`, `statement_timeout`) → виконання від read-only ролі чи на репліці → self-correction за текстом помилки. Неоднозначні питання й уточнення, eval за execution accuracy (порівняння результатів, а не тексту SQL; BIRD і Spider як орієнтири), безпека: заборона DDL/DML, row-level security, PII-колонки, prompt injection через дані. Vanna як референсна реалізація.
+en: The schema as context: only selected tables, column descriptions, sample values and a semantic layer with business definitions of metrics. Schema linking for large schemas (retrieving the relevant tables and columns), few-shot examples from a store of verified question → SQL pairs, and a generate → validate (parse with `sqlglot`, a table allow-list, `SELECT` only, a mandatory `LIMIT`, `statement_timeout`) → execute under a read-only role or on a replica → self-correct from the error text pipeline. Ambiguous questions and clarifications, evaluation by execution accuracy (comparing result sets, not SQL text; BIRD and Spider as references), and security: no DDL/DML, row-level security, PII columns, prompt injection through data. Vanna as a reference implementation.
+
+### Sources
+
+- [sqlglot](https://github.com/tobymao/sqlglot)
+- [PostgreSQL: Row security policies](https://www.postgresql.org/docs/current/ddl-rowsecurity.html)
+- [PostgreSQL: Client connection defaults (`statement_timeout`)](https://www.postgresql.org/docs/current/runtime-config-client.html)
+- [BIRD-SQL benchmark](https://bird-bench.github.io/)
+- [Spider 2.0 benchmark](https://spider2-sql.github.io/)
+- [Vanna](https://github.com/vanna-ai/vanna)
+
+### Tasks
+
+- uk: Створити в PostgreSQL роль `analyst_ro` лише з `SELECT` на потрібну схему, `default_transaction_read_only = on` і `statement_timeout = '5s'`; показати, що `INSERT` і `pg_sleep(10)` від цієї ролі падають.
+  en: Create a PostgreSQL role `analyst_ro` with only `SELECT` on the target schema, `default_transaction_read_only = on` and `statement_timeout = '5s'`; show that `INSERT` and `pg_sleep(10)` fail under this role.
+- uk: Написати валідатор на `sqlglot`: рівно один statement, лише `SELECT` (без `INTO`, DDL, DML), таблиці з allow-list, а `LIMIT` додається, якщо його немає; покрити тестами з 10 атакуючими запитами (multi-statement, `DELETE` у CTE, системні таблиці).
+  en: Write a validator on `sqlglot`: exactly one statement, `SELECT` only (no `INTO`, DDL or DML), tables from an allow-list, and a `LIMIT` added when missing; cover it with tests on 10 attacking queries (multi-statement, `DELETE` inside a CTE, system catalogs).
+- uk: Згенерувати компактний опис схеми з `information_schema` і коментарів колонок (`COMMENT ON COLUMN`) з 3 прикладами значень на колонку; порівняти точність на 20 питаннях з повним DDL у prompt і з компактним описом, разом з кількістю токенів.
+  en: Generate a compact schema description from `information_schema` and column comments (`COMMENT ON COLUMN`) with 3 sample values per column; compare accuracy on 20 questions with the full DDL in the prompt versus the compact description, together with token counts.
+- uk: Реалізувати schema linking: embeddings описів таблиць у pgvector, top-k таблиць за питанням плюс таблиці, повʼязані foreign keys; виміряти recall потрібних таблиць на 30 питаннях.
+  en: Implement schema linking: embeddings of table descriptions in pgvector, top-k tables for the question plus tables linked by foreign keys; measure recall of the required tables on 30 questions.
+- uk: Додати цикл self-correction: при помилці виконання модель отримує текст помилки PostgreSQL і робить до 2 спроб; порахувати, яку частку помилок це виправляє і скільки додає до latency.
+  en: Add a self-correction loop: on an execution error the model receives the PostgreSQL error text and gets up to 2 retries; measure what share of errors it fixes and how much latency it adds.
+- uk: Написати скрипт execution accuracy: еталонний і згенерований SQL виконуються, результати порівнюються як мультимножини рядків (з урахуванням порядку лише за наявності `ORDER BY`); прогнати його на 20 питаннях.
+  en: Write an execution-accuracy script: the reference and generated SQL are executed and their results compared as multisets of rows (respecting order only when there is an `ORDER BY`); run it on 20 questions.
+
+### Project
+
+uk: Сервіс «чат з аналітичною БД» над демо-базою PostgreSQL (Pagila або згенерована e-commerce схема): (1) запити виконуються від read-only ролі з `statement_timeout`, валідацію робить `sqlglot`, а тести доводять, що спроби запису, multi-statement і доступ до таблиць поза allow-list відхиляються; (2) schema linking і сховище перевірених пар «питання → SQL», з якого підбираються few-shot приклади; (3) eval-набір з 50+ питань, розмічених за складністю (одна таблиця, joins, агрегації з групуванням, вкладені запити), зі звітом execution accuracy для кожної категорії; (4) відповідь містить SQL, таблицю результатів і коротке пояснення, а на неоднозначне питання сервіс ставить уточнювальне питання замість вгадування.
+en: A "chat with your analytics DB" service over a PostgreSQL demo database (Pagila or a generated e-commerce schema): (1) queries run under a read-only role with `statement_timeout`, `sqlglot` does the validation, and tests prove that write attempts, multi-statements and access to tables outside the allow-list are rejected; (2) schema linking and a store of verified question → SQL pairs from which few-shot examples are selected; (3) an eval set of 50+ questions labelled by difficulty (single table, joins, grouped aggregations, nested queries) with an execution-accuracy report per category; (4) an answer contains the SQL, a result table and a short explanation, and for an ambiguous question the service asks a clarifying question instead of guessing.
+
+### Quiz: basic
+
+#### 1
+
+uk: Що таке schema linking у text-to-SQL?
+en: What is schema linking in text-to-SQL?
+
+- [ ] uk: Створення foreign keys між таблицями, щоб модель могла сама будувати joins
+  en: Creating foreign keys between tables so that the model can build joins on its own
+- [x] uk: Вибір таблиць і колонок, потрібних для питання
+  en: Picking the tables and columns the question needs
+- [ ] uk: Синхронізація схеми бази з ORM-моделями застосунку після кожної міграції
+  en: Syncing the database schema with the application's ORM models after every migration
+- [ ] uk: Перевірка того, що згенерований SQL посилається лише на наявні колонки
+  en: Checking that the generated SQL references only columns that exist
+
+why.uk: У великій схемі сотні таблиць не вміщаються в prompt і шумлять. Schema linking (часто через retrieval за описами таблиць) звужує контекст до потрібного, а перевірка наявних колонок — це вже валідація після генерації.
+why.en: In a large schema, hundreds of tables do not fit in the prompt and add noise. Schema linking (often via retrieval over table descriptions) narrows the context to what is needed, while checking for existing columns is validation after generation.
+
+#### 2
+
+uk: Як найнадійніше оцінювати якість text-to-SQL на eval-наборі?
+en: What is the most reliable way to score text-to-SQL on an eval set?
+
+- [ ] uk: Порівнювати текст згенерованого SQL з еталонним після нормалізації пробілів і регістру
+  en: Compare the generated SQL text with the reference after normalising whitespace and case
+- [ ] uk: Просити LLM-суддю оцінити, чи SQL логічно відповідає питанню
+  en: Ask an LLM judge to rate whether the SQL logically matches the question
+- [ ] uk: Рахувати частку запитів, які виконалися без помилки
+  en: Count the share of queries that executed without an error
+- [x] uk: Виконати обидва запити й порівняти результати (execution accuracy)
+  en: Execute both queries and compare the results (execution accuracy)
+
+why.uk: Один і той самий результат можна отримати різним SQL, тож порівняння тексту занижує оцінку. Запит без помилки ще не означає правильну відповідь. BIRD і Spider рахують саме execution accuracy.
+why.en: The same result can come from different SQL, so text comparison underestimates quality. A query without an error is not necessarily a correct answer. BIRD and Spider measure exactly execution accuracy.
+
+#### 3
+
+uk: Навіщо виконувати згенерований SQL від окремої read-only ролі, якщо валідатор і так пропускає лише `SELECT`?
+en: Why run generated SQL under a separate read-only role if the validator already lets only `SELECT` through?
+
+- [x] uk: Це другий рівень захисту, якщо валідатор помилиться
+  en: It is a second line of defence if the validator is wrong
+- [ ] uk: Read-only роль виконує запити швидше, бо PostgreSQL не пише для неї WAL
+  en: A read-only role runs queries faster because PostgreSQL writes no WAL for it
+- [ ] uk: Без окремої ролі PostgreSQL не дозволить задати `statement_timeout`
+  en: Without a separate role PostgreSQL does not allow setting `statement_timeout`
+- [ ] uk: Це потрібно лише для аудиту, щоб у логах було видно, які запити згенерувала модель
+  en: It is needed only for auditing, so the logs show which queries the model generated
+
+why.uk: Парсер може помилитися на рідкісному синтаксисі (функції з побічними ефектами, `SELECT ... INTO`), тому права в самій базі — остання межа. Розділення ролей також допомагає з аудитом, але головне — defence in depth.
+why.en: A parser can be wrong on rare syntax (functions with side effects, `SELECT ... INTO`), so permissions in the database itself are the last line. Separate roles also help auditing, but the main point is defence in depth.
+
+#### 4
+
+uk: Для чого в text-to-SQL сховище перевірених пар «питання → SQL»?
+en: What is a store of verified question → SQL pairs for in text-to-SQL?
+
+- [ ] uk: Щоб кешувати відповіді й ніколи не викликати модель для схожих питань
+  en: To cache answers and never call the model for similar questions
+- [ ] uk: Щоб дотренувати модель на цих парах перед кожним релізом
+  en: To fine-tune the model on these pairs before every release
+- [x] uk: Щоб підбирати схожі приклади як few-shot для нового питання
+  en: To retrieve similar examples as few-shot for a new question
+- [ ] uk: Щоб зберігати історію діалогів для аналітики продукту
+  en: To keep the conversation history for product analytics
+
+why.uk: Перевірені приклади показують моделі, як саме в цій базі рахують бізнес-метрики і які joins правильні. Їх підбирають за схожістю до питання, а та сама колекція потім слугує eval-набором.
+why.en: Verified examples show the model how business metrics are computed in this database and which joins are correct. They are retrieved by similarity to the question, and the same collection later serves as an eval set.
+
+#### 5
+
+uk: Користувач питає «Які найкращі клієнти за минулий квартал?». Що правильно робить text-to-SQL сервіс?
+en: A user asks "Who were the best customers last quarter?". What should a text-to-SQL service do?
+
+- [ ] uk: Обрати найімовірніше тлумачення моделі й мовчки виконати запит
+  en: Pick the model's most likely interpretation and silently run the query
+- [x] uk: Уточнити або явно показати, що означає «найкращі» (виручка, кількість замовлень)
+  en: Clarify or state explicitly what "best" means (revenue, number of orders)
+- [ ] uk: Повернути всі можливі варіанти запитів, щоб користувач обрав результат сам
+  en: Return every possible query variant so the user picks the result themselves
+- [ ] uk: Відмовити, бо питання не містить назв колонок і таблиць
+  en: Refuse, because the question contains no column or table names
+
+why.uk: Неоднозначна метрика дає правдоподібну, але неправильну відповідь, якої користувач не помітить. Semantic layer з визначенням метрик і уточнювальне питання чи явне припущення у відповіді прибирають цей ризик.
+why.en: An ambiguous metric gives a plausible but wrong answer that the user will not notice. A semantic layer with metric definitions, plus a clarifying question or an explicit assumption in the answer, removes this risk.
+
+#### 6
+
+uk: Що робить `sqlglot` у конвеєрі text-to-SQL?
+en: What does `sqlglot` do in a text-to-SQL pipeline?
+
+- [ ] uk: Виконує запит на тестовій копії бази й повертає план виконання
+  en: Runs the query on a test copy of the database and returns its execution plan
+- [ ] uk: Генерує SQL з питання природною мовою без участі LLM
+  en: Generates SQL from a natural language question without an LLM
+- [ ] uk: Шифрує PII-колонки в результатах перед тим, як їх побачить модель
+  en: Encrypts PII columns in the results before the model sees them
+- [x] uk: Парсить SQL в AST, з якого видно тип statement і таблиці
+  en: Parses SQL into an AST that shows the statement type and the tables
+
+why.uk: З AST можна перевірити, що statement один і це `SELECT`, витягнути таблиці для allow-list і додати `LIMIT`. `sqlglot` також транслює діалекти, але запитів не виконує.
+why.en: From the AST you can check that there is one statement and it is a `SELECT`, extract the tables for the allow-list and add a `LIMIT`. `sqlglot` also transpiles dialects, but it does not run queries.
+
+### Quiz: advanced
+
+#### 1
+
+uk: В аналітичній базі 400 таблиць. Повний DDL у prompt займає 90k токенів, відповіді повільні, а модель плутає схожі таблиці (`orders`, `orders_archive`, `orders_v2`). Що допоможе найбільше?
+en: An analytics database has 400 tables. The full DDL in the prompt takes 90k tokens, answers are slow, and the model confuses similar tables (`orders`, `orders_archive`, `orders_v2`). What helps most?
+
+- [ ] uk: Перейти на модель з довшим контекстним вікном, щоб DDL точно вміщався
+  en: Switch to a model with a longer context window so the DDL always fits
+- [ ] uk: Скоротити DDL, прибравши типи колонок і коментарі
+  en: Shrink the DDL by removing column types and comments
+- [x] uk: Schema linking за описами й курований набір таблиць
+  en: Schema linking over descriptions and a curated table set
+- [ ] uk: Додати в system prompt правило ніколи не використовувати архівні таблиці
+  en: Add a system prompt rule to never use archive tables
+
+why.uk: Довше вікно дорожче й не прибирає шум, а без описів модель ще гірше розрізняє таблиці. Retrieval за описами разом із курованим списком (або views семантичного шару) дає короткий і однозначний контекст.
+why.en: A longer window costs more and does not remove noise, and without descriptions the model tells tables apart even worse. Retrieval over descriptions together with a curated list (or semantic-layer views) gives a short and unambiguous context.
+
+#### 2
+
+uk: Text-to-SQL працює для багатьох клієнтів (tenants) в одній базі, і кожен має бачити лише свої рядки. Як це забезпечити?
+en: Text-to-SQL serves many customers (tenants) in one database, and each must see only their own rows. How do you enforce that?
+
+- [x] uk: Row-level security у PostgreSQL з tenant id, заданим сервером у сесії
+  en: Row-level security in PostgreSQL with the tenant id set by the server in the session
+- [ ] uk: Інструкція в prompt завжди додавати `WHERE tenant_id = ...` до кожного запиту
+  en: An instruction in the prompt to always add `WHERE tenant_id = ...` to every query
+- [ ] uk: Перевірка після виконання, що всі рядки результату належать потрібному tenant
+  en: A check after execution that every result row belongs to the right tenant
+- [ ] uk: Окрема fine-tuned модель для кожного tenant
+  en: A separate fine-tuned model for every tenant
+
+why.uk: Модель можна обійти prompt injection або вона просто забуде фільтр, тому ізоляцію має забезпечувати база. Політика RLS з `current_setting('app.tenant_id')` обмежує будь-який запит, хай що згенерувала модель. Перевірка після виконання не бачить агрегатів.
+why.en: The model can be bypassed with prompt injection or simply forget the filter, so the database must enforce isolation. An RLS policy with `current_setting('app.tenant_id')` restricts every query whatever the model generated. A post-execution check cannot see through aggregates.
+
+#### 3
+
+uk: Execution accuracy на eval-наборі 85%, але користувачі скаржаться на неправильні цифри у звітах про виручку. Error analysis показує, що SQL коректний, але рахує виручку без урахування повернень. Що виправить проблему?
+en: Execution accuracy on the eval set is 85%, but users complain about wrong revenue figures. Error analysis shows the SQL is valid but computes revenue without subtracting refunds. What fixes the problem?
+
+- [ ] uk: Підняти temperature, щоб модель частіше пробувала інші формули
+  en: Raise the temperature so the model tries other formulas more often
+- [ ] uk: Додати self-correction, щоб модель перевіряла свій SQL ще раз
+  en: Add self-correction so the model checks its own SQL once more
+- [ ] uk: Збільшити eval-набір до 500 питань перед будь-якими змінами
+  en: Grow the eval set to 500 questions before changing anything
+- [x] uk: Визначити метрику в semantic layer і додати перевірені приклади в eval
+  en: Define the metric in a semantic layer and add verified examples to the eval
+
+why.uk: Self-correction спрацьовує на помилки виконання, а тут запит виконується. Бізнес-визначення метрики має бути в контексті (view, опис метрики, few-shot), а eval має містити такі питання, інакше регресія повториться.
+why.en: Self-correction triggers on execution errors, but this query runs fine. The business definition of the metric belongs in the context (a view, a metric description, few-shot), and the eval must include such questions, otherwise the regression returns.
+
+#### 4
+
+uk: Агент генерує SQL, виконує його і передає результат у модель для пояснення. В одній з колонок `notes` клієнти пишуть довільний текст. Який ризик це створює?
+en: An agent generates SQL, runs it and passes the result to the model for an explanation. Customers write free text into a `notes` column. What risk does this create?
+
+- [ ] uk: Довгі тексти перевищать `statement_timeout` і запит упаде
+  en: Long texts exceed `statement_timeout` and the query fails
+- [x] uk: Indirect prompt injection: текст у даних може керувати агентом
+  en: Indirect prompt injection: text in the data can steer the agent
+- [ ] uk: Модель не зможе прочитати Unicode-символи з тексту клієнтів
+  en: The model cannot read Unicode characters in the customers' text
+- [ ] uk: `sqlglot` не розпарсить запит, якщо результат містить текст
+  en: `sqlglot` cannot parse the query when the result contains text
+
+why.uk: Дані з бази — недовірений вхід: інструкція в `notes` може змусити агента виконати інший запит чи розкрити дані. Захист: мінімальні права й allow-list, обмеження колонок, які йдуть у модель, і погодження людиною для дій з наслідками.
+why.en: Data from the database is untrusted input: an instruction in `notes` can make the agent run another query or leak data. Defences: least privilege and an allow-list, limiting which columns reach the model, and human approval for actions with consequences.

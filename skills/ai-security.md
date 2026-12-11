@@ -31,6 +31,8 @@ en: Protects LLM applications and agents from prompt injection, jailbreaks, data
 | guardrails | 3 | 4 |
 | llm-data-privacy | 3 | 4 |
 | red-teaming | 2 | 4 |
+| algorithms | 2 | 3 |
+| interview-prep | 3 | 4 |
 
 ## Skill: prompt-injection
 

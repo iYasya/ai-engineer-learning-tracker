@@ -30,6 +30,8 @@ en: Builds the quality measurement system for LLM features: eval datasets, metri
 | llm-as-judge | 3 | 4 |
 | eval-pipelines | 3 | 4 |
 | online-eval | 2 | 4 |
+| algorithms | 2 | 3 |
+| interview-prep | 3 | 4 |
 
 ## Skill: eval-design
 
@@ -522,8 +524,8 @@ requires: eval-design, docker-ci
 
 ### Description
 
-uk: Evals як код: фреймворки (Inspect, promptfoo, OpenAI Evals API, власний runner на pytest), smoke-набір на PR і повний набір за розкладом, пороги та gates, кеш відповідей моделі, бюджет часу й вартості. Версіонування датасетів, prompts, моделей і суддів, збереження результатів кожного запуску з git sha, diff з baseline і відокремлення інфраструктурних помилок від провалених кейсів. Для RAG — автоматичний прогін ground truth з Recall@k, context precision, faithfulness, answer relevance, вартістю й latency на запит, trace для кожного кейсу та порівняння двох версій пайплайна.
-en: Evals as code: frameworks (Inspect, promptfoo, the OpenAI Evals API, a custom pytest-based runner), a smoke set on PRs and a full set on a schedule, thresholds and gates, model response caching, time and cost budgets. Versioning of datasets, prompts, models and judges, storing every run's results with the git sha, diffs against a baseline, and separating infrastructure errors from failed cases. For RAG: an automated run over the ground truth with Recall@k, context precision, faithfulness, answer relevance, cost and latency per query, a trace for every case, and a comparison of two pipeline versions.
+uk: Evals як код: фреймворки (Inspect, promptfoo, OpenAI Evals API, власний runner на pytest), smoke-набір на PR і повний набір за розкладом, пороги та gates, кеш відповідей моделі, бюджет часу й вартості. Версіонування датасетів, prompts, моделей і суддів, збереження результатів кожного запуску з git sha, diff з baseline і відокремлення інфраструктурних помилок від провалених кейсів. Для RAG — автоматичний прогін ground truth з Recall@k, context precision, faithfulness, answer relevance, вартістю й latency на запит, trace для кожного кейсу та порівняння двох версій пайплайна. DeepEval як pytest-подібний фреймворк з готовими метриками для RAG і агентів.
+en: Evals as code: frameworks (Inspect, promptfoo, the OpenAI Evals API, a custom pytest-based runner), a smoke set on PRs and a full set on a schedule, thresholds and gates, model response caching, time and cost budgets. Versioning of datasets, prompts, models and judges, storing every run's results with the git sha, diffs against a baseline, and separating infrastructure errors from failed cases. For RAG: an automated run over the ground truth with Recall@k, context precision, faithfulness, answer relevance, cost and latency per query, a trace for every case, and a comparison of two pipeline versions. DeepEval as a pytest-style framework with ready-made metrics for RAG and agents.
 
 ### Sources
 
@@ -535,6 +537,7 @@ en: Evals as code: frameworks (Inspect, promptfoo, the OpenAI Evals API, a custo
 - [GitHub Actions: Workflow commands (job summaries)](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-commands)
 - [Ragas documentation](https://docs.ragas.io/en/stable/)
 - [Langfuse: Datasets](https://langfuse.com/docs/evaluation/dataset-runs/datasets)
+- [DeepEval: Getting started](https://deepeval.com/docs/getting-started)
 
 ### Tasks
 
@@ -554,6 +557,8 @@ en: Evals as code: frameworks (Inspect, promptfoo, the OpenAI Evals API, a custo
   en: For a RAG pipeline compute in one run Recall@5 against the relevant sources, context precision, faithfulness and answer relevance (Ragas or custom scorers), plus cost and latency per query.
 - uk: Зберігати trace кожного eval-кейсу (Langfuse або аналог) з id прогону, щоб з будь-якого проваленого кейсу відкривалися retrieval і генерація, і порівняти дві версії RAG (наприклад, dense проти hybrid) на одному dataset пліч-о-пліч.
   en: Store a trace for every eval case (Langfuse or similar) with the run id, so any failed case opens its retrieval and generation, and compare two RAG versions (for example, dense versus hybrid) side by side on the same dataset.
+- uk: Описати ті самі RAG-кейси як DeepEval-тести (`LLMTestCase`, `assert_test` з faithfulness і answer relevancy), запустити через `deepeval test run` у CI і порівняти результати й вартість суддівських викликів з Ragas.
+  en: Write the same RAG cases as DeepEval tests (`LLMTestCase`, `assert_test` with faithfulness and answer relevancy), run them with `deepeval test run` in CI, and compare the results and the cost of judge calls with Ragas.
 
 ### Project
 

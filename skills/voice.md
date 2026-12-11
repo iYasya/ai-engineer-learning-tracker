@@ -29,6 +29,8 @@ en: Builds voice products: call and meeting transcription, narration and realtim
 | speech-to-text | 3 | 4 |
 | text-to-speech | 3 | 4 |
 | realtime-voice | 3 | 4 |
+| algorithms | 2 | 3 |
+| interview-prep | 3 | 4 |
 
 ## Skill: audio-basics
 

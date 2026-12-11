@@ -29,6 +29,8 @@ en: Trains models on in-house data and ships them to production, from classical 
 | experiment-tracking | 3 | 4 |
 | ml-pipelines | 3 | 4 |
 | model-monitoring | 2 | 4 |
+| algorithms | 2 | 3 |
+| interview-prep | 3 | 4 |
 
 ## Skill: pytorch
 
@@ -466,8 +468,8 @@ requires: classical-ml
 
 ### Description
 
-uk: Логування параметрів, метрик, артефактів і версії коду кожного запуску в MLflow, порівняння запусків і hyperparameter search з Optuna. Версіонування даних через DVC, Model Registry з версіями та aliases і model signature для контролю схеми входу.
-en: Logging parameters, metrics, artifacts and the code version of every run in MLflow, comparing runs and hyperparameter search with Optuna. Data versioning with DVC, a Model Registry with versions and aliases, and a model signature to enforce the input schema.
+uk: Логування параметрів, метрик, артефактів і версії коду кожного запуску в MLflow, порівняння запусків і hyperparameter search з Optuna. Версіонування даних через DVC, Model Registry з версіями та aliases і model signature для контролю схеми входу. Weights & Biases як hosted-альтернатива з сильною візуалізацією і sweeps, поширена у fine-tuning.
+en: Logging parameters, metrics, artifacts and the code version of every run in MLflow, comparing runs and hyperparameter search with Optuna. Data versioning with DVC, a Model Registry with versions and aliases, and a model signature to enforce the input schema. Weights & Biases as a hosted alternative with strong visualisation and sweeps, common in fine-tuning.
 
 ### Sources
 
@@ -476,6 +478,7 @@ en: Logging parameters, metrics, artifacts and the code version of every run in 
 - [MLflow: Model Registry](https://mlflow.org/docs/latest/ml/model-registry/)
 - [DVC: Versioning data and models](https://doc.dvc.org/example-scenarios/versioning-data-and-models/tutorial)
 - [Optuna: Tutorial](https://optuna.readthedocs.io/en/stable/tutorial/index.html)
+- [Weights & Biases (wandb)](https://github.com/wandb/wandb)
 
 ### Tasks
 
@@ -491,6 +494,8 @@ en: Logging parameters, metrics, artifacts and the code version of every run in 
   en: Register a model with a signature and an input example, assign the `champion` alias and load it in a separate script via `models:/<name>@champion`.
 - uk: Написати скрипт на `MlflowClient`, який порівнює метрики кандидата з поточним `champion` і переносить alias лише при перевазі понад заданий поріг.
   en: Write an `MlflowClient` script that compares a candidate's metrics with the current `champion` and moves the alias only if it wins by more than a set margin.
+- uk: Залогувати той самий експеримент паралельно в MLflow і Weights & Biases (`wandb.init`, `wandb.log`, артефакти), запустити W&B sweep на 20 runs і порівняти зручність аналізу, self-hosting і вартість для команди.
+  en: Log the same experiment to both MLflow and Weights & Biases (`wandb.init`, `wandb.log`, artifacts), run a W&B sweep of 20 runs, and compare ease of analysis, self-hosting and cost for a team.
 
 ### Project
 

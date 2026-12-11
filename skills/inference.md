@@ -32,6 +32,8 @@ en: Deploys open-weight LLMs on its own GPUs: picks the hardware, configures inf
 | model-serving | 3 | 4 |
 | quantization | 3 | 4 |
 | inference-optimization | 3 | 4 |
+| algorithms | 2 | 3 |
+| interview-prep | 3 | 4 |
 
 ## Skill: gpu-fundamentals
 

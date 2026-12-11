@@ -29,6 +29,8 @@ en: Takes AI features from idea to production with product judgement: checks whe
 | ai-ux | 3 | 4 |
 | ai-product-metrics | 2 | 4 |
 | ai-unit-economics | 2 | 4 |
+| algorithms | 2 | 3 |
+| interview-prep | 3 | 4 |
 
 ## Skill: ai-product-discovery
 

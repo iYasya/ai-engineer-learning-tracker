@@ -30,6 +30,8 @@ en: Builds products that work with images alongside text: classification and det
 | image-generation | 2 | 4 |
 | video-generation | 1 | 3 |
 | multimodal-retrieval | 3 | 4 |
+| algorithms | 2 | 3 |
+| interview-prep | 3 | 4 |
 
 ## Skill: computer-vision-basics
 

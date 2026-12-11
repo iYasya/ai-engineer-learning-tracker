@@ -30,6 +30,8 @@ en: Builds the platform product teams use to work with LLMs: tracing and metrics
 | llm-release-management | 3 | 4 |
 | kubernetes | 3 | 4 |
 | ai-system-design | 2 | 4 |
+| algorithms | 2 | 3 |
+| interview-prep | 3 | 4 |
 
 ## Skill: llm-observability
 
@@ -39,8 +41,8 @@ requires: llm-apis, docker-ci
 
 ### Description
 
-uk: Traces, spans і метрики для LLM-сервісів на OpenTelemetry: SDK, OTel Collector, OTLP, GenAI semantic conventions (`gen_ai.*` атрибути, статус Development) і передача trace context між сервісами та чергами. Структуровані логи, повʼязані з traces, метрики latency, токенів і вартості з низькою cardinality, head і tail sampling, opt-in запис вмісту prompts з маскуванням, LLM-орієнтовані backends (Langfuse, Phoenix) і алерти.
-en: Traces, spans and metrics for LLM services with OpenTelemetry: the SDK, the OTel Collector, OTLP, the GenAI semantic conventions (`gen_ai.*` attributes, Development status) and trace context propagation across services and queues. Structured logs correlated with traces, low-cardinality latency, token and cost metrics, head and tail sampling, opt-in capture of prompt content with redaction, LLM-focused backends (Langfuse, Phoenix) and alerting.
+uk: Traces, spans і метрики для LLM-сервісів на OpenTelemetry: SDK, OTel Collector, OTLP, GenAI semantic conventions (`gen_ai.*` атрибути, статус Development) і передача trace context між сервісами та чергами. Структуровані логи, повʼязані з traces, метрики latency, токенів і вартості з низькою cardinality, head і tail sampling, opt-in запис вмісту prompts з маскуванням, LLM-орієнтовані backends (Langfuse, Phoenix) і алерти. LangSmith як типовий вибір для стеку LangChain і LangGraph.
+en: Traces, spans and metrics for LLM services with OpenTelemetry: the SDK, the OTel Collector, OTLP, the GenAI semantic conventions (`gen_ai.*` attributes, Development status) and trace context propagation across services and queues. Structured logs correlated with traces, low-cardinality latency, token and cost metrics, head and tail sampling, opt-in capture of prompt content with redaction, LLM-focused backends (Langfuse, Phoenix) and alerting. LangSmith as the usual choice for a LangChain and LangGraph stack.
 
 ### Sources
 
@@ -51,6 +53,7 @@ en: Traces, spans and metrics for LLM services with OpenTelemetry: the SDK, the 
 - [Langfuse: Observability overview](https://langfuse.com/docs/observability/overview)
 - [Arize Phoenix](https://github.com/Arize-ai/phoenix)
 - [OpenTelemetry: Python](https://opentelemetry.io/docs/languages/python/)
+- [LangSmith: Observability](https://docs.langchain.com/langsmith/observability)
 
 ### Tasks
 
@@ -68,6 +71,8 @@ en: Traces, spans and metrics for LLM services with OpenTelemetry: the SDK, the 
   en: Configure tail sampling in the Collector: keep every trace with an error or a duration above 10 seconds, plus 5% of the rest. Under load, confirm that no trace with an error was lost.
 - uk: Налаштувати структуровані JSON-логи з `trace_id` і `span_id` у кожному записі, щоб із запису логу можна було перейти до trace у backend.
   en: Set up structured JSON logs with `trace_id` and `span_id` on every record, so a log line leads straight to its trace in the backend.
+- uk: Надіслати traces LangGraph-агента в LangSmith і ті самі traces через OpenTelemetry в Langfuse; порівняти, що видно в кожному (кроки графа, tool calls, токени, вартість), і вартість та lock-in кожного варіанта.
+  en: Send a LangGraph agent's traces to LangSmith and the same traces through OpenTelemetry to Langfuse; compare what each shows (graph steps, tool calls, tokens, cost) and the cost and lock-in of each option.
 
 ### Project
 
