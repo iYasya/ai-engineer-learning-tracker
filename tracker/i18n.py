@@ -98,11 +98,18 @@ STRINGS: dict[str, dict[str, str]] = {
         "en": "Share of the Middle and Senior target levels backed by completed work.",
     },
     "tree.direction": {"uk": "Напрям", "en": "Direction"},
-    "tree.overview": {"uk": "Стовбур і напрями", "en": "Trunk and directions"},
+    "tree.overview": {"uk": "Усі вміння", "en": "All skills"},
+    "tree.available": {"uk": "можна вчити зараз", "en": "can learn now"},
+    "tree.locked": {
+        "uk": "заблоковано: передумови ще нижче L2",
+        "en": "locked: prerequisites still below L2",
+    },
+    "tree.needs": {"uk": "спершу підтягни до", "en": "first bring to"},
     "tree.graph_hint": {
         "uk": "Стрілки ведуть від потрібного вміння до того, що на ньому будується. "
-        "Натисни на вузол, щоб відкрити його.",
-        "en": "Arrows lead from a prerequisite to the skill built on it. Click a node to open it.",
+        "Наведи на вузол, щоб підсвітити його зв'язки; натисни, щоб відкрити.",
+        "en": "Arrows lead from a prerequisite to the skill built on it. "
+        "Hover a node to highlight its links; click to open it.",
     },
     "tree.legend": {"uk": "Рівні", "en": "Levels"},
     "tree.middle_met": {"uk": "ціль Middle досягнута", "en": "Middle target met"},

@@ -147,7 +147,7 @@ def create_app(
     templates.env.globals["wrap"] = tr.wrap
     templates.env.globals["MIN_EXPLANATION"] = tr.MIN_EXPLANATION
     templates.env.globals["PASS_PERCENT"] = round(100 * tr.PASS_RATIO)
-    templates.env.globals["DIRECTION_KEY"] = skills.DIRECTION_KEY
+    templates.env.globals["AVAILABLE_FROM"] = tr.AVAILABLE_FROM
 
     def lang_of(request: Request) -> str:
         lang = request.cookies.get(LANG_COOKIE, i18n.DEFAULT_LANGUAGE)

@@ -50,6 +50,17 @@ def test_closure_and_layout() -> None:
     assert layout.width >= 2 * t.NODE_W and layout.height > 3 * t.NODE_H
 
 
+def test_layout_wraps_wide_layers() -> None:
+    keys = ["root", *"abcdefg"]
+    requires = {k: ["root"] for k in "abcdefg"}
+    flat = t.layout(keys, requires)
+    wrapped = t.layout(keys, requires, max_row=3)
+    assert len({flat.nodes[k].y for k in "abcdefg"}) == 1
+    assert len({wrapped.nodes[k].y for k in "abcdefg"}) == 3  # 3 + 3 + 1
+    assert wrapped.width < flat.width and wrapped.height > flat.height
+    assert all(wrapped.nodes[k].layer == 1 for k in "abcdefg")
+
+
 def test_wrap() -> None:
     assert t.wrap("Python") == ["Python"]
     assert t.wrap("Working with large language model provider APIs in production") == [

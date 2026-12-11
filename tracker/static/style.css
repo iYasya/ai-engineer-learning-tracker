@@ -117,12 +117,15 @@ main { max-width: 1200px; margin: 0 auto; padding: 24px; }
 
 .graph-wrap { overflow-x: auto; margin: 8px 0 12px; }
 .graph { display: block; margin: 0 auto; max-width: none; }
-.graph .edge { fill: none; stroke: var(--border); stroke-width: 1.6; }
+.graph .edge { fill: none; stroke: var(--border); stroke-width: 1.4; opacity: 0.55; }
 .graph marker path { fill: var(--muted); }
 .graph .node rect:first-of-type { fill: var(--lvl, var(--surface)); stroke: var(--border); stroke-width: 1.2; }
+.graph .node.available rect:first-of-type { stroke: var(--accent); stroke-width: 2.2; }
+.graph .node.locked rect:first-of-type { stroke-dasharray: 5 4; }
+.graph .node.locked text, .graph .node.locked .node-pip { opacity: 0.5; }
 .graph .node.met-middle rect:first-of-type { stroke: var(--ok); stroke-width: 2.4; }
 .graph .node.met-senior rect:first-of-type { stroke: var(--gold); stroke-width: 2.8; }
-.graph .node.implied { opacity: 0.6; }
+.graph .node.implied text { opacity: 0.6; }
 .graph .node:hover rect:first-of-type { stroke: var(--accent); stroke-width: 2.4; }
 .graph .node-title { font-size: 13px; font-weight: 600; fill: var(--text); }
 .graph .lvl-4 .node-title, .graph .lvl-4 .node-meta { fill: #fff; }
@@ -130,13 +133,15 @@ main { max-width: 1200px; margin: 0 auto; padding: 24px; }
 .graph .node-pip { fill: var(--track); }
 .graph .node-pip.on { fill: var(--accent); }
 .graph .lvl-4 .node-pip.on, .graph .lvl-3 .node-pip.on { fill: var(--text); }
-.graph .direction-node rect:first-of-type { fill: var(--accent-soft); stroke: var(--accent); }
-.graph .node-track { fill: var(--track); }
-.graph .node-fill { fill: var(--ok); }
+.graph .edge.hot { stroke: var(--accent); stroke-width: 2.4; opacity: 1; }
+.graph.focus .edge:not(.hot) { opacity: 0.15; }
+.graph.focus .node:not(.hot) { opacity: 0.25; }
 
 .legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 0.8em; color: var(--muted); }
 .legend-item { display: inline-flex; align-items: center; gap: 6px; }
 .swatch { width: 14px; height: 14px; border-radius: 4px; border: 1px solid var(--border); background: var(--lvl, var(--surface)); }
+.swatch.available { border: 2px solid var(--accent); }
+.swatch.locked { border: 1px dashed var(--muted); opacity: 0.6; }
 .swatch.met-middle { border: 2px solid var(--ok); }
 .swatch.met-senior { border: 2px solid var(--gold); }
 

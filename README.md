@@ -117,7 +117,7 @@ To change the content, edit the Markdown and run `tracker import` again. The imp
 ### Pages
 
 - **Dashboard**: levels, streak, this week's activity, portfolio progress, the next skills to take up (untouched skills whose prerequisites are at level 2 or higher), the next steps of skills in progress, readiness per direction and the latest activity.
-- **Skill tree**: readiness per direction and the graph of the trunk and directions; a direction page shows its skills as a graph; a skill page shows the path to level 4 with tasks, project, explanation and quizzes.
+- **Skill tree**: readiness per direction and the graph of every skill, marking the ones that can be learned now and the locked ones; a direction page shows its skills as a graph; a skill page shows the path to level 4 with tasks, project, explanation and quizzes.
 - **Portfolio**: each project with its requirements, the common requirements and the repository link; the job search checklist.
 - **Journal**: statistics (streaks, activity heatmap, last 30 days, quiz results, most active directions), Markdown notes optionally tagged with skills, and the feed of everything done, written automatically.
 

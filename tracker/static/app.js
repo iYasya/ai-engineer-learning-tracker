@@ -290,3 +290,26 @@ function openHashedProject() {
 }
 openHashedProject();
 window.addEventListener("hashchange", openHashedProject);
+
+// Skill graph: hovering a node highlights it, its prerequisites and the skills built on it.
+document.querySelectorAll("svg.graph").forEach((svg) => {
+  const edges = [...svg.querySelectorAll("[data-edge]")].map((el) => [el, ...el.dataset.edge.split(">")]);
+  svg.querySelectorAll("[data-node]").forEach((node) => {
+    const key = node.dataset.node;
+    node.addEventListener("mouseenter", () => {
+      const linked = new Set([key]);
+      for (const [el, source, target] of edges) {
+        if (source === key || target === key) {
+          el.classList.add("hot");
+          linked.add(source).add(target);
+        }
+      }
+      svg.querySelectorAll("[data-node]").forEach((n) => n.classList.toggle("hot", linked.has(n.dataset.node)));
+      svg.classList.add("focus");
+    });
+    node.addEventListener("mouseleave", () => {
+      svg.classList.remove("focus");
+      svg.querySelectorAll(".hot").forEach((el) => el.classList.remove("hot"));
+    });
+  });
+});

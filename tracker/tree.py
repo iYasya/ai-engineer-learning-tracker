@@ -156,11 +156,15 @@ def closure(roots: Iterable[str], requires: Mapping[str, Sequence[str]]) -> list
     return result
 
 
-def layout(keys: Sequence[str], requires: Mapping[str, Sequence[str]]) -> Layout:
+def layout(
+    keys: Sequence[str], requires: Mapping[str, Sequence[str]], max_row: int | None = None
+) -> Layout:
     """Layered top-down layout: a node sits one layer below its deepest prerequisite.
 
     keys give the initial order inside a layer; one barycentre pass then pulls
-    each node towards its prerequisites to reduce crossings.
+    each node towards its prerequisites to reduce crossings. With max_row, a
+    layer wider than that wraps onto several rows, so a big tree grows down
+    instead of sideways.
     """
     nodes = {key: Node(key) for key in keys}
     inside = {key: [r for r in requires.get(key, ()) if r in nodes] for key in keys}
@@ -193,14 +197,18 @@ def layout(keys: Sequence[str], requires: Mapping[str, Sequence[str]]) -> Layout
         for position, key in enumerate(row):
             nodes[key].order = position
 
-    widest = max((len(row) for row in layers), default=0)
+    rows: list[list[str]] = []
+    for row in layers:
+        step = max_row or len(row) or 1
+        rows.extend(row[i : i + step] for i in range(0, len(row), step))
+    widest = max((len(row) for row in rows), default=0)
     width = PAD * 2 + widest * NODE_W + max(widest - 1, 0) * GAP_X
-    for layer, row in enumerate(layers):
+    for index, row in enumerate(rows):
         row_width = len(row) * NODE_W + max(len(row) - 1, 0) * GAP_X
         left = (width - row_width) / 2
         for position, key in enumerate(row):
             nodes[key].x = left + position * (NODE_W + GAP_X)
-            nodes[key].y = PAD + layer * (NODE_H + GAP_Y)
+            nodes[key].y = PAD + index * (NODE_H + GAP_Y)
 
     edges = []
     for key in keys:
@@ -214,7 +222,7 @@ def layout(keys: Sequence[str], requires: Mapping[str, Sequence[str]]) -> Layout
                 f"{x2:.0f},{y2 - bend:.0f} {x2:.0f},{y2:.0f}"
             )
             edges.append(Edge(required, key, path))
-    height = PAD * 2 + len(layers) * NODE_H + max(len(layers) - 1, 0) * GAP_Y
+    height = PAD * 2 + len(rows) * NODE_H + max(len(rows) - 1, 0) * GAP_Y
     return Layout(nodes, edges, width, height, layers=layers)
 
 

@@ -17,7 +17,7 @@ from tracker import skills as sk
 from tracker import tree as t
 from tracker.errors import InvalidInput, NotFound
 
-DIRECTION_KEY = "dir:"
+GRAPH_ROW = 5  # nodes per graph row: fits the page width without scrolling
 MAX_URL = 500
 MAX_EXPLANATION = 20_000
 
@@ -108,6 +108,24 @@ class TreeView:
             for r in self.requires.get(skill.slug, [])
         )
 
+    def state(self, skill: m.Skill) -> str:
+        """`locked`: untouched and a prerequisite is below AVAILABLE_FROM; `available`:
+        can be learned now; `started`: has evidence but is not at the top; `done`: L4."""
+        evidence = self.evidence[skill.id]
+        if evidence.level >= t.MAX_LEVEL:
+            return "done"
+        if evidence.started:
+            return "started"
+        return "available" if self.available(skill) else "locked"
+
+    def missing(self, skill: m.Skill) -> list[m.Skill]:
+        """Prerequisites still below AVAILABLE_FROM."""
+        return [
+            self.by_slug[r]
+            for r in self.requires.get(skill.slug, [])
+            if self.level(self.by_slug[r]) < t.AVAILABLE_FROM
+        ]
+
     def next_skills(self, count: int = 3) -> list[m.Skill]:
         """Untouched skills whose prerequisites are covered, most useful first."""
         priority = self._priority()
@@ -135,27 +153,12 @@ class TreeView:
         slug_of = {s.id: s.slug for s in self.skills}
         position = {s.slug: s.position for s in self.skills}
         keys = t.closure([slug_of[x.skill_id] for x in direction.targets], self.requires)
-        return t.layout(sorted(keys, key=position.__getitem__), self.requires)
+        return t.layout(sorted(keys, key=position.__getitem__), self.requires, max_row=GRAPH_ROW)
 
     def overview_graph(self) -> t.Layout:
-        """The core trunk with every direction hanging off the core skills it builds on.
-
-        A direction is linked only to the deepest core skills among its targets,
-        so the picture stays readable while every core prerequisite stays implied.
-        """
-        core = self.core
-        core_slugs = [s.slug for s in self.skills if core and s.direction_id == core.id]
-        requires = {slug: self.requires.get(slug, []) for slug in core_slugs}
-        keys = list(core_slugs)
-        for direction in self.directions:
-            if direction.is_core:
-                continue
-            targets = set(self.targets_by_slug(direction)) & set(core_slugs)
-            implied = {r for slug in targets for r in t.closure([slug], requires)[1:]}
-            key = DIRECTION_KEY + direction.slug
-            requires[key] = [s for s in core_slugs if s in targets and s not in implied]
-            keys.append(key)
-        return t.layout(keys, requires)
+        """Every skill of every direction, laid out by its prerequisites."""
+        keys = [s.slug for s in self.skills]
+        return t.layout(keys, self.requires, max_row=GRAPH_ROW)
 
 
 async def load_tree(session: AsyncSession) -> TreeView:

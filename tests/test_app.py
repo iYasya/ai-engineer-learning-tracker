@@ -86,10 +86,12 @@ def question_ids(kind: str = "basic", slug: str = "python") -> list[int]:
 def test_tree_pages(client: TestClient) -> None:
     page = client.get("/tree").text
     assert 'href="/tree/demo"' in page and 'data-node="python"' in page
-    assert 'data-node="dir:demo"' in page
-    # The direction hangs off the deepest core skill it targets only.
-    assert 'data-edge="llm-basics>dir:demo"' in page
-    assert 'data-edge="python>dir:demo"' not in page
+    # The overview holds every skill, not only the core trunk.
+    assert 'data-node="llm-apis"' in page and 'data-edge="python>llm-apis"' in page
+    assert "dir:" not in page
+    # Nothing is done yet: roots can be learned, skills with prerequisites are locked.
+    assert 'class="node lvl-0 available" data-node="python"' in page
+    assert 'class="node lvl-0 locked" data-node="llm-apis"' in page
     direction = client.get("/tree/demo").text
     assert 'data-edge="python>llm-apis"' in direction
     assert "Middle" in direction and "0%" in direction
