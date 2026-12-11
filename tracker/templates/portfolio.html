@@ -11,11 +11,14 @@
 {% for view in portfolio.projects %}
   {% set p = view.project %}
   <section class="panel project" id="{{ p.slug }}" data-portfolio-project="{{ p.slug }}">
-    <h2 class="section-title">
-      <span>{{ tr(p.title) }}{% if view.complete %} <span class="badge status-done">{{ t('portfolio.complete') }}</span>{% endif %}</span>
-      {{ m.counter('project-' ~ p.slug, view.done, view.items | length) }}
-    </h2>
-    {{ m.bar('project-' ~ p.slug, view.done, view.items | length) }}
+    <details>
+    <summary>
+      <h2 class="section-title">
+        <span>{{ tr(p.title) }}{% if view.complete %} <span class="badge status-done">{{ t('portfolio.complete') }}</span>{% endif %}</span>
+        {{ m.counter('project-' ~ p.slug, view.done, view.items | length) }}
+      </h2>
+      {{ m.bar('project-' ~ p.slug, view.done, view.items | length) }}
+    </summary>
     <p>{{ tr(p.description) | inline }}</p>
     {% if p.skills %}
       <p class="note-skills"><span class="muted small">{{ t('portfolio.skills') }}:</span>
@@ -36,6 +39,7 @@
       <h3>{{ t('portfolio.common') }}</h3>
       {{ m.checklist(view.common) }}
     {% endif %}
+    </details>
   </section>
 {% endfor %}
 {% if portfolio.job %}

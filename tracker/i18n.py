@@ -185,10 +185,6 @@ STRINGS: dict[str, dict[str, str]] = {
     "common.save_failed": {"uk": "Не вдалося зберегти", "en": "Could not save"},
     "common.saved": {"uk": "Збережено", "en": "Saved"},
     "common.language": {"uk": "English", "en": "Українська"},
-    "common.source": {
-        "uk": "Дані зберігаються в PostgreSQL.",
-        "en": "Data is stored in PostgreSQL.",
-    },
 }
 
 

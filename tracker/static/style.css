@@ -67,7 +67,6 @@ h3 { font-size: 1rem; margin: 18px 0 8px; }
 .lang { font-size: 0.9em; }
 
 main { max-width: 1200px; margin: 0 auto; padding: 24px; }
-footer { max-width: 1200px; margin: 0 auto; padding: 0 24px 32px; color: var(--muted); font-size: 0.85em; }
 
 .panel, .tile {
   background: var(--surface);
@@ -234,6 +233,12 @@ table.compact td, table.compact th { padding: 5px 8px; }
 .chip { display: inline-flex; gap: 6px; align-items: center; padding: 1px 10px; margin: 2px 4px 2px 0; border-radius: 99px; background: var(--track); color: var(--text); font-size: 0.85em; }
 .chip:hover { text-decoration: none; background: var(--accent-soft); }
 .project .bar { margin: -4px 0 10px; }
+.project summary { list-style: none; cursor: pointer; }
+.project summary::-webkit-details-marker { display: none; }
+.project summary h2 { margin: 0 0 10px; }
+.project summary h2 > span:first-child::before { content: "▸"; display: inline-block; width: 1.1em; color: var(--muted); transition: transform 0.15s; }
+.project details[open] summary h2 > span:first-child::before { transform: rotate(90deg); }
+.project details:not([open]) summary .bar { margin-bottom: 0; }
 .repo-form, .note-form { display: grid; gap: 8px; margin: 10px 0; }
 .note-form[hidden], .note-view[hidden] { display: none; }
 .repo-form { grid-template-columns: 1fr auto; align-items: end; }

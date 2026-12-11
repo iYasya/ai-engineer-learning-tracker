@@ -214,3 +214,12 @@ document.querySelectorAll('a[href^="http"]').forEach((a) => {
   a.target = "_blank";
   a.rel = "noopener noreferrer";
 });
+
+// A link to /portfolio#<project> opens that project's collapsed card.
+function openHashedProject() {
+  const target = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1)));
+  const details = target && target.querySelector(":scope > details");
+  if (details) details.open = true;
+}
+openHashedProject();
+window.addEventListener("hashchange", openHashedProject);
