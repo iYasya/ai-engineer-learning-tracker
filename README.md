@@ -26,6 +26,7 @@ Personal learning tracker for the transition from **Senior Ruby Backend Develope
 | `voice.md` | Voice AI Engineer | audio-basics, speech-to-text, text-to-speech, realtime-voice |
 | `ai-product.md` | AI Product Engineer | ai-product-discovery, ai-ux, ai-product-metrics, ai-unit-economics |
 | `ai-solutions.md` | AI Solutions Engineer / Architect | requirements-scoping, ai-solution-architecture, enterprise-integration, ai-governance |
+| `fullstack-ai.md` | Full-stack AI Engineer | typescript, nextjs, ai-sdk-ui, fullstack-ai-integration |
 
 A direction's targets also name skills owned by other files (for example, the AI Security Engineer targets `tool-calling` and `eval-design`), so progress on one skill counts towards every direction that needs it.
 
