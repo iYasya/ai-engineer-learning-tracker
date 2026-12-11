@@ -10,11 +10,11 @@
 {% endif %}
 {% for view in portfolio.projects %}
   {% set p = view.project %}
-  <section class="panel project" id="{{ p.slug }}" data-portfolio-project="{{ p.slug }}">
+  <section class="panel project{% if view.complete %} complete{% elif p.repo_url %} has-repo{% endif %}" id="{{ p.slug }}" data-portfolio-project="{{ p.slug }}">
     <details>
     <summary>
       <h2 class="section-title">
-        <span>{{ tr(p.title) }}{% if view.complete %} <span class="badge status-done">{{ t('portfolio.complete') }}</span>{% endif %}</span>
+        <span>{{ tr(p.title) }}{% if view.complete %} <span class="badge status-done">✓ {{ t('portfolio.complete') }}</span>{% elif p.repo_url %} <span class="badge status-repo">{{ t('portfolio.has_repo') }}</span>{% endif %}</span>
         {{ m.counter('project-' ~ p.slug, view.done, view.items | length) }}
       </h2>
       {{ m.bar('project-' ~ p.slug, view.done, view.items | length) }}

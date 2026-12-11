@@ -151,11 +151,22 @@ ul.plain { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
 
 .ladder { list-style: none; padding: 0; margin: 0; display: grid; gap: 14px; }
 .step { border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 14px; }
-.step.done { border-color: var(--ok); background: color-mix(in srgb, var(--ok) 6%, transparent); }
-.step-head { display: flex; align-items: center; gap: 10px; }
+.step.current { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.step.locked { opacity: 0.7; }
+.step.done { opacity: 1; border-color: var(--ok); background: color-mix(in srgb, var(--ok) 6%, transparent); }
+.step-head { display: flex; align-items: center; gap: 10px; cursor: pointer; list-style: none; }
+.step-head::-webkit-details-marker { display: none; }
+.step-head::after { content: "▸"; margin-left: auto; color: var(--muted); transition: transform 0.15s; }
+.step details[open] > .step-head::after { transform: rotate(90deg); }
 .step-head .counter { margin-left: auto; }
+.step-head:has(.counter)::after { margin-left: 0; }
+.step-body { margin-top: 8px; }
 .step-level { font-weight: 700; font-size: 0.8em; padding: 1px 7px; border-radius: 99px; background: var(--track); color: var(--muted); }
 .step.done .step-level { background: var(--ok); color: #fff; }
+.step.current .step-level { background: var(--accent); color: #fff; }
+.step-passed { display: none; }
+.step.done .step-passed { display: inline-block; }
+.step-current { background: var(--accent-soft); color: var(--accent); }
 .step p { margin: 6px 0; }
 .project-form, .explanation-form { display: grid; gap: 8px; margin-top: 8px; }
 .project-form .actions { align-items: center; }
@@ -233,6 +244,10 @@ table.compact td, table.compact th { padding: 5px 8px; }
 .chip { display: inline-flex; gap: 6px; align-items: center; padding: 1px 10px; margin: 2px 4px 2px 0; border-radius: 99px; background: var(--track); color: var(--text); font-size: 0.85em; }
 .chip:hover { text-decoration: none; background: var(--accent-soft); }
 .project .bar { margin: -4px 0 10px; }
+.project.complete { border-color: var(--ok); background: color-mix(in srgb, var(--ok) 6%, var(--surface)); }
+.project.complete .bar > span { background: var(--ok); }
+.project.has-repo { border-left: 4px solid var(--accent); }
+.status-repo { background: var(--accent-soft); color: var(--accent); }
 .project summary { list-style: none; cursor: pointer; }
 .project summary::-webkit-details-marker { display: none; }
 .project summary h2 { margin: 0 0 10px; }

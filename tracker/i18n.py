@@ -45,6 +45,7 @@ STRINGS: dict[str, dict[str, str]] = {
     "portfolio.skills": {"uk": "Вміння", "en": "Skills"},
     "portfolio.repo": {"uk": "Репозиторій", "en": "Repository"},
     "portfolio.complete": {"uk": "Завершено", "en": "Complete"},
+    "portfolio.has_repo": {"uk": "Є репозиторій", "en": "Has a repository"},
     "portfolio.job": {"uk": "Пошук роботи", "en": "Job search"},
     "portfolio.projects_done": {"uk": "проєктів завершено", "en": "projects complete"},
     "portfolio.empty": {
@@ -135,6 +136,8 @@ STRINGS: dict[str, dict[str, str]] = {
         "en": "Pass the trade-offs quiz and write the explanation",
     },
     "step.max": {"uk": "Максимальний рівень", "en": "Top level"},
+    "step.passed": {"uk": "Пройдено", "en": "Done"},
+    "step.current": {"uk": "Наступний крок", "en": "Up next"},
     "skill.skill": {"uk": "Вміння", "en": "Skill"},
     "skill.level": {"uk": "Рівень", "en": "Level"},
     "skill.next": {"uk": "Наступний крок", "en": "Next step"},

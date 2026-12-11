@@ -2,6 +2,21 @@
 {% import '_tree.html' as g with context %}
 {% block title %}{{ tr(skill.title) }} · {{ t('app.title') }}{% endblock %}
 {% block content %}
+{% macro step(key, num, counter=false) -%}
+  {% set done = evidence.step_done(key) %}
+  {% set current = evidence.next_step == key %}
+  <li class="step{% if done %} done{% elif current %} current{% else %} locked{% endif %}" data-step="{{ key }}">
+    <details{% if current %} open{% endif %}>
+      <summary class="step-head">
+        <span class="step-level">L{{ num }}</span><strong>{{ t('level.' ~ num) }}</strong>
+        <span class="badge status-done step-passed">✓ {{ t('step.passed') }}</span>
+        {% if current %}<span class="badge step-current">{{ t('step.current') }}</span>{% endif %}
+        {% if counter %}<span class="counter" data-skill-tasks>{{ evidence.tasks_done }} / {{ evidence.tasks_total }}</span>{% endif %}
+      </summary>
+      <div class="step-body">{{ caller() }}</div>
+    </details>
+  </li>
+{%- endmacro %}
 {% set level = evidence.level %}
 <nav class="crumbs">
   {% if owner.is_core %}<a href="/tree">← {{ tr(owner.title) }}</a>{% else %}<a href="/tree/{{ owner.slug }}">← {{ tr(owner.title) }}</a>{% endif %}
@@ -22,20 +37,15 @@
     <section class="panel">
       <h2>{{ t('skill.ladder') }}</h2>
       <ol class="ladder">
-        <li class="step{% if evidence.step_done('basic_quiz') %} done{% endif %}" data-step="basic_quiz">
-          <div class="step-head"><span class="step-level">L1</span><strong>{{ t('level.1') }}</strong></div>
+        {% call step('basic_quiz', 1) %}
           <p class="muted small">{{ t('step.basic_quiz') }} (≥ {{ PASS_PERCENT }}%)</p>
           <p>
             {{ t('skill.best') }}:
             {% if evidence.basic %}<strong>{{ evidence.basic[0] }} / {{ evidence.basic[1] }}</strong>{% else %}<span class="muted">{{ t('skill.no_attempts') }}</span>{% endif %}
             · <a href="/skill/{{ skill.slug }}/quiz/basic">{{ t('skill.start_quiz') }} →</a>
           </p>
-        </li>
-        <li class="step{% if evidence.step_done('tasks') %} done{% endif %}" data-step="tasks">
-          <div class="step-head">
-            <span class="step-level">L2</span><strong>{{ t('level.2') }}</strong>
-            <span class="counter" data-skill-tasks>{{ evidence.tasks_done }} / {{ evidence.tasks_total }}</span>
-          </div>
+        {% endcall %}
+        {% call step('tasks', 2, counter=true) %}
           <p class="muted small">{{ t('step.tasks') }}</p>
           <ul class="tasks">
             {% for task in tasks %}
@@ -47,9 +57,8 @@
               </li>
             {% endfor %}
           </ul>
-        </li>
-        <li class="step{% if evidence.step_done('project') %} done{% endif %}" data-step="project">
-          <div class="step-head"><span class="step-level">L3</span><strong>{{ t('level.3') }}</strong></div>
+        {% endcall %}
+        {% call step('project', 3) %}
           <p class="muted small">{{ t('step.project') }}</p>
           <p>{{ tr(skill.project) | inline }}</p>
           {% if exercise_url %}
@@ -70,9 +79,8 @@
               {% endif %}
             </div>
           </form>
-        </li>
-        <li class="step{% if evidence.step_done('advanced') %} done{% endif %}" data-step="advanced">
-          <div class="step-head"><span class="step-level">L4</span><strong>{{ t('level.4') }}</strong></div>
+        {% endcall %}
+        {% call step('advanced', 4) %}
           <p class="muted small">{{ t('step.advanced') }} (≥ {{ PASS_PERCENT }}%)</p>
           <p>
             {{ t('skill.best') }}:
@@ -87,7 +95,7 @@
               <span class="counter" data-chars>{{ (skill.explanation or '') | length }} / {{ MIN_EXPLANATION }}</span></p>
             <div class="actions"><button type="submit">{{ t('common.save') }}</button></div>
           </form>
-        </li>
+        {% endcall %}
       </ol>
     </section>
   </div>

@@ -272,6 +272,42 @@ def test_portfolio_project_completes_with_all_items_and_a_repo(client: TestClien
     assert activity()[-1] == ("portfolio_repo", {"url": ""})
 
 
+def ladder_state(client: TestClient, slug: str = "python") -> list[tuple[str, str, bool]]:
+    """(step, state, open) for each card of a skill's level ladder."""
+    page = client.get(f"/skill/{slug}").text
+    cards = re.findall(r'<li class="step (\w+)" data-step="(\w+)">\s*<details( open)?>', page)
+    return [(step, state, bool(is_open)) for state, step, is_open in cards]
+
+
+def test_skill_ladder_opens_only_the_next_step(client: TestClient) -> None:
+    assert ladder_state(client) == [
+        ("basic_quiz", "current", True),
+        ("tasks", "locked", False),
+        ("project", "locked", False),
+        ("advanced", "locked", False),
+    ]
+    client.post("/api/skill/python/quiz/basic", json={"answers": {q: 0 for q in question_ids()}})
+    assert ladder_state(client) == [
+        ("basic_quiz", "done", False),
+        ("tasks", "current", True),
+        ("project", "locked", False),
+        ("advanced", "locked", False),
+    ]
+
+
+def test_portfolio_highlights_projects_with_a_repo_and_complete_ones(client: TestClient) -> None:
+    def state() -> str:
+        page = client.get("/portfolio").text
+        return re.search(r'class="panel project([^"]*)" id="beta"', page).group(1).strip()
+
+    assert state() == ""
+    client.post("/api/portfolio/beta/repo", json={"url": "https://github.com/a/beta"})
+    assert state() == "has-repo"
+    for item in item_ids("beta"):
+        client.post("/api/portfolio-item", json={"id": item, "done": True})
+    assert state() == "complete"
+
+
 def test_skill_progress_is_logged_with_level_changes(client: TestClient) -> None:
     ids = question_ids()
     client.post("/api/skill/python/quiz/basic", json={"answers": {q: 0 for q in ids}})
