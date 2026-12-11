@@ -178,6 +178,159 @@ en: Which HTTP header carries trace context between services under the W3C Trace
 why.uk: `traceparent` містить trace id, id батьківського span і прапорці sampling. `baggage` передає довільні пари ключ-значення, а B3 — це окремий, старіший формат Zipkin.
 why.en: `traceparent` carries the trace id, the parent span id and the sampling flags. `baggage` carries arbitrary key-value pairs, and B3 is a separate, older Zipkin format.
 
+#### 7
+
+uk: Serverless-функція (AWS Lambda) викликає LLM і повертає відповідь. Вона використовує `BatchSpanProcessor`, і spans багатьох викликів зʼявляються в backend із запізненням або губляться. Чому?
+en: A serverless function (AWS Lambda) calls an LLM and returns its reply. It uses `BatchSpanProcessor`, and the spans of many invocations reach the backend late or get lost. Why?
+
+- [ ] uk: `BatchSpanProcessor` відкидає spans, коротші за одну секунду, щоб економити трафік
+  en: `BatchSpanProcessor` drops spans shorter than one second to save traffic
+- [ ] uk: Backend приймає spans лише від довгоживучих сервісів з health check
+  en: The backend accepts spans only from long-running services with a health check
+- [x] uk: Середовище заморожується до експорту буфера; бракує `force_flush()`
+  en: The runtime is frozen before the buffer is exported; it needs `force_flush()`
+- [ ] uk: OTLP потребує, щоб кожен span підтвердив окремий запит до Collector
+  en: OTLP requires every span to be confirmed by a separate request to the Collector
+
+why.uk: `BatchSpanProcessor` накопичує spans у памʼяті й надсилає їх пакетами з фонового потоку за таймером. Після повернення з handler Lambda заморожує середовище, і фоновий експорт не встигає, тож у кінці handler викликають `force_flush()`.
+why.en: `BatchSpanProcessor` buffers spans in memory and sends them in batches from a background thread on a timer. Once the handler returns, Lambda freezes the environment and the background export does not get to run, so the handler calls `force_flush()` at the end.
+
+#### 8
+
+uk: FastAPI-сервіс запускає LLM-виклики в `ThreadPoolExecutor`. У backend їхні spans зʼявляються як окремі кореневі traces, а не як дочірні до HTTP-запиту. Найімовірніша причина?
+en: A FastAPI service runs LLM calls in a `ThreadPoolExecutor`. In the backend their spans show up as separate root traces, not as children of the HTTP request. What is the most likely cause?
+
+- [x] uk: Активний OTel context не переходить у потоки пулу автоматично
+  en: The active OTel context does not carry into pool threads automatically
+- [ ] uk: Spans з різних потоків завжди отримують різні trace id за специфікацією
+  en: By the spec, spans from different threads always get different trace ids
+- [ ] uk: Collector обʼєднує spans у trace лише в межах одного процесу ОС
+  en: The Collector joins spans into a trace only within one OS process
+- [ ] uk: LLM SDK скидає trace context при кожному новому HTTP-зʼєднанні
+  en: The LLM SDK resets trace context on every new HTTP connection
+
+why.uk: OTel context у Python зберігається в `contextvars`, які не копіюються в потоки пулу самі. Context треба передати явно (наприклад, `contextvars.copy_context()`) або увімкнути instrumentation для threading.
+why.en: In Python the OTel context lives in `contextvars`, which are not copied into pool threads on their own. Pass the context explicitly (for example, `contextvars.copy_context()`) or enable the threading instrumentation.
+
+#### 9
+
+uk: Навіщо надсилати телеметрію через OTel Collector, а не експортувати її із застосунку прямо в backend?
+en: Why send telemetry through an OTel Collector instead of exporting it from the application straight to the backend?
+
+- [ ] uk: Без Collector SDK не вміє формувати spans за GenAI semantic conventions
+  en: Without a Collector the SDK cannot build spans following the GenAI semantic conventions
+- [ ] uk: Backends приймають OTLP лише від Collector, а не від SDK застосунку
+  en: Backends accept OTLP only from a Collector, not from an application SDK
+- [ ] uk: Collector сам рахує токени й вартість, яких немає в даних SDK
+  en: The Collector counts tokens and cost on its own, since the SDK data lacks them
+- [x] uk: Маскування, sampling, retries і зміна backend без змін у коді сервісів
+  en: Redaction, sampling, retries and switching backends with no service code changes
+
+why.uk: Collector відокремлює застосунки від backend: там налаштовують batching, retries, маскування, tail sampling і відправку в кілька backends. SDK може експортувати OTLP і напряму, але тоді ці політики доведеться дублювати в кожному сервісі.
+why.en: The Collector decouples applications from the backend: batching, retries, redaction, tail sampling and fan-out to several backends are configured there. The SDK can export OTLP directly, but then these policies must be repeated in every service.
+
+#### 10
+
+uk: Агент на один запит робить три LLM-виклики і два tool calls, і незрозуміло, де губиться час. Яка структура trace це показує?
+en: An agent makes three LLM calls and two tool calls per request, and it is unclear where the time goes. Which trace structure shows it?
+
+- [ ] uk: Один span на весь запуск агента з сумою токенів і загальною тривалістю
+  en: One span for the whole agent run with the token total and the overall duration
+- [x] uk: Span агента з дочірнім span на кожен LLM-виклик і кожен tool call
+  en: An agent span with a child span for each LLM call and each tool call
+- [ ] uk: Окремий trace на кожен LLM-виклик, повʼязаний з іншими через `user_id`
+  en: A separate trace per LLM call, linked to the others through `user_id`
+- [ ] uk: Лише логи з часом кожного кроку, бо tool calls не мають span kind
+  en: Only logs with the time of each step, since tool calls have no span kind
+
+why.uk: GenAI semantic conventions описують span агента (`invoke_agent`) з дочірніми spans для викликів моделі та `execute_tool`. Тоді timeline одного trace показує тривалість і порядок кожного кроку.
+why.en: The GenAI semantic conventions describe an agent span (`invoke_agent`) with child spans for model calls and `execute_tool`. The timeline of one trace then shows the duration and order of every step.
+
+#### 11
+
+uk: У Langfuse кожна репліка чату записується як окремий trace. Як побачити всю розмову разом?
+en: In Langfuse every chat turn is recorded as a separate trace. How do you see the whole conversation together?
+
+- [ ] uk: Тримати один trace відкритим до кінця розмови й додавати spans у нього
+  en: Keep one trace open until the conversation ends and add spans to it
+- [ ] uk: Давати всім реплікам однаковий `trace_id`, щоб backend склеїв їх
+  en: Give every turn the same `trace_id` so the backend stitches them together
+- [x] uk: Ставити однаковий `session_id` на всі traces цієї розмови
+  en: Set the same `session_id` on every trace of this conversation
+- [ ] uk: Фільтрувати traces за `user_id`, бо він однаковий для всієї розмови
+  en: Filter traces by `user_id`, since it is the same for the whole conversation
+
+why.uk: Session у Langfuse групує traces однієї взаємодії, наприклад чату, і кожна репліка лишається окремим trace. Фільтр за `user_id` змішає всі розмови користувача, а спільний `trace_id` ламає модель «один запит — один trace».
+why.en: A Langfuse session groups the traces of one interaction, such as a chat, while each turn stays its own trace. Filtering by `user_id` mixes all of the user's conversations, and a shared `trace_id` breaks the "one request, one trace" model.
+
+#### 12
+
+uk: На дашборді p95 latency LLM-фічі різко зріс. Як найшвидше перейти від графіка до конкретного повільного запиту?
+en: On the dashboard the p95 latency of an LLM feature jumped. What is the fastest way to get from the chart to a specific slow request?
+
+- [ ] uk: Додати label `trace_id` до histogram latency і фільтрувати за ним
+  en: Add a `trace_id` label to the latency histogram and filter by it
+- [ ] uk: Шукати в логах записи з найбільшою тривалістю за той самий проміжок
+  en: Search the logs for the records with the longest duration in that window
+- [ ] uk: Увімкнути head sampling 100% і переглянути всі traces за той час
+  en: Turn on 100% head sampling and look through every trace for that window
+- [x] uk: Exemplars: точки histogram містять `trace_id` окремих запитів
+  en: Exemplars: histogram points carry the `trace_id` of sample requests
+
+why.uk: Exemplars привʼязують до точок метрики кілька `trace_id` реальних запитів, і з графіка можна відкрити trace одним кліком. Label `trace_id` створив би окрему time series на кожен запит.
+why.en: Exemplars attach a few `trace_id` values of real requests to metric points, so a trace opens from the chart in one click. A `trace_id` label would create a separate time series for every request.
+
+#### 13
+
+uk: Traces показують latency, токени і помилки, але не те, чи відповідь була корисною. Як додати сигнал якості?
+en: Traces show latency, tokens and errors, but not whether the reply was useful. How do you add a quality signal?
+
+- [x] uk: Записувати scores (feedback користувача, online evals) з привʼязкою до trace id
+  en: Record scores (user feedback, online evals) linked to the trace id
+- [ ] uk: Ставити span статус `ERROR` кожній відповіді, якою користувач незадоволений
+  en: Set span status `ERROR` on every reply the user is unhappy with
+- [ ] uk: Рахувати якість за кількістю output tokens: довші відповіді повніші
+  en: Measure quality by output token count, since longer replies are more complete
+- [ ] uk: Додати label `quality` з текстом оцінки до метрики latency в Prometheus
+  en: Add a `quality` label with the rating text to the latency metric in Prometheus
+
+why.uk: Langfuse, Phoenix і LangSmith зберігають оцінки як scores або feedback, привʼязані до trace, тож якість можна фільтрувати разом з latency і вартістю. Статус `ERROR` означає технічний збій, а не погану відповідь.
+why.en: Langfuse, Phoenix and LangSmith store ratings as scores or feedback linked to a trace, so quality can be filtered together with latency and cost. Status `ERROR` means a technical failure, not a bad reply.
+
+#### 14
+
+uk: Навіщо записувати `trace_id` і `span_id` у кожен структурований JSON-лог LLM-сервісу?
+en: Why write `trace_id` and `span_id` into every structured JSON log record of an LLM service?
+
+- [ ] uk: Без них Collector не прийме логи через OTLP
+  en: Without them the Collector will not accept logs over OTLP
+- [x] uk: Щоб перейти від запису логу до його trace і назад
+  en: To go from a log record to its trace and back again
+- [ ] uk: Вони замінюють `request_id`, який тоді не потрібен
+  en: They replace `request_id`, which is then not needed
+- [ ] uk: Так логи займають менше місця завдяки стисненню
+  en: This makes logs take less space thanks to compression
+
+why.uk: Спільні ідентифікатори дають перейти від помилки в лозі до повного trace запиту і показати всі логи конкретного span. Логи без них доводиться зіставляти за часом, що ненадійно під навантаженням.
+why.en: Shared ids let you jump from an error in the log to the full request trace and show every log line of a specific span. Without them logs must be matched by time, which is unreliable under load.
+
+#### 15
+
+uk: Ви поклали `tenant_id` в OTel baggage на вході, щоб він був доступний у downstream-сервісах. Що з цього правда?
+en: You put `tenant_id` into OTel baggage at the entry point so it is available in downstream services. Which statement is true?
+
+- [ ] uk: Baggage автоматично стає атрибутом кожного span у всіх сервісах
+  en: Baggage automatically becomes an attribute of every span in every service
+- [ ] uk: Baggage живе лише в межах процесу і не передається іншим сервісам
+  en: Baggage lives only within the process and is not passed to other services
+- [ ] uk: Baggage шифрується, тож у ньому можна передавати токени доступу
+  en: Baggage is encrypted, so it can safely carry access tokens
+- [x] uk: Baggage йде в заголовках далі, але в spans його копіюють окремо
+  en: Baggage travels on in headers, but you copy it into spans yourself
+
+why.uk: Baggage передається в заголовку `baggage` усім downstream-викликам, зокрема зовнішнім, тож секретам там не місце. В атрибути spans він потрапляє лише через код або процесор на кшталт `BaggageSpanProcessor`.
+why.en: Baggage is passed in the `baggage` header to every downstream call, including external ones, so secrets do not belong there. It reaches span attributes only through code or a processor such as `BaggageSpanProcessor`.
+
 ### Quiz: advanced
 
 #### 1
@@ -247,6 +400,108 @@ en: Cost is computed by summing `gen_ai.usage.*` from traces in the backend; hea
 
 why.uk: Кілька дорогих запитів можуть потрапити або не потрапити у 10% вибірку, і похибка для рідкісної фічі велика. Вартість і облік токенів беруть з метрик або таблиці usage, які записуються для кожного запиту.
 why.en: A few expensive requests may or may not fall into the 10% sample, so the error for a rare feature is large. Cost and token accounting come from metrics or a usage table written for every request.
+
+#### 5
+
+uk: Тривалість LLM-викликів записують у секундах у histogram з bucket boundaries SDK за замовчуванням (0, 5, 10, 25, 50 … 10000). p95 майже завжди показує те саме значення, хоча latency помітно змінюється. Що виправити?
+en: LLM call duration is recorded in seconds in a histogram with the SDK default bucket boundaries (0, 5, 10, 25, 50 … 10000). p95 almost always shows the same value, although latency changes noticeably. What do you fix?
+
+- [ ] uk: Перейти на мілісекунди, щоб значення лягли в buckets за замовчуванням
+  en: Switch to milliseconds so values fit the default buckets
+- [ ] uk: Замінити histogram на gauge з останнім значенням latency
+  en: Replace the histogram with a gauge holding the latest latency value
+- [x] uk: Задати явні boundaries у секундах під реальний діапазон LLM latency
+  en: Set explicit boundaries in seconds that match real LLM latency
+- [ ] uk: Підняти частоту експорту метрик, щоб buckets оновлювалися частіше
+  en: Raise the metric export rate so buckets update more often
+
+why.uk: Майже всі виклики потрапляють у bucket 0–5 с, і квантиль інтерполюється всередині нього. GenAI semantic conventions радять явні boundaries у секундах (через View або advisory); мілісекунди з buckets за замовчуванням обрізали б усе понад 10 с.
+why.en: Almost every call lands in the 0–5 s bucket, and the quantile is interpolated inside it. The GenAI semantic conventions advise explicit boundaries in seconds (through a View or advisory); milliseconds with the default buckets would cut off everything above 10 s.
+
+#### 6
+
+uk: Воркер забирає з черги пакет зі 100 повідомлень від різних HTTP-запитів і робить один batch-виклик LLM. Як відобразити це в traces?
+en: A worker takes a batch of 100 messages from different HTTP requests off a queue and makes one batch LLM call. How do you represent this in traces?
+
+- [ ] uk: Зробити span обробки дочірнім до trace першого повідомлення в пакеті
+  en: Make the processing span a child of the trace of the first message in the batch
+- [x] uk: Окремий span обробки з span links на context кожного повідомлення
+  en: A separate processing span with span links to each message's context
+- [ ] uk: Створити 100 копій span обробки, по одній у trace кожного запиту
+  en: Create 100 copies of the processing span, one in each request's trace
+- [ ] uk: Передати всі 100 `traceparent` у baggage span обробки пакета
+  en: Put all 100 `traceparent` values into the baggage of the batch span
+
+why.uk: Span має лише одного батька, тому для звʼязку «один до багатьох» OTel пропонує span links. Привʼязка до trace першого повідомлення спотворює решту traces, а 100 копій множать обсяг і рахують токени одного виклику сто разів.
+why.en: A span has only one parent, so OTel offers span links for one-to-many relations. Parenting on the first message distorts the other traces, and 100 copies multiply volume and count one call's tokens a hundred times.
+
+#### 7
+
+uk: Вміст prompts пишеться в traces, а Collector маскує email і телефони regex-правилами. Аудит знайшов у backend імена, адреси й діагнози користувачів. Що змінити?
+en: Prompt content is written to traces, and the Collector masks emails and phone numbers with regex rules. An audit found user names, addresses and diagnoses in the backend. What do you change?
+
+- [ ] uk: Додати більше regex-правил для імен і адрес, доки аудит не перестане знаходити PII
+  en: Add more regex rules for names and addresses until the audit stops finding PII
+- [ ] uk: Перенести маскування з Collector у backend, де є повнотекстовий пошук
+  en: Move masking from the Collector to the backend, which has full-text search
+- [ ] uk: Шифрувати OTLP-трафік TLS, щоб PII не була видна дорогою
+  en: Encrypt OTLP traffic with TLS so PII is not visible in transit
+- [x] uk: Не писати вміст за замовчуванням; вибірково, з доступом і коротким retention
+  en: No content by default; selective capture, access control, short retention
+
+why.uk: Regex ловить лише PII з передбачуваним форматом, а імена й діагнози у вільному тексті ним не знайти. Надійніше не писати вміст взагалі, а там, де він потрібен, обмежувати доступ і термін зберігання; TLS захищає лише передачу, а не дані в backend.
+why.en: Regex only catches PII with a predictable format, and names or diagnoses in free text slip past it. It is safer not to capture content at all, and where it is needed, to restrict access and retention; TLS protects only transport, not the data in the backend.
+
+#### 8
+
+uk: Tail sampling у Collector має `decision_wait: 30s`. Запуски агента тривають до 5 хвилин, і traces запусків, що впали на останніх кроках, часто відсутні в backend або неповні, хоча policy зберігає всі traces з помилками. Чому?
+en: Tail sampling in the Collector has `decision_wait: 30s`. Agent runs last up to 5 minutes, and traces of runs that failed in their final steps are often missing or incomplete in the backend, although a policy keeps every trace with an error. Why?
+
+- [x] uk: Рішення ухвалюється до кінця trace, і пізні spans його не враховують
+  en: The decision is made before the trace ends, and late spans miss it
+- [ ] uk: Tail sampling не підтримує traces з більше ніж сотнею spans
+  en: Tail sampling does not support traces with more than a hundred spans
+- [ ] uk: Агентні spans мають kind `INTERNAL`, і policies їх пропускають
+  en: Agent spans have kind `INTERNAL`, and policies skip them
+- [ ] uk: SDK скидає довгі spans до експорту, якщо їх не закрили за 30 секунд
+  en: The SDK drops long spans before export if they are not ended within 30 seconds
+
+why.uk: Collector чекає `decision_wait` від першого span і вирішує за тим, що встиг побачити; помилка на 4-й хвилині вже не впливає на рішення. Більший `decision_wait` коштує памʼяті Collector, тому для довгих агентних запусків ставлять окремий pipeline з довшим `decision_wait` або розбивають їх на кілька traces.
+why.en: The Collector waits `decision_wait` from the first span and decides on what it has seen so far; an error in minute 4 no longer affects the decision. A longer `decision_wait` costs Collector memory, so long agent runs get a separate pipeline with a longer `decision_wait` or are split into several traces.
+
+#### 9
+
+uk: Алерт «частка помилок > 5% за 5 хвилин» будить чергового вночі, коли з 10 запитів падає один, але пропускає повільну деградацію вдень. Що краще?
+en: The alert "error rate > 5% over 5 minutes" wakes the on-call at night when 1 of 10 requests fails, yet misses slow degradation during the day. What is better?
+
+- [ ] uk: Підняти поріг до 20%, щоб нічні сплески не спрацьовували
+  en: Raise the threshold to 20% so night-time spikes do not fire
+- [ ] uk: Алертити на кожну помилку LLM-провайдера окремим повідомленням
+  en: Alert on every LLM provider error with a separate message
+- [x] uk: SLO burn-rate алерти у двох вікнах з мінімальною кількістю запитів
+  en: SLO burn-rate alerts over two windows with a minimum request count
+- [ ] uk: Вимикати алерти вночі й переглядати помилки зранку в дашборді
+  en: Mute alerts at night and review errors in the dashboard each morning
+
+why.uk: Burn rate показує, як швидко витрачається error budget: коротке вікно ловить різкі збої, довге — повільну деградацію, а мінімум запитів прибирає шум на малому трафіку. Вищий поріг лише сховає справжні проблеми.
+why.en: Burn rate shows how fast the error budget is being spent: a short window catches sharp failures, a long one catches slow degradation, and a minimum request count removes noise at low traffic. A higher threshold only hides real problems.
+
+#### 10
+
+uk: Кожен span містить лише `cost_usd`, обчислений у коді за захардкодженими цінами. Провайдер змінив ціни, а частина запитів ішла з prompt cache. Історичні звіти вартості неточні. Як було б правильно?
+en: Every span holds only `cost_usd`, computed in code from hard-coded prices. The provider changed prices, and part of the requests used the prompt cache. Historical cost reports are inaccurate. What would have been right?
+
+- [ ] uk: Оновлювати ціни в коді частіше і перераховувати лише нові spans
+  en: Update the prices in code more often and recompute only new spans
+- [ ] uk: Брати вартість з рахунку провайдера й ділити її порівну між усіма фічами
+  en: Take cost from the provider invoice and split it evenly across all features
+- [ ] uk: Записувати вартість лише в логи, бо spans не для фінансових даних
+  en: Write cost only to logs, since spans are not meant for financial data
+- [x] uk: Зберігати токени за типами й модель; вартість рахувати з версійованих цін
+  en: Store tokens by type and the model; compute cost from versioned prices
+
+why.uk: Токени (input, cached, output) і `gen_ai.response.model` — первинні факти, а вартість з них можна перерахувати за таблицею цін з датами дії. Готова сума з неправильною ціною чи без урахування cache не відновлюється.
+why.en: Tokens (input, cached, output) and `gen_ai.response.model` are primary facts, and cost can be recomputed from them with a price table that has effective dates. A precomputed sum with a wrong price or without cache handling cannot be recovered.
 
 ## Skill: llm-gateway
 
@@ -392,6 +647,159 @@ en: A gateway has 4 replicas and keeps rate-limit counters in process memory; a 
 why.uk: Кожна репліка рахує лише свої запити і пропускає до 1000 RPM, тож сумарно виходить до 4000. Для точного ліміту лічильники тримають у спільному сховищі, наприклад Redis.
 why.en: Each replica counts only its own requests and lets up to 1000 RPM through, so the total reaches 4000. An exact limit needs counters in shared storage such as Redis.
 
+#### 7
+
+uk: Застосунки викликають через gateway модель `chat-default`, а не конкретну модель провайдера. Що це дає?
+en: Applications call the model `chat-default` through the gateway rather than a specific provider model. What does this give?
+
+- [ ] uk: Gateway сам обирає найкращу модель для кожного prompt без налаштувань
+  en: The gateway picks the best model for each prompt on its own, with no config
+- [x] uk: Платформа змінює модель за alias у конфігу gateway, без релізу сервісів
+  en: The platform swaps the model behind the alias in gateway config, no releases
+- [ ] uk: Провайдер дає нижчу ціну для запитів з власними іменами моделей
+  en: The provider gives a lower price for requests with custom model names
+- [ ] uk: Відповіді стають детермінованими, бо alias фіксує один конкретний snapshot моделі
+  en: Replies become deterministic, because the alias pins one exact model snapshot
+
+why.uk: Власні імена відокремлюють застосунки від конкретних моделей: міграцію чи fallback роблять в одному конфігу. Перед зміною моделі за alias однаково потрібні evals, бо поведінка відповідей зміниться.
+why.en: Custom names decouple applications from specific models: a migration or fallback happens in one config. Changing the model behind an alias still needs evals, because reply behaviour will change.
+
+#### 8
+
+uk: Одна модель доступна у двох deployments з TPM-квотами 1M і 200k. Gateway ділить трафік порівну, і менший deployment постійно отримує 429. Що змінити?
+en: One model is available in two deployments with TPM quotas of 1M and 200k. The gateway splits traffic evenly, and the smaller deployment keeps getting 429s. What do you change?
+
+- [ ] uk: Підняти `allowed_fails`, щоб менший deployment не йшов у cooldown
+  en: Raise `allowed_fails` so the smaller deployment does not go into cooldown
+- [ ] uk: Додати retries з backoff на рівні клієнтів, щоб 429 повторювалися
+  en: Add client-side retries with backoff so the 429s are retried
+- [x] uk: Ваги пропорційно квотам або routing за залишком TPM
+  en: Weights in proportion to quotas, or routing by remaining TPM
+- [ ] uk: Прибрати менший deployment, бо два deployments не балансуються
+  en: Remove the smaller deployment, since two deployments cannot be balanced
+
+why.uk: Рівний розподіл ігнорує різну місткість, тож менший deployment перевантажується першим. Weighted або usage-based routing спрямовує трафік туди, де лишився запас квоти; retries лише додадуть навантаження.
+why.en: An even split ignores the different capacity, so the smaller deployment overloads first. Weighted or usage-based routing sends traffic where quota headroom remains; retries only add load.
+
+#### 9
+
+uk: Deployment моделі повернув 5xx більше разів, ніж дозволяє `allowed_fails`. Що робить gateway з `cooldown_time`, якщо є ще один deployment цієї моделі?
+en: A model deployment returned 5xx more times than `allowed_fails` permits. What does a gateway with `cooldown_time` do if there is another deployment of this model?
+
+- [x] uk: Виключає його з routing на `cooldown_time`, а трафік іде на інший
+  en: Takes it out of routing for `cooldown_time` while traffic goes to the other
+- [ ] uk: Видаляє deployment з конфігу, доки адміністратор не поверне його вручну
+  en: Removes the deployment from config until an admin brings it back by hand
+- [ ] uk: Повторює кожен запит на тому ж deployment, доки не мине `cooldown_time`
+  en: Retries every request on the same deployment until `cooldown_time` passes
+- [ ] uk: Повертає клієнтам 503 для цієї моделі на весь `cooldown_time`
+  en: Returns 503 to clients for this model for the whole `cooldown_time`
+
+why.uk: Cooldown тимчасово знімає збійний deployment з балансування, і після паузи gateway знову пробує його. Клієнти тим часом обслуговуються іншими deployments, без ручного втручання.
+why.en: A cooldown temporarily takes the failing deployment out of balancing, and after the pause the gateway tries it again. Meanwhile clients are served by other deployments, with no manual action.
+
+#### 10
+
+uk: Частина запитів падає з помилкою перевищення context window, бо користувачі вставляють великі документи. Що найкраще може зробити gateway, не втрачаючи даних запиту?
+en: Some requests fail with a context window error because users paste large documents. What is the best thing the gateway can do without losing request data?
+
+- [ ] uk: Обрізати prompt до ліміту моделі, відкинувши його кінець
+  en: Truncate the prompt to the model's limit by dropping its end
+- [ ] uk: Повторювати запит з backoff, доки провайдер його не прийме
+  en: Retry the request with backoff until the provider accepts it
+- [ ] uk: Стиснути prompt gzip, щоб він займав менше токенів
+  en: Compress the prompt with gzip so it takes fewer tokens
+- [x] uk: Context window fallback на модель з більшим контекстом
+  en: A context window fallback to a model with a larger context
+
+why.uk: LiteLLM має `context_window_fallbacks`, а з pre-call checks може оцінити розмір ще до виклику. Мовчазне обрізання губить частину даних, а retry того самого запиту дасть ту саму помилку.
+why.en: LiteLLM has `context_window_fallbacks`, and with pre-call checks it can estimate the size before the call. Silent truncation loses part of the data, and retrying the same request gives the same error.
+
+#### 11
+
+uk: Gateway рахує витрати за `usage` з відповіді. Для streaming-запитів через Chat Completions API OpenAI витрати виходять майже нульовими. Найімовірніша причина?
+en: The gateway counts spend from `usage` in the reply. For streaming requests through the OpenAI Chat Completions API, spend comes out near zero. What is the most likely cause?
+
+- [ ] uk: Streaming-відповіді провайдер не тарифікує, тож нуль коректний
+  en: The provider does not bill streamed replies, so zero is correct
+- [x] uk: Без `stream_options.include_usage` стрім не містить `usage`
+  en: Without `stream_options.include_usage` the stream carries no `usage`
+- [ ] uk: Токени рахуються лише для першого чанка кожного стріму
+  en: Tokens are counted only for the first chunk of every stream
+- [ ] uk: Стрім віддає usage лише в HTTP-заголовках, які gateway не читає
+  en: A stream reports usage only in HTTP headers the gateway does not read
+
+why.uk: У Chat Completions usage для стріму приходить в останньому чанку лише при `stream_options: {"include_usage": true}`. Gateway має додавати цю опцію сам або рахувати токени власноруч.
+why.en: In Chat Completions, usage for a stream arrives in the last chunk only with `stream_options: {"include_usage": true}`. The gateway must add this option itself or count tokens on its own.
+
+#### 12
+
+uk: Одна команда має один virtual key на три фічі, а бізнес хоче бачити витрати кожної фічі. Що зробити на рівні gateway?
+en: One team has one virtual key for three features, and the business wants to see the spend of each feature. What do you do at the gateway level?
+
+- [ ] uk: Визначати фічу за текстом prompt за допомогою навченого класифікатора
+  en: Infer the feature from the prompt text with a trained classifier
+- [ ] uk: Ділити витрати ключа порівну між усіма фічами в кінці місяця
+  en: Split the key's spend evenly between the features at month end
+- [x] uk: Передавати тег фічі в metadata запиту і рахувати spend за тегом
+  en: Send a feature tag in request metadata and aggregate spend by tag
+- [ ] uk: Додати label `prompt` до метрик gateway і групувати за ним
+  en: Add a `prompt` label to gateway metrics and group by it
+
+why.uk: Gateways на кшталт LiteLLM записують spend з тегами чи metadata запиту, тож облік ведеться за кожною фічею. Класифікація за текстом ненадійна, а label `prompt` створить необмежену cardinality.
+why.en: Gateways such as LiteLLM record spend with request tags or metadata, so accounting is kept per feature. Classifying by text is unreliable, and a `prompt` label creates unbounded cardinality.
+
+#### 13
+
+uk: Команда має бюджет $500 на місяць і вже витратила $500 через інші ключі. Її virtual key має власний бюджет $200, з якого витрачено $50. Що станеться з новим запитом цим ключем?
+en: A team has a $500 monthly budget and has already spent $500 through other keys. Its virtual key has its own $200 budget, with $50 spent. What happens to a new request with this key?
+
+- [ ] uk: Пройде, бо бюджет ключа ще не вичерпано
+  en: It goes through, since the key's budget is not used up
+- [ ] uk: Пройде, але витрати запишуть на наступний місяць
+  en: It goes through, but spend is charged to next month
+- [ ] uk: Пройде з дешевшою моделлю, щоб вкластися в бюджет
+  en: It goes through on a cheaper model to fit the budget
+- [x] uk: Буде відхилений, бо бюджет команди вичерпано
+  en: It is rejected, because the team budget is used up
+
+why.uk: Бюджети ієрархічні: запит має вкластися в ліміти ключа, команди й організації одночасно. Вичерпаний бюджет на будь-якому рівні блокує запит.
+why.en: Budgets are hierarchical: a request must fit the key, team and organisation limits at the same time. An exhausted budget at any level blocks the request.
+
+#### 14
+
+uk: Дані EU-клієнтів мають оброблятися лише в EU-регіоні. У gateway є deployments в EU і US з fallback між ними. Що налаштувати?
+en: Data of EU customers must be processed only in an EU region. The gateway has EU and US deployments with fallback between them. What do you configure?
+
+- [x] uk: Для EU-ключів дозволити лише EU-deployments, зокрема у fallbacks
+  en: Allow only EU deployments for EU keys, fallbacks included
+- [ ] uk: Routing за найменшою latency, бо EU-клієнтам ближчий EU-регіон
+  en: Lowest-latency routing, since the EU region is closer to EU customers
+- [ ] uk: Шифрувати prompts EU-клієнтів перед відправкою в US-deployment
+  en: Encrypt EU customers' prompts before sending them to the US deployment
+- [ ] uk: Залишити fallback в US, бо збої трапляються рідко
+  en: Keep the US fallback, since outages are rare
+
+why.uk: Політика доступу має обмежувати набір deployments для ключа чи команди, і fallback не може її порушувати. Latency-based routing лише здебільшого обере EU, а модель не може обробити зашифрований prompt.
+why.en: The access policy must restrict the set of deployments for a key or team, and fallback must not break it. Latency-based routing only usually picks the EU, and a model cannot process an encrypted prompt.
+
+#### 15
+
+uk: Gateway має semantic cache: відповідь повертається з кешу, якщо схожість embeddings запиту вища за поріг. Що буде, якщо поріг підняти?
+en: A gateway has a semantic cache: a reply comes from the cache when the embedding similarity of a request is above a threshold. What happens if you raise the threshold?
+
+- [ ] uk: Більше cache hits, але частіше повертаються невідповідні відповіді
+  en: More cache hits, but unsuitable replies are returned more often
+- [ ] uk: Частка hits не зміниться, бо поріг впливає лише на швидкість пошуку
+  en: The hit rate stays the same, since the threshold only affects lookup speed
+- [x] uk: Менше cache hits, але рідше повертаються відповіді на інше питання
+  en: Fewer cache hits, but replies to a different question come back less often
+- [ ] uk: Кеш почне порівнювати запити дослівно, а не за embeddings
+  en: The cache starts comparing requests verbatim instead of by embeddings
+
+why.uk: Вищий поріг пропускає лише дуже близькі запити: точність росте, а економія падає. Поріг не змінює ні спосіб порівняння, ні швидкість пошуку, лише межу «досить схожий».
+why.en: A higher threshold lets only very close requests through: precision rises and savings drop. The threshold changes neither the comparison method nor lookup speed, only the "similar enough" cut-off.
+
 ### Quiz: advanced
 
 #### 1
@@ -461,6 +869,108 @@ en: The gateway checks a key's budget by reading and updating spend in PostgreSQ
 
 why.uk: Проблема в записах і конкуренції за ті самі рядки, а не в пошуку, тож індекс не допоможе. Атомарні лічильники в Redis з пакетним скиданням у PostgreSQL дають невелике перевищення бюджету, тоді як нічна перевірка дозволяє перевищити його на добу трафіку.
 why.en: The problem is writes and contention on the same rows, not lookups, so an index will not help. Atomic counters in Redis flushed to PostgreSQL in batches allow a small budget overshoot, while a nightly check allows overshooting by a whole day of traffic.
+
+#### 5
+
+uk: Gateway надає лише OpenAI-compatible API. Команді потрібні специфічні для Anthropic можливості (`cache_control`, extended thinking), і вони то губляться, то транслюються неточно. Яке рішення найрозумніше?
+en: The gateway exposes only an OpenAI-compatible API. A team needs Anthropic-specific features (`cache_control`, extended thinking), and they are either lost or translated inexactly. Which solution is most sensible?
+
+- [ ] uk: Відмовитися від цих можливостей, бо єдиний API важливіший
+  en: Give up these features, since a single API matters more
+- [x] uk: Passthrough на нативний API з тими ж virtual keys, лімітами й обліком
+  en: A native-API passthrough with the same virtual keys, limits and accounting
+- [ ] uk: Дати команді прямий ключ провайдера, щоб вона працювала в обхід gateway
+  en: Give the team a direct provider key so it can work around the gateway
+- [ ] uk: Дописати в gateway власні поля OpenAI-формату для кожної такої фічі провайдера
+  en: Add custom OpenAI-format fields to the gateway for every such provider feature
+
+why.uk: Спільний OpenAI-формат — це найменший спільний знаменник, і нативні можливості в нього не завжди вкладаються. Passthrough endpoints (є, наприклад, у LiteLLM) зберігають нативний API, а virtual keys, ліміти й облік лишаються в gateway; прямий ключ ламає всю модель контролю.
+why.en: A common OpenAI format is a lowest common denominator, and native features do not always fit into it. Passthrough endpoints (LiteLLM has them, for example) keep the native API while virtual keys, limits and accounting stay in the gateway; a direct key breaks the whole control model.
+
+#### 6
+
+uk: Сума TPM-лімітів усіх команд утричі більша за квоту провайдера. У пік команди, які не виходять за свої ліміти, отримують 429 від провайдера. Що виправити?
+en: The sum of all teams' TPM limits is three times the provider quota. At peak, teams that stay within their limits get 429s from the provider. What do you fix?
+
+- [ ] uk: Зменшити ліміт кожної команди втричі, щоб сума збіглася з квотою
+  en: Cut every team's limit by three so the sum matches the quota
+- [ ] uk: Додати retries у gateway, щоб 429 провайдера не доходили до команд
+  en: Add retries in the gateway so provider 429s do not reach the teams
+- [x] uk: Додати глобальний ліміт на deployment з пріоритетами і резервом
+  en: Add a global per-deployment limit with priorities and reserved capacity
+- [ ] uk: Перейти з TPM на RPM-ліміти, бо їх провайдер рахує мʼякше
+  en: Switch from TPM to RPM limits, since the provider counts those more softly
+
+why.uk: Overcommit нормальний, бо команди рідко досягають піку одночасно, але gateway має знати реальну квоту deployment і вирішувати, кого обмежити першим. Жорсткий поділ квоти марнує ресурс більшу частину часу, а retries лише посилять перевантаження.
+why.en: Overcommit is normal, since teams rarely peak at once, but the gateway must know the real deployment quota and decide who is throttled first. A hard split of the quota wastes capacity most of the time, and retries only worsen the overload.
+
+#### 7
+
+uk: Звіт gateway показує $20k на місяць, а рахунок провайдера — $35k. Зʼясувалося, що одна команда викликає провайдера напряму власним ключем. Яке системне виправлення?
+en: The gateway report shows $20k a month, while the provider invoice is $35k. It turns out one team calls the provider directly with its own key. What is the systematic fix?
+
+- [ ] uk: Щомісяця звіряти рахунок і просити команди переходити на gateway
+  en: Reconcile the invoice monthly and ask teams to move to the gateway
+- [ ] uk: Додати команді більший бюджет у gateway, щоб їй не було потреби в обході
+  en: Give the team a larger gateway budget so it has no reason to bypass it
+- [ ] uk: Ротувати ключі провайдера щотижня, щоб старі ключі переставали діяти
+  en: Rotate provider keys weekly so that old keys stop working
+- [x] uk: Ключі провайдера лише в gateway, egress до провайдерів лише з gateway
+  en: Provider keys live only in the gateway; egress to providers only from it
+
+why.uk: Контроль працює, лише якщо обійти gateway технічно неможливо: ключі видає й зберігає тільки платформа, а мережева політика блокує прямі звернення до API провайдерів. Ротація не допоможе, якщо команда може створити новий ключ сама.
+why.en: Control works only when bypassing the gateway is technically impossible: only the platform issues and holds keys, and a network policy blocks direct calls to provider APIs. Rotation does not help if the team can create a new key itself.
+
+#### 8
+
+uk: Gateway перевіряє кожен virtual key запитом у PostgreSQL. Під час 60-секундного failover бази всі LLM-фічі компанії лежать. Що змінити?
+en: The gateway checks every virtual key with a query to PostgreSQL. During a 60-second database failover, every LLM feature in the company is down. What do you change?
+
+- [x] uk: Кешувати ключі в памʼяті чи Redis з TTL і прийняти затримку відкликання
+  en: Cache key data in memory or Redis with a TTL; accept a revocation delay
+- [ ] uk: Перевіряти ключі лише при першому запиті після старту репліки gateway
+  en: Check keys only on the first request after a gateway replica starts
+- [ ] uk: Пропускати запити без перевірки ключа, доки база недоступна
+  en: Let requests through with no key check while the database is down
+- [ ] uk: Додати репліки gateway, щоб кожна мала власне окреме зʼєднання з базою даних
+  en: Add gateway replicas so each one has its own separate database connection
+
+why.uk: Кеш з коротким TTL переживає недовгі збої бази, а ціна — відкликаний ключ діє ще до кінця TTL. Перевірка лише при старті робить відкликання неможливим, а пропуск без перевірки відкриває gateway будь-кому.
+why.en: A cache with a short TTL survives brief database outages, at the price that a revoked key works until the TTL ends. Checking only at startup makes revocation impossible, and skipping the check opens the gateway to anyone.
+
+#### 9
+
+uk: Репліки gateway масштабуються за CPU. У пік CPU тримається на 20%, але TTFT росте, а нові стріми чекають на зʼєднання. Чому і що змінити?
+en: Gateway replicas autoscale on CPU. At peak CPU stays at 20%, yet TTFT rises and new streams wait for a connection. Why, and what do you change?
+
+- [ ] uk: Провайдер уповільнює стріми через proxy, тому треба викликати його напряму
+  en: The provider slows streams through a proxy; call it directly
+- [x] uk: Стріми довгі й мало вантажать CPU; масштабувати за кількістю стрімів
+  en: Streams are long and barely use CPU; scale on concurrent streams
+- [ ] uk: CPU-метрика неточна в контейнерах; знизити поріг autoscaling до 5%
+  en: The CPU metric is inaccurate in containers; lower the autoscaling target to 5%
+- [ ] uk: Gateway буферизує відповіді; збільшити розмір буфера на репліку
+  en: The gateway buffers replies; increase the buffer size per replica
+
+why.uk: Streaming-зʼєднання живуть десятки секунд і здебільшого чекають на провайдера, тож вичерпуються зʼєднання, памʼять чи воркери, а не CPU. Масштабування за in-flight запитами або стрімами відповідає реальному обмеженню.
+why.en: Streaming connections live for tens of seconds and mostly wait on the provider, so connections, memory or workers run out, not CPU. Scaling on in-flight requests or streams matches the real limit.
+
+#### 10
+
+uk: Фіча команди обслуговує тисячі кінцевих користувачів через один virtual key. Один користувач скриптом вичерпав увесь TPM команди, і решта отримує 429. Що робити?
+en: A team's feature serves thousands of end users through one virtual key. One user with a script used up the team's entire TPM, and everyone else gets 429s. What do you do?
+
+- [ ] uk: Видати кожному кінцевому користувачеві власний virtual key від gateway
+  en: Issue every end user their own gateway virtual key
+- [ ] uk: Підняти TPM-ліміт команди, щоб вистачало і на такі сплески
+  en: Raise the team's TPM limit so it covers such spikes too
+- [ ] uk: Блокувати IP-адреси, з яких іде найбільше запитів до gateway
+  en: Block the IP addresses that send the most requests to the gateway
+- [x] uk: Передавати id кінцевого користувача і ставити ліміти ще й на нього
+  en: Pass the end-user id and enforce limits on it as well
+
+why.uk: Ліміт на ключ захищає платформу від команди, але не команду від власного користувача. Id кінцевого користувача в запиті (наприклад, поле `user`) дозволяє gateway чи застосунку тримати окремі ліміти; ключі для тисяч людей і блок за IP погано керовані й ненадійні.
+why.en: A per-key limit protects the platform from a team, but not the team from its own user. An end-user id in the request (for example, the `user` field) lets the gateway or app enforce separate limits; keys for thousands of people and IP blocking are hard to manage and unreliable.
 
 ## Skill: llm-release-management
 
@@ -606,6 +1116,159 @@ en: Which signals should canary analysis for an LLM feature compare?
 why.uk: Новий prompt може не давати жодної HTTP-помилки, але відповідати гірше, довше або дорожче. Потрібні і технічні метрики, і хоча б один сигнал якості.
 why.en: A new prompt may produce no HTTP errors yet answer worse, longer or more expensively. You need both technical metrics and at least one quality signal.
 
+#### 7
+
+uk: Після релізу якість відповідей упала, але в traces записано лише версію prompt. Що дає id release bundle у кожному trace?
+en: After a release answer quality dropped, but traces record only the prompt version. What does a release bundle id in every trace give you?
+
+- [ ] uk: Він замінює потребу в окремому логуванні помилок і latency
+  en: It removes the need to log errors and latency separately
+- [ ] uk: Він дозволяє провайдеру повторити відповідь з тим самим seed
+  en: It lets the provider replay the reply with the same seed
+- [x] uk: Видно точну комбінацію prompt, моделі, параметрів і tools
+  en: You see the exact mix of prompt, model, parameters and tools
+- [ ] uk: Він автоматично блокує релізи, якщо метрики гірші за baseline
+  en: It automatically blocks releases whose metrics are worse than the baseline
+
+why.uk: Регресію може спричинити не prompt, а зміна моделі, параметрів генерації чи схеми tools. Один id для всієї комбінації дозволяє групувати метрики за релізом і відкотити його цілком.
+why.en: A regression may come not from the prompt but from a change of model, generation parameters or tool schema. One id for the whole combination lets you group metrics by release and roll it back as a unit.
+
+#### 8
+
+uk: У version 7 prompt знайшли друкарську помилку. Чому краще створити version 8, ніж виправити version 7 на місці?
+en: A typo was found in version 7 of a prompt. Why create version 8 rather than fix version 7 in place?
+
+- [x] uk: На version 7 посилаються traces і evals, тож вона має бути сталою
+  en: Traces and evals refer to version 7, so it must stay fixed
+- [ ] uk: Registry фізично не дозволяє змінювати текст, тож інших варіантів немає
+  en: The registry physically forbids text edits, so there is no other option
+- [ ] uk: Нова версія автоматично проходить повний набір evals і canary
+  en: A new version automatically goes through the full eval set and a canary
+- [ ] uk: Провайдер моделі кешує prompt за номером версії і не побачить правки
+  en: The model provider caches the prompt by version number and would miss the fix
+
+why.uk: Незмінна версія — це гарантія, що «version 7» завжди означає той самий текст. Правка на місці робить старі traces, evals і rollback на цю версію оманливими.
+why.en: An immutable version guarantees that "version 7" always means the same text. An in-place edit makes old traces, evals and a rollback to that version misleading.
+
+#### 9
+
+uk: Чим shadow mode відрізняється від canary?
+en: How does shadow mode differ from a canary?
+
+- [ ] uk: Shadow обслуговує малу частку користувачів, а canary — внутрішніх співробітників
+  en: Shadow serves a small share of users, while a canary serves internal staff
+- [ ] uk: Shadow запускається лише в CI на фіксованому наборі, а canary — у production
+  en: Shadow runs only in CI on a fixed set, while a canary runs in production
+- [ ] uk: Shadow замінює стару версію одразу, а canary — поступово
+  en: Shadow replaces the old version at once, while a canary does it gradually
+- [x] uk: Кандидат отримує копію запитів, але його відповіді користувачі не бачать
+  en: The candidate gets copies of requests, but users never see its replies
+
+why.uk: У shadow кандидат працює на реальних запитах без впливу на користувачів, тож можна порівняти виводи без ризику. Canary вже віддає відповіді нової версії частині користувачів.
+why.en: In shadow the candidate runs on real requests with no effect on users, so outputs can be compared without risk. A canary already serves the new version's replies to a share of users.
+
+#### 10
+
+uk: Команда перенесла label `production` назад на попередню версію prompt, але частина подів ще 10 хвилин віддає зламаний prompt. Яка найімовірніша причина?
+en: The team moved the `production` label back to the previous prompt version, but some pods keep serving the broken prompt for 10 more minutes. What is the most likely cause?
+
+- [ ] uk: Registry застосовує зміни labels лише після нового деплою сервісу
+  en: The registry applies label changes only after a new service deploy
+- [x] uk: Сервіс кешує prompt локально, і TTL кешу ще не минув
+  en: The service caches the prompt locally, and its TTL has not expired
+- [ ] uk: Провайдер моделі тримає старий prompt у своєму prompt cache
+  en: The model provider keeps the old prompt in its own prompt cache
+- [ ] uk: Rollback через label діє лише для нових користувачів
+  en: A label rollback applies only to new users
+
+why.uk: Локальний кеш захищає від збоїв registry, але його TTL задає, як швидко rollback доходить до всіх подів. TTL обирають з огляду на цільовий час rollback або додають примусову інвалідацію.
+why.en: A local cache protects against registry outages, but its TTL sets how fast a rollback reaches every pod. The TTL is chosen with the target rollback time in mind, or a forced invalidation is added.
+
+#### 11
+
+uk: Що означає статус deprecated для моделі в провайдера на кшталт Anthropic?
+en: What does the deprecated status mean for a model at a provider such as Anthropic?
+
+- [ ] uk: Модель уже недоступна, і запити до неї повертають помилку
+  en: The model is already gone, and requests to it return an error
+- [ ] uk: Модель доступна лише в batch API за вищою ціною
+  en: The model is available only in the batch API at a higher price
+- [x] uk: Модель ще працює, але не рекомендована і має дату виведення
+  en: It still works, is no longer recommended and has a retirement date
+- [ ] uk: Модель автоматично перенаправляє запити на наступника
+  en: The model automatically redirects requests to its successor
+
+why.uk: Deprecated — це попередження з дедлайном: модель відповідає, але після дати retirement запити до неї завершуються помилкою. Це час на eval і міграцію, а не вже настала аварія.
+why.en: Deprecated is a warning with a deadline: the model still answers, but after the retirement date requests to it fail. It is the time for evals and migration, not an outage that has already happened.
+
+#### 12
+
+uk: Чому canary порівнюють з baseline-групою, що працює в той самий час, а не з метриками старої версії за вчора?
+en: Why is a canary compared with a baseline group running at the same time rather than with the old version's metrics from yesterday?
+
+- [x] uk: Умови змінюються з часом, а одночасна група бачить ті самі
+  en: Conditions shift over time; a concurrent group sees the same ones
+- [ ] uk: Метрики за вчора видаляються після кожного деплою нової версії сервісу
+  en: Yesterday's metrics are deleted after every deploy of a new service version
+- [ ] uk: Online judge не може оцінювати відповіді, старші за одну годину
+  en: An online judge cannot grade replies older than one hour
+- [ ] uk: Так вимагає специфікація OpenFeature для будь-яких feature flags
+  en: The OpenFeature specification requires it for any feature flag
+
+why.uk: Година доби, тематика запитів і стан провайдера впливають на помилки, latency і якість. Одночасна baseline-група бачить ті самі умови, тож різниця належить саме новій версії.
+why.en: Time of day, request topics and the provider's state affect errors, latency and quality. A concurrent baseline group sees the same conditions, so the difference belongs to the new version itself.
+
+#### 13
+
+uk: Що дає OpenFeature у системі feature flags?
+en: What does OpenFeature give a feature flag system?
+
+- [ ] uk: Готовий хмарний сервіс для зберігання flags з вбудованим UI
+  en: A hosted cloud service for storing flags with a built-in UI
+- [ ] uk: Статистичний аналіз canary з автоматичним rollback
+  en: Statistical canary analysis with automatic rollback
+- [ ] uk: Формат зберігання prompts і їхніх версій у registry
+  en: A storage format for prompts and their versions in a registry
+- [x] uk: Вендор-нейтральний API для flags із підключуваними providers
+  en: A vendor-neutral flag API with pluggable providers
+
+why.uk: OpenFeature — відкритий стандарт і SDK: код викликає один API, а конкретний бекенд flags (локальний файл, LaunchDarkly, flagd тощо) підключається як provider. Зміна вендора не потребує переписування коду.
+why.en: OpenFeature is an open standard and SDK: code calls one API, while the actual flag backend (a local file, LaunchDarkly, flagd and so on) plugs in as a provider. Switching vendors does not require rewriting code.
+
+#### 14
+
+uk: Новий bundle уже місяць на 100% трафіку, а flag для перемикання між старою і новою версією досі в коді. Що робити?
+en: A new bundle has been at 100% of traffic for a month, and the flag that switches between the old and new versions is still in the code. What do you do?
+
+- [ ] uk: Залишити назавжди, бо flag безкоштовний і завжди допоможе з rollback
+  en: Keep it forever, since a flag is free and always helps with a rollback
+- [x] uk: Прибрати flag і стару гілку коду, а rollback робити через registry
+  en: Remove the flag and the old code path, and roll back through the registry
+- [ ] uk: Перевести flag у випадковий режим 50/50, щоб він не застарів
+  en: Switch the flag to a random 50/50 mode so that it does not go stale
+- [ ] uk: Перейменувати flag на `legacy_` і лишити в коді без змін
+  en: Rename the flag with a `legacy_` prefix and leave the code as it is
+
+why.uk: Застарілий flag тримає мертву гілку коду, ускладнює тестування і може випадково повернути стару версію. Release flags мають короткий життєвий цикл, а історію версій зберігає registry.
+why.en: A stale flag keeps a dead code path, complicates testing and can accidentally bring the old version back. Release flags have a short life cycle, while the registry keeps the version history.
+
+#### 15
+
+uk: Що таке kill switch для LLM-фічі?
+en: What is a kill switch for an LLM feature?
+
+- [ ] uk: Ліміт токенів, після якого провайдер обриває генерацію відповіді
+  en: A token limit after which the provider cuts the reply generation short
+- [ ] uk: Скрипт, що видаляє всі версії prompt з registry при інциденті
+  en: A script that deletes every prompt version from the registry in an incident
+- [x] uk: Flag, що миттєво вимикає фічу або вмикає fallback без деплою
+  en: A flag that instantly disables the feature or turns on a fallback, no deploy
+- [ ] uk: Probe, що перезапускає под, коли модель відповідає занадто довго
+  en: A probe that restarts the pod when the model replies too slowly
+
+why.uk: Якщо модель почала шкодити (витік даних, токсичні чи дорогі відповіді), найшвидша реакція — вимкнути фічу або перейти на безпечний fallback одним перемиканням. Деплой коду для цього занадто повільний.
+why.en: If the model starts doing harm (data leaks, toxic or costly replies), the fastest response is to disable the feature or switch to a safe fallback with one toggle. A code deploy is too slow for this.
+
 ### Quiz: advanced
 
 #### 1
@@ -675,6 +1338,108 @@ en: A team wants to run shadow traffic for an agent with tools that send emails 
 
 why.uk: Shadow безпечний лише тоді, коли кандидат нічого не змінює у зовнішньому світі. Для агентів tools з побічними діями переводять у dry-run або заглушки, а порівнюють заплановані дії.
 why.en: Shadow is safe only when the candidate changes nothing in the outside world. For agents, tools with side effects are switched to dry-run or stubs, and the planned actions are compared instead.
+
+#### 5
+
+uk: Canary розподіляє користувачів за `hash(user_id) % 100`. Під час переходу 5% → 25% хтось пропонує брати хеш з новою сіллю для кожного етапу. Що не так?
+en: A canary assigns users by `hash(user_id) % 100`. When moving from 5% to 25%, someone suggests hashing with a new salt at each stage. What is wrong?
+
+- [ ] uk: Нічого: нова сіль на кожному етапі зменшує упередженість вибірки
+  en: Nothing: a new salt at each stage reduces sampling bias
+- [ ] uk: Нова сіль збільшить вартість, бо провайдер не кешуватиме prompts
+  en: A new salt raises cost because the provider stops caching prompts
+- [x] uk: Частина перших 5% повернеться на стару версію посеред розмов
+  en: Some of the first 5% would fall back to the old version mid-chat
+- [ ] uk: Хеш з сіллю порушує вимоги OpenFeature до детермінованих flags
+  en: A salted hash breaks OpenFeature requirements for deterministic flags
+
+why.uk: З тією самою сіллю поріг просто зростає з 5 до 25, тож усі, хто був у canary, там і лишаються. Нова сіль перемішує групи, і користувачі перескакують між версіями, а метрики canary змішуються.
+why.en: With the same salt the threshold just grows from 5 to 25, so everyone already in the canary stays there. A new salt reshuffles the groups, so users jump between versions and the canary metrics get mixed.
+
+#### 6
+
+uk: Автоматичний rollback за pass rate online judge дивиться на 15-хвилинні вікна. Canary кілька разів за день сам відкочується і знову вмикається. Як виправити дизайн?
+en: Automatic rollback on the online judge pass rate looks at 15-minute windows. The canary rolls itself back and on again several times a day. How do you fix the design?
+
+- [ ] uk: Скоротити вікно до 1 хвилини, щоб реагувати на регресії швидше
+  en: Shrink the window to 1 minute to react to regressions faster
+- [x] uk: Мінімальна вибірка на рішення; знову вмикає лише людина
+  en: A minimum sample per decision; only a human re-enables it
+- [ ] uk: Прибрати шумний сигнал якості й лишити тільки помилки та latency
+  en: Drop the noisy quality signal and keep only errors and latency
+- [ ] uk: Перейти з canary одразу на 100%, бо rollback тепер працює
+  en: Go straight from canary to 100%, since rollback works now
+
+why.uk: На малих вікнах pass rate шумить, і пороги перетинаються випадково. Рішення приймають, лише коли набрано достатньо оцінок, а rollback роблять односпрямованим: повторну викатку погоджує людина після розбору.
+why.en: In small windows the pass rate is noisy, and thresholds get crossed by chance. Decide only once enough grades are collected, and make rollback one-way: a human approves the next rollout after a review.
+
+#### 7
+
+uk: Shadow порівнює відповіді кандидата і production-версії. Порівняння рядків показує, що 85% відповідей відрізняються. Як правильно оцінити shadow?
+en: Shadow compares the replies of the candidate and the production version. A string comparison shows 85% of replies differ. How should shadow be evaluated?
+
+- [x] uk: Порівнювати за задачею і мірити шум, прогнавши baseline двічі
+  en: Compare at task level and measure noise by running the baseline twice
+- [ ] uk: Поставити `temperature=0` обом версіям і вимагати повного збігу рядків
+  en: Set `temperature=0` for both versions and require exact string matches
+- [ ] uk: Відкинути кандидата, бо 85% розбіжностей означає 85% регресій
+  en: Reject the candidate, because 85% differences means 85% regressions
+- [ ] uk: Рахувати лише середню довжину відповіді та вартість кожного з двох варіантів
+  en: Count only the average reply length and the cost of each of the two variants
+
+why.uk: Відповіді LLM різняться навіть між двома прогонами однієї версії, тож різниця рядків нічого не каже про якість. Потрібні порівняння на рівні задачі і рівень шуму baseline проти самої себе.
+why.en: LLM replies differ even between two runs of the same version, so string differences say nothing about quality. You need task-level comparisons and the noise level of the baseline against itself.
+
+#### 8
+
+uk: Місяць тому команда мігрувала з snapshot X, який уже виведено, на snapshot Y. Тепер bundle на Y дав регресію, і інструмент релізу автоматично відкочується на попередній bundle. Що станеться і що мало бути зроблено?
+en: A month ago the team migrated from snapshot X, now retired, to snapshot Y. Now the bundle on Y has regressed, and the release tool automatically rolls back to the previous bundle. What happens, and what should have been in place?
+
+- [ ] uk: Провайдер обслужить X ще 30 днів для rollback; нічого не потрібно
+  en: The provider serves X for 30 more days for rollbacks; nothing is needed
+- [ ] uk: Rollback спрацює, бо провайдер сам підставить наступника для X
+  en: The rollback works, because the provider substitutes X with its successor
+- [ ] uk: Запити підуть на Y, бо rollback змінює лише prompt, а не модель
+  en: Requests go to Y, because a rollback changes only the prompt, not the model
+- [x] uk: Виклики X впадуть; ціль rollback треба перевіряти на доступність
+  en: Calls to X fail; rollback targets must be checked for availability
+
+why.uk: Після retirement виклики виведеної моделі повертають помилку, тож «попередній bundle» уже не є безпечним станом. Інструмент має перевіряти доступність цілі rollback, а план міграції — містити запасний bundle на доступній моделі.
+why.en: After retirement calls to the retired model return errors, so the "previous bundle" is no longer a safe state. The tool must check that the rollback target is available, and the migration plan must include a fallback bundle on an available model.
+
+#### 9
+
+uk: Нова версія prompt використовує змінну `{customer_tier}`, яку передає лише новий код сервісу. Label `production` перенесли до деплою коду, і запити почали падати. Яке рішення найкраще?
+en: A new prompt version uses a `{customer_tier}` variable that only the new service code passes in. The `production` label was moved before the code deploy, and requests started failing. Which fix is best?
+
+- [ ] uk: Заборонити змінні в prompts і зберігати лише статичний, готовий текст
+  en: Ban variables in prompts and store only static, fully written text
+- [x] uk: Prompt оголошує свої змінні, і сервіс не бере несумісну версію
+  en: Prompts declare variables; the service skips incompatible versions
+- [ ] uk: Підставляти порожній рядок замість змінної, яку код не передає
+  en: Substitute an empty string for any variable the code does not pass
+- [ ] uk: Завжди деплоїти код і переносити label однією командою
+  en: Always deploy the code and move the label in one command
+
+why.uk: Prompt і код — окремі артефакти з власними циклами релізу, тож між ними потрібен явний контракт. Перевірка сумісності не дасть активувати prompt, який поточний код не може заповнити, а порожні змінні тихо зіпсують відповіді. Спільна команда не рятує: під час rolling deploy старі поди ще читають новий label.
+why.en: The prompt and the code are separate artifacts with their own release cycles, so they need an explicit contract. A compatibility check prevents activating a prompt the current code cannot fill, while empty variables would silently spoil replies. A joint command does not help: during a rolling deploy old pods still read the new label.
+
+#### 10
+
+uk: Модель виводять з експлуатації через 6 тижнів. Заміна проходить evals у середньому, але на документах українською якість помітно нижча. Що робити?
+en: A model retires in 6 weeks. Its replacement passes evals on average, but quality on Ukrainian documents is clearly lower. What do you do?
+
+- [ ] uk: Викатити заміну на всіх, бо середня метрика пройшла поріг
+  en: Roll out the replacement to everyone, since the average metric passed
+- [ ] uk: Залишити стару модель після дати виведення лише для цього сегмента
+  en: Keep the old model past its retirement date for that segment alone
+- [ ] uk: Відкласти міграцію, доки провайдер не випустить кращу модель
+  en: Postpone the migration until the provider releases a better model
+- [x] uk: Gate за сегментами і свій prompt чи модель для сегмента до дедлайну
+  en: Gate per segment, with its own prompt or model by the deadline
+
+why.uk: Середня метрика ховає регресії в окремих сегментах. Дедлайн не дозволяє ні чекати, ні лишити стару модель, тож слабкий сегмент закривають власним prompt чи моделлю, перевіреними на сегментному eval.
+why.en: An average metric hides regressions in individual segments. The deadline allows neither waiting nor keeping the old model, so the weak segment gets its own prompt or model, checked on a segment-level eval.
 
 ## Skill: kubernetes
 
@@ -816,6 +1581,155 @@ en: What do `maxSurge: 1` and `maxUnavailable: 0` mean in a RollingUpdate strate
 why.uk: `maxSurge: 1` дозволяє один под понад бажану кількість, а `maxUnavailable: 0` забороняє зменшувати кількість готових подів. Тож оновлення йде по одному поду без втрати місткості.
 why.en: `maxSurge: 1` allows one pod above the desired count, and `maxUnavailable: 0` forbids reducing the number of ready pods. So the update proceeds one pod at a time without losing capacity.
 
+#### 7
+
+uk: Контейнер має `requests: {cpu: 500m, memory: 1Gi}` і `limits: {cpu: 1, memory: 1Gi}`. Який QoS class отримає под?
+en: A container has `requests: {cpu: 500m, memory: 1Gi}` and `limits: {cpu: 1, memory: 1Gi}`. Which QoS class does the pod get?
+
+- [ ] `Guaranteed`
+- [x] `Burstable`
+- [ ] `BestEffort`
+- [ ] `Critical`
+
+why.uk: `Guaranteed` вимагає, щоб requests дорівнювали limits і для CPU, і для памʼяті в кожному контейнері; тут CPU requests менші за limits. `BestEffort` — коли requests і limits не задано зовсім.
+why.en: `Guaranteed` requires requests to equal limits for both CPU and memory in every container; here the CPU request is below the limit. `BestEffort` is when no requests or limits are set at all.
+
+#### 8
+
+uk: Що відбувається, коли контейнер перевищує свій memory limit, і що — коли CPU limit?
+en: What happens when a container exceeds its memory limit, and what when it exceeds its CPU limit?
+
+- [ ] uk: В обох випадках контейнер негайно перезапускається
+  en: In both cases the container restarts at once
+- [ ] uk: В обох випадках под переводиться на іншу ноду
+  en: In both cases the pod moves to another node
+- [ ] uk: Памʼять стискається у swap, а CPU-перевищення вбиває процес
+  en: Memory is pushed to swap, and a CPU overrun kills the process
+- [x] uk: Памʼять — OOMKilled, а CPU лише throttling
+  en: Memory means OOMKilled; CPU just means throttling
+
+why.uk: Памʼять не можна забрати назад, тож процес, що перевищив limit, вбиває OOM killer. CPU — стисливий ресурс, і контейнер просто отримує менше процесорного часу, що проявляється як зростання latency.
+why.en: Memory cannot be taken back, so a process over its limit is killed by the OOM killer. CPU is a compressible resource, and the container simply gets less CPU time, which shows up as higher latency.
+
+#### 9
+
+uk: Новий под лишається Pending з `Insufficient memory`, хоча метрики показують, що ноди використовують лише 30% памʼяті. Чому?
+en: A new pod stays Pending with `Insufficient memory`, although metrics show the nodes use only 30% of their memory. Why?
+
+- [x] uk: Scheduler рахує суму requests на ноді, а не фактичне споживання
+  en: The scheduler sums requests on a node, not actual usage
+- [ ] uk: Scheduler бронює для кожного пода памʼять, рівну його limits
+  en: The scheduler reserves memory equal to its limits for every pod
+- [ ] uk: Метрики памʼяті оновлюються лише раз на добу
+  en: Memory metrics refresh only once a day
+- [ ] uk: Kubernetes залишає вільними 70% памʼяті кожної ноди для системи
+  en: Kubernetes keeps 70% of each node's memory free for the system
+
+why.uk: Планування спирається на requests: под потрапляє на ноду, лише якщо allocatable мінус requests уже розміщених подів вміщує його requests. Завищені requests блокують ноди, навіть коли реальне навантаження низьке.
+why.en: Scheduling relies on requests: a pod lands on a node only if allocatable minus the requests of pods already there fits its requests. Inflated requests block nodes even when real load is low.
+
+#### 10
+
+uk: Від чого захищає PodDisruptionBudget з `minAvailable: 2` для Deployment з 3 репліками?
+en: What does a PodDisruptionBudget with `minAvailable: 2` protect against for a Deployment with 3 replicas?
+
+- [ ] uk: Від падіння ноди: Kubernetes не дасть їй вимкнутися, поки є поди
+  en: From a node crash: Kubernetes will not let it go down while pods remain
+- [ ] uk: Від перевищення памʼяті: под не отримає OOMKilled
+  en: From memory overruns: the pod will not be OOMKilled
+- [x] uk: Від виселень через drain, після яких лишилося б менше 2 подів
+  en: From evictions via drain that would leave fewer than 2 pods
+- [ ] uk: Від будь-якого видалення подів, включно з rolling update Deployment
+  en: From any pod deletion, rolling updates included
+
+why.uk: PDB діє на добровільні збої через Eviction API: drain ноди, оновлення кластера, autoscaler. Апаратний збій ноди він не зупинить, а rolling update Deployment регулюють `maxUnavailable` і `maxSurge`, а не PDB.
+why.en: A PDB applies to voluntary disruptions through the Eviction API: node drains, cluster upgrades, the autoscaler. It cannot stop a node hardware failure, and a Deployment's rolling update is governed by `maxUnavailable` and `maxSurge`, not by the PDB.
+
+#### 11
+
+uk: Налаштування передано в под через `envFrom` з ConfigMap. Команда змінила ConfigMap. Що побачить запущений под?
+en: Settings reach a pod through `envFrom` from a ConfigMap. The team changed the ConfigMap. What does the running pod see?
+
+- [ ] uk: Нові значення за кілька секунд, бо kubelet оновлює змінні середовища
+  en: The new values within seconds, because the kubelet updates env variables
+- [x] uk: Старі значення до перезапуску пода, наприклад `kubectl rollout restart`
+  en: Old values until the pod restarts, e.g. via `kubectl rollout restart`
+- [ ] uk: Под автоматично перезапускається, щойно ConfigMap змінився
+  en: The pod restarts automatically as soon as the ConfigMap changes
+- [ ] uk: Под падає з помилкою, бо ConfigMap не можна змінювати під час роботи
+  en: The pod crashes, because a ConfigMap cannot change while it is in use
+
+why.uk: Змінні середовища читаються лише при старті контейнера. ConfigMap, змонтований як volume (без `subPath`), з часом оновлюється у файлах, але застосунок має сам перечитати їх.
+why.en: Environment variables are read only when the container starts. A ConfigMap mounted as a volume (without `subPath`) is eventually updated in its files, but the application must reread them itself.
+
+#### 12
+
+uk: На ноду з робочими подами додали taint з ефектом `NoSchedule`. Що станеться з подами, які вже там працюють і не мають відповідної toleration?
+en: A taint with the `NoSchedule` effect was added to a node with running pods. What happens to pods already running there without a matching toleration?
+
+- [x] uk: Працюють далі; taint впливає лише на нове планування
+  en: They keep running; the taint affects only new scheduling
+- [ ] uk: Їх одразу виселяють і переплановують на інші ноди
+  en: They are evicted at once and rescheduled onto other nodes
+- [ ] uk: Їх виселяють після `tolerationSeconds`, заданого в taint
+  en: They are evicted after the `tolerationSeconds` set in the taint
+- [ ] uk: Вони переходять у стан Pending до зняття taint
+  en: They go into the Pending state until the taint is removed
+
+why.uk: `NoSchedule` лише забороняє розміщувати нові поди без toleration. Виселення вже запущених подів дає ефект `NoExecute`, і саме для нього в toleration задають `tolerationSeconds`.
+why.en: `NoSchedule` only forbids placing new pods without a toleration. Evicting pods that are already running is what the `NoExecute` effect does, and that is where a toleration's `tolerationSeconds` applies.
+
+#### 13
+
+uk: Service створено, поди Running і Ready, але запити до Service не доходять, а `kubectl get endpointslices` не показує жодної адреси. Найімовірніша причина?
+en: A Service exists and its pods are Running and Ready, but requests to the Service go nowhere, and `kubectl get endpointslices` shows no addresses. What is the most likely cause?
+
+- [ ] uk: Service має тип ClusterIP, а для доступу потрібен LoadBalancer
+  en: The Service is of type ClusterIP, and access needs a LoadBalancer
+- [ ] uk: У Deployment занадто мало реплік для створення endpoints
+  en: The Deployment has too few replicas for endpoints to be created
+- [ ] uk: Поди мають readinessProbe, а Service працює лише без неї
+  en: The pods have a readinessProbe, and a Service works only without one
+- [x] uk: `selector` у Service не збігається з labels подів
+  en: The Service `selector` does not match the pod labels
+
+why.uk: Service знаходить поди лише за labels із `selector`; одна розбіжність у назві чи значенні label дає порожні endpoints. Тип Service і кількість реплік на це не впливають.
+why.en: A Service finds pods only by the labels in its `selector`; a single mismatch in a label name or value leaves the endpoints empty. The Service type and the replica count do not affect this.
+
+#### 14
+
+uk: Воркер обробляє документи з черги, і вночі черга порожня годинами. Як масштабувати його до нуля реплік і назад за довжиною черги?
+en: A worker processes documents from a queue, and at night the queue is empty for hours. How do you scale it to zero replicas and back on queue length?
+
+- [ ] uk: Задати в звичайному HPA `minReplicas: 0` і ціль за CPU
+  en: Set `minReplicas: 0` in a plain HPA with a CPU target
+- [ ] uk: Видаляти Deployment cron-задачею вночі і створювати вранці
+  en: Delete the Deployment with a cron job at night and recreate it in the morning
+- [x] uk: KEDA `ScaledObject` зі scaler для черги, що активує поди з нуля
+  en: A KEDA `ScaledObject` with a queue scaler that activates pods from zero
+- [ ] uk: PodDisruptionBudget з `maxUnavailable: 100%`
+  en: A PodDisruptionBudget with `maxUnavailable: 100%`
+
+why.uk: KEDA сама переводить workload з 0 на 1 репліку за подією в черзі, а від 1 до N масштабує через HPA, який вона створює. Звичайний HPA за замовчуванням не опускається нижче 1 репліки, а CPU порожньої черги нічого не скаже.
+why.en: KEDA itself moves the workload from 0 to 1 replica on a queue event and scales from 1 to N through an HPA it creates. By default a plain HPA does not go below 1 replica, and CPU says nothing about an empty queue.
+
+#### 15
+
+uk: Після оновлення image нові поди Deployment не проходять readinessProbe. Що Deployment робить за замовчуванням?
+en: After an image update the Deployment's new pods fail their readinessProbe. What does the Deployment do by default?
+
+- [ ] uk: Автоматично відкочується на попередній ReplicaSet після кількох невдач
+  en: It automatically rolls back to the previous ReplicaSet after a few failures
+- [x] uk: Rollout зупиняється і після `progressDeadlineSeconds` стає невдалим
+  en: The rollout stalls and is marked as failed after `progressDeadlineSeconds`
+- [ ] uk: Видаляє всі старі поди, щоб звільнити ресурси для нових
+  en: It deletes all old pods to free resources for the new ones
+- [ ] uk: Вимикає readinessProbe у нових подах і продовжує оновлення
+  en: It disables the readinessProbe in new pods and continues the update
+
+why.uk: Deployment не замінює старі поди, доки нові не готові (у межах `maxUnavailable`), тож старі продовжують обслуговувати трафік. Автоматичного rollback немає: умова `Progressing` стає `False`, а відкат роблять `kubectl rollout undo` або інструменти на кшталт Argo Rollouts.
+why.en: A Deployment does not replace old pods until new ones are ready (within `maxUnavailable`), so the old ones keep serving traffic. There is no automatic rollback: the `Progressing` condition turns `False`, and the rollback is done with `kubectl rollout undo` or tools such as Argo Rollouts.
+
 ### Quiz: advanced
 
 #### 1
@@ -885,3 +1799,105 @@ en: During a rolling update some new requests get a connection reset right after
 
 why.uk: SIGTERM і видалення пода з endpoints відбуваються паралельно, і kube-proxy та балансувальники ще кілька секунд шлють трафік на старий под. Коротка затримка в `preStop` перед зупинкою слухача закриває це вікно.
 why.en: SIGTERM and removing the pod from the endpoints happen in parallel, and kube-proxy and load balancers keep sending traffic to the old pod for a few seconds. A short `preStop` delay before the listener stops closes that window.
+
+#### 5
+
+uk: Python-сервіс має `limits.cpu: 1`, середнє використання CPU — 40%, але p99 latency має регулярні сплески по 100 мс. Що найімовірніше і що змінити?
+en: A Python service has `limits.cpu: 1`, average CPU use is 40%, yet p99 latency shows regular 100 ms spikes. What is the most likely cause, and what do you change?
+
+- [ ] uk: Бракує памʼяті; підняти memory limit удвічі, щоб прибрати GC-паузи
+  en: Memory is short; double the memory limit to remove GC pauses
+- [ ] uk: Kubelet перезапускає под; додати startupProbe
+  en: The kubelet restarts the pod; add a startupProbe
+- [ ] uk: Service балансує нерівномірно; ввімкнути `sessionAffinity`
+  en: The Service balances unevenly; enable `sessionAffinity`
+- [x] uk: CFS throttling; задати CPU requests і прибрати або підняти limit
+  en: CFS throttling; set CPU requests and drop or raise the CPU limit
+
+why.uk: CPU limit застосовується в межах коротких періодів CFS, тож короткий сплеск вичерпує квоту і потоки чекають до наступного періоду, хоча середнє низьке. Гарантію ресурсу дають requests, тому для чутливих до latency сервісів CPU limit часто прибирають або піднімають.
+why.en: A CPU limit is enforced over short CFS periods, so a brief burst exhausts the quota and threads wait for the next period even though the average is low. Requests are what guarantee the resource, so for latency-sensitive services the CPU limit is often removed or raised.
+
+#### 6
+
+uk: HPA має дві метрики: CPU з ціллю 70% і запити в обробці з ціллю 20 на под. За CPU потрібно 3 репліки, а за запитами — 8. Скільки реплік встановить HPA?
+en: An HPA has two metrics: CPU with a 70% target and in-flight requests with a target of 20 per pod. CPU calls for 3 replicas, and in-flight requests for 8. How many replicas does the HPA set?
+
+- [ ] uk: 3, бо CPU — основна метрика HPA
+  en: 3, because CPU is the primary HPA metric
+- [ ] uk: 5, бо HPA бере середнє між метриками
+  en: 5, because the HPA averages the metrics
+- [x] uk: 8, бо HPA бере найбільшу з пропозицій
+  en: 8, because the HPA takes the largest proposal
+- [ ] uk: Жодної: HPA з кількома метриками стає невалідним
+  en: None: an HPA with several metrics is invalid
+
+why.uk: HPA рахує бажану кількість реплік для кожної метрики окремо і обирає максимум, щоб жодна з них не лишилася перевантаженою. Межі задають `minReplicas` і `maxReplicas`.
+why.en: The HPA computes the desired replica count for each metric separately and picks the maximum, so that none of them stays overloaded. `minReplicas` and `maxReplicas` set the bounds.
+
+#### 7
+
+uk: Под self-hosted моделі на GPU стартує 10 хвилин через завантаження ваг. Під раптовим сплеском трафіку HPA додає поди, але вони готові, коли пік уже минув. Яке рішення найкраще?
+en: A self-hosted model pod on a GPU takes 10 minutes to start because it loads weights. Under a sudden traffic spike the HPA adds pods, but they are ready only after the peak has passed. Which solution fits best?
+
+- [x] uk: Запас у `minReplicas`, кеш ваг на ноді і довший startupProbe
+  en: Spare `minReplicas`, a node weight cache and a longer startupProbe
+- [ ] uk: Підняти `maxReplicas`, щоб HPA додавав більше подів за один крок
+  en: Raise `maxReplicas` so that the HPA adds more pods in a single step
+- [ ] uk: Прибрати readinessProbe, щоб нові поди отримували трафік одразу
+  en: Remove the readinessProbe so that new pods get traffic at once
+- [ ] uk: Замінити HPA на PodDisruptionBudget з `minAvailable: 100%`
+  en: Replace the HPA with a PodDisruptionBudget with `minAvailable: 100%`
+
+why.uk: HPA реагує на навантаження, але не прискорює старт, тож для повільних подів потрібен запас місткості і коротший шлях до ваг. Без readinessProbe трафік прийшов би на под, що ще не завантажив модель.
+why.en: The HPA reacts to load but does not speed up startup, so slow pods need spare capacity and a shorter path to the weights. Without a readinessProbe, traffic would reach a pod that has not loaded the model yet.
+
+#### 8
+
+uk: Для Deployment з 2 репліками задали PodDisruptionBudget з `minAvailable: 2`. Що буде під час планового оновлення нод кластера?
+en: A Deployment with 2 replicas has a PodDisruptionBudget with `minAvailable: 2`. What happens during a planned cluster node upgrade?
+
+- [ ] uk: Оновлення пройде без простою, бо PDB гарантує 2 поди
+  en: The upgrade runs with no downtime, because the PDB guarantees 2 pods
+- [x] uk: Drain ноди зависне, бо жодне виселення не дозволено
+  en: The node drain hangs, because no eviction is allowed
+- [ ] uk: Kubernetes тимчасово створить третю репліку перед виселенням
+  en: Kubernetes temporarily creates a third replica before evicting
+- [ ] uk: PDB ігнорується, бо оновлення нод не є добровільним збоєм
+  en: The PDB is ignored, because node upgrades are not voluntary disruptions
+
+why.uk: Eviction API не дозволить виселити под, якщо після цього лишиться менше 2 готових, а Kubernetes не додає реплік заради PDB. Тож `minAvailable` має бути менше за кількість реплік (або `maxUnavailable: 1`), інакше оновлення кластера блокуються.
+why.en: The Eviction API will not evict a pod if fewer than 2 ready ones would remain, and Kubernetes does not add replicas for the sake of a PDB. So `minAvailable` must be below the replica count (or `maxUnavailable: 1`), otherwise cluster upgrades get blocked.
+
+#### 9
+
+uk: На вузлі з 8 GPU працюють 8 невеликих моделей, кожна з `nvidia.com/gpu: 1`, і кожна завантажує GPU на 10%. Як підвищити утилізацію і яка ціна?
+en: A node with 8 GPUs runs 8 small models, each with `nvidia.com/gpu: 1`, and each keeps its GPU 10% busy. How do you raise utilization, and at what cost?
+
+- [ ] uk: Задати `nvidia.com/gpu: 0.1`, бо GPU ділиться дробовими requests
+  en: Set `nvidia.com/gpu: 0.1`, since GPUs split by fractional requests
+- [ ] uk: Прибрати GPU з limits, щоб усі поди бачили всі GPU ноди без обмежень
+  en: Drop GPUs from limits so that every pod sees all the node's GPUs freely
+- [x] uk: Time-slicing або MIG; time-slicing не ізолює памʼять
+  en: Time-slicing or MIG; time-slicing gives no memory isolation
+- [ ] uk: Додати HPA за утилізацією GPU, щоб він зменшив кількість GPU на под
+  en: Add an HPA on GPU utilization so that it reduces the GPUs per pod
+
+why.uk: `nvidia.com/gpu` — цілочисельний розширений ресурс, тож дробові значення невалідні. NVIDIA device plugin може оголосити один GPU як кілька ресурсів через time-slicing (без ізоляції памʼяті і збоїв) або розділити його апаратно через MIG на підтримуваних GPU.
+why.en: `nvidia.com/gpu` is an integer extended resource, so fractional values are invalid. The NVIDIA device plugin can advertise one GPU as several resources through time-slicing (with no memory or fault isolation) or partition it in hardware with MIG on supported GPUs.
+
+#### 10
+
+uk: На ноді нестача памʼяті. Под gateway має memory request 256Mi, limit 4Gi і реально споживає 2Gi. Kubelet виселяє саме його, а сусідні поди лишаються. Чому і що змінити?
+en: A node is under memory pressure. A gateway pod has a 256Mi memory request, a 4Gi limit and actually uses 2Gi. The kubelet evicts exactly this pod, while its neighbours stay. Why, and what do you change?
+
+- [ ] uk: Kubelet виселяє под з найбільшим limit; знизити limit до 2Gi чи нижче
+  en: The kubelet evicts the pod with the largest limit; lower the limit to 2Gi
+- [ ] uk: Виселення випадкове; додати PodDisruptionBudget для gateway
+  en: Eviction is random; add a PodDisruptionBudget for the gateway
+- [ ] uk: Под без toleration до memory pressure; додати toleration
+  en: The pod lacks a memory-pressure toleration; add one
+- [x] uk: Под найбільше перевищує request; підняти request до споживання
+  en: The pod exceeds its request the most; set the request near real usage
+
+why.uk: При node-pressure eviction kubelet спершу обирає поди, чиє споживання перевищує requests, з урахуванням priority і розміру перевищення. Реалістичний memory request (або requests = limits для Guaranteed) захищає под і дає scheduler правдиву картину.
+why.en: Under node-pressure eviction the kubelet first picks pods whose usage exceeds their requests, factoring in priority and the size of the overrun. A realistic memory request (or requests = limits for Guaranteed) protects the pod and gives the scheduler a true picture.
