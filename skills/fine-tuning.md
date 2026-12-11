@@ -178,6 +178,151 @@ en: You train an `AutoModelForCausalLM` and pass `labels`. How should they relat
 why.uk: Causal LM у Transformers зсуває logits і labels всередині forward, тож labels — це копія `input_ids` з -100 на позиціях, які не треба вчити. Ручний зсув призведе до подвійного зсуву.
 why.en: Causal LMs in Transformers shift logits and labels inside the forward pass, so labels are a copy of `input_ids` with -100 where nothing should be learned. Shifting by hand produces a double shift.
 
+#### 7
+
+uk: Модель на 1.5B параметрів завантажено з `dtype=torch.bfloat16`. Скільки приблизно памʼяті займають її ваги?
+en: A 1.5B-parameter model is loaded with `dtype=torch.bfloat16`. Roughly how much memory do its weights take?
+
+- [ ] ~1.5 GB
+- [x] ~3 GB
+- [ ] ~6 GB
+- [ ] ~12 GB
+
+why.uk: bf16 займає 2 байти на параметр: 1.5B × 2 B ≈ 3 GB. У fp32 було б удвічі більше, ~6 GB; activations і KV cache під час роботи додаються зверху.
+why.en: bf16 takes 2 bytes per parameter: 1.5B × 2 B ≈ 3 GB. In fp32 it would be twice that, ~6 GB; activations and the KV cache come on top at runtime.
+
+#### 8
+
+uk: Ви викликаєте `model.generate(**inputs, do_sample=False, temperature=0.7)`. Що відбудеться?
+en: You call `model.generate(**inputs, do_sample=False, temperature=0.7)`. What happens?
+
+- [ ] uk: Буде sampling з temperature 0.7, а `do_sample` проігнорується
+  en: Sampling runs with temperature 0.7 and `do_sample` is ignored
+- [ ] uk: Генерація не почнеться через помилку несумісних параметрів
+  en: Generation does not start because of an incompatible-parameters error
+- [ ] uk: Temperature автоматично знизиться до 0, і sampling стане детермінованим
+  en: Temperature drops to 0 automatically and sampling becomes deterministic
+- [x] uk: Буде greedy decoding: temperature діє лише при sampling
+  en: Greedy decoding runs: temperature only applies when sampling
+
+why.uk: `do_sample=False` вмикає greedy decoding, де завжди береться найімовірніший токен, тож temperature не має на що впливати. Transformers лише попереджає про параметр, що не використовується.
+why.en: `do_sample=False` selects greedy decoding, which always takes the most likely token, so temperature has nothing to affect. Transformers only warns about the unused parameter.
+
+#### 9
+
+uk: Prompt має 900 токенів. Чим відрізняється `generate(max_length=1000)` від `generate(max_new_tokens=1000)`?
+en: A prompt is 900 tokens long. How does `generate(max_length=1000)` differ from `generate(max_new_tokens=1000)`?
+
+- [x] uk: `max_length` враховує і prompt, тож нових токенів буде не більше 100
+  en: `max_length` counts the prompt too, so there will be at most 100 new tokens
+- [ ] uk: Нічим: обидва параметри обмежують лише кількість нових токенів
+  en: No difference: both parameters limit only the number of new tokens
+- [ ] uk: Навпаки: `max_new_tokens` враховує prompt, а `max_length` лише нові токени
+  en: The reverse: `max_new_tokens` counts the prompt, `max_length` only new tokens
+- [ ] uk: `max_length` обрізає prompt до 1000 токенів і на генерацію не впливає
+  en: `max_length` truncates the prompt to 1000 tokens and does not affect generation
+
+why.uk: `max_length` обмежує загальну довжину послідовності разом із prompt, а `max_new_tokens` рахує лише згенероване. Тому для prompts різної довжини зручніше `max_new_tokens`.
+why.en: `max_length` caps the total sequence length including the prompt, while `max_new_tokens` counts only generated tokens. That is why `max_new_tokens` is handier for prompts of varying length.
+
+#### 10
+
+uk: Після `out = model.generate(**inputs)` ви робите `tokenizer.decode(out[0])` і бачите текст prompt перед відповіддю. Чому?
+en: After `out = model.generate(**inputs)` you run `tokenizer.decode(out[0])` and see the prompt text before the answer. Why?
+
+- [ ] uk: Модель повторює запит, бо не застосовано chat template
+  en: The model repeats the request because no chat template was applied
+- [ ] uk: `decode` додає вихідний текст, збережений у кеші tokenizer
+  en: `decode` prepends the original input text stored in the tokenizer's cache
+- [x] uk: `generate` повертає токени prompt разом з новими; їх треба відрізати
+  en: `generate` returns the prompt tokens plus the new ones; slice them off
+- [ ] uk: Через `add_generation_prompt=False` модель дублює питання у відповіді
+  en: With `add_generation_prompt=False` the model echoes the question back
+
+why.uk: Для decoder-only моделі вихід `generate` містить усю послідовність: prompt і продовження. Нові токени отримують як `out[:, inputs["input_ids"].shape[1]:]`.
+why.en: For a decoder-only model the output of `generate` holds the whole sequence: the prompt and its continuation. The new tokens are `out[:, inputs["input_ids"].shape[1]:]`.
+
+#### 11
+
+uk: Що отримує функція `fn` у виклику `ds.map(fn, batched=True)` з бібліотеки `datasets`?
+en: What does the function `fn` receive in `ds.map(fn, batched=True)` from the `datasets` library?
+
+- [ ] uk: Один рядок як dict, але функція викликається паралельно для кожного рядка
+  en: A single row as a dict, but the function is called in parallel for every row
+- [ ] uk: pandas DataFrame з рядками поточного batch
+  en: A pandas DataFrame with the rows of the current batch
+- [ ] uk: Увесь датасет як одну Arrow-таблицю в оперативній памʼяті
+  en: The whole dataset as a single Arrow table in RAM
+- [x] uk: Dict, де кожній колонці відповідає список значень для batch рядків
+  en: A dict that maps each column to a list of values for a batch of rows
+
+why.uk: З `batched=True` функція працює з батчами (за замовчуванням по 1000 рядків) у вигляді dict списків, що добре пасує до швидкого tokenizer. Вона може навіть повернути іншу кількість рядків, ніж отримала.
+why.en: With `batched=True` the function works on batches (1000 rows by default) as a dict of lists, which suits a fast tokenizer well. It may even return a different number of rows than it received.
+
+#### 12
+
+uk: `per_device_train_batch_size=4`, `gradient_accumulation_steps=8`, навчання на 2 GPU через DDP. Скільки прикладів припадає на один крок optimizer?
+en: `per_device_train_batch_size=4`, `gradient_accumulation_steps=8`, training on 2 GPUs with DDP. How many examples go into one optimizer step?
+
+- [ ] 32
+- [x] 64
+- [ ] 16
+- [ ] 8
+
+why.uk: Ефективний batch дорівнює 4 прикладам × 8 кроків накопичення × 2 GPU = 64. Від нього залежать learning rate і кількість кроків за епоху.
+why.en: The effective batch is 4 examples × 8 accumulation steps × 2 GPUs = 64. The learning rate and the number of steps per epoch depend on it.
+
+#### 13
+
+uk: Чим `AutoModel.from_pretrained` відрізняється від `AutoModelForCausalLM.from_pretrained` для checkpoint на кшталт Llama?
+en: How does `AutoModel.from_pretrained` differ from `AutoModelForCausalLM.from_pretrained` for a Llama-like checkpoint?
+
+- [x] uk: Backbone без LM head: hidden states, а не logits
+  en: The backbone without the LM head: hidden states, not logits
+- [ ] uk: Ту саму модель з head, але завжди у fp32
+  en: The same model with its head, but always in fp32
+- [ ] uk: Лише config і tokenizer, без жодних ваг
+  en: Only the config and the tokenizer, with no weights
+- [ ] uk: `AutoModelForCausalLM` вимагає явно вказати клас архітектури
+  en: `AutoModelForCausalLM` needs the architecture class named explicitly
+
+why.uk: Обидва класи самі визначають архітектуру з `config.json`, але `AutoModel` створює лише базову модель. Для `generate` і loss мовного моделювання потрібна версія з LM head.
+why.en: Both classes infer the architecture from `config.json`, but `AutoModel` builds only the base model. `generate` and the language-modeling loss need the version with the LM head.
+
+#### 14
+
+uk: `tokenizer(prompts, padding=True, return_tensors="pt")` падає з помилкою, що в tokenizer немає padding-токена. Яке типове виправлення?
+en: `tokenizer(prompts, padding=True, return_tensors="pt")` fails with an error saying the tokenizer has no padding token. What is the usual fix?
+
+- [ ] uk: Перейти на slow tokenizer через `use_fast=False`
+  en: Switch to the slow tokenizer with `use_fast=False`
+- [ ] uk: Передати `attention_mask=None`, щоб padding більше не був потрібен
+  en: Pass `attention_mask=None` so that padding is no longer needed
+- [x] uk: Задати `tokenizer.pad_token`, наприклад наявним спецтокеном
+  en: Set `tokenizer.pad_token`, e.g. to an existing special token
+- [ ] uk: Вимкнути `return_tensors` і склеїти списки в тензор вручну
+  en: Drop `return_tensors` and stack the lists into a tensor by hand
+
+why.uk: Багато decoder-only моделей постачаються без pad-токена, бо під час pretraining padding не використовували. Його призначають явно; якщо це EOS, треба стежити, щоб справжній EOS не маскувався в labels.
+why.en: Many decoder-only models ship without a pad token because pretraining used no padding. You assign one explicitly; if it is EOS, make sure the real EOS is not masked in the labels.
+
+#### 15
+
+uk: Чому `DataCollatorWithPadding` зазвичай кращий для навчання, ніж `padding="max_length"` під час `map`?
+en: Why is `DataCollatorWithPadding` usually better for training than `padding="max_length"` during `map`?
+
+- [ ] uk: Він прибирає потребу в attention mask
+  en: It removes the need for an attention mask
+- [ ] uk: Він обрізає довгі приклади до середньої довжини в batch
+  en: It truncates long examples to the batch's average length
+- [ ] uk: Він додає padding зліва, що обовʼязково для навчання
+  en: It pads on the left, which training requires
+- [x] uk: Він доповнює batch лише до найдовшого прикладу в ньому
+  en: It pads each batch only to its longest example
+
+why.uk: Динамічний padding на рівні batch не витрачає обчислення на pad-токени до глобального максимуму. Attention mask при цьому, як і раніше, потрібна.
+why.en: Dynamic per-batch padding does not spend compute on pad tokens up to a global maximum. The attention mask is still needed.
+
 ### Quiz: advanced
 
 #### 1
@@ -247,6 +392,108 @@ en: The training corpus is 500 GB and the machine has 200 GB of disk. How do you
 
 why.uk: Streaming читає `IterableDataset` по ходу навчання без повного завантаження. Ціна — немає довільного доступу і `len`, тож потрібні `max_steps` і перемішування через буфер; memory mapping економить RAM, але не диск.
 why.en: Streaming reads an `IterableDataset` as training goes without a full download. The cost is no random access and no `len`, so you need `max_steps` and buffer-based shuffling; memory mapping saves RAM, not disk.
+
+#### 5
+
+uk: Fine-tuning з `max_length=8192` падає з OOM навіть при `per_device_train_batch_size=1`. Колега пропонує збільшити `gradient_accumulation_steps`. Ваша оцінка?
+en: Fine-tuning with `max_length=8192` hits OOM even with `per_device_train_batch_size=1`. A colleague suggests raising `gradient_accumulation_steps`. Your assessment?
+
+- [ ] uk: Допоможе: накопичення ділить кожну послідовність на частини
+  en: It will help: accumulation splits each sequence into chunks
+- [ ] uk: Обгорнути forward у `torch.no_grad()`, щоб не зберігати activations
+  en: Wrap the forward pass in `torch.no_grad()` so activations are not kept
+- [x] uk: Не допоможе; gradient checkpointing зменшить памʼять на activations
+  en: It will not help; gradient checkpointing cuts activation memory
+- [ ] uk: Знизити learning rate, бо OOM спричиняють завеликі градієнти
+  en: Lower the learning rate, since large gradients cause the OOM
+
+why.uk: Накопичення зменшує batch одного кроку, але не памʼять на одну довгу послідовність. Checkpointing перераховує activations у backward, обмінюючи памʼять на додаткові обчислення; `no_grad` просто вимкне навчання.
+why.en: Accumulation shrinks the per-step batch, not the memory for one long sequence. Checkpointing recomputes activations in the backward pass, trading memory for extra compute; `no_grad` would simply disable training.
+
+#### 6
+
+uk: Eval-скрипт викликає `model.generate(**inputs, max_new_tokens=256)` без інших параметрів, і два запуски дають різні відповіді. Чому і що робити?
+en: An eval script calls `model.generate(**inputs, max_new_tokens=256)` with no other parameters, and two runs give different answers. Why, and what do you do?
+
+- [x] uk: Sampling увімкнено в `generation_config.json`; задати параметри явно
+  en: Sampling is on in `generation_config.json`; set parameters explicitly
+- [ ] uk: Left padding додає випадковий шум у logits; перейти на right padding
+  en: Left padding adds random noise to the logits; switch to right padding
+- [ ] uk: KV cache недетермінований за своєю природою; вимкнути `use_cache`
+  en: The KV cache is inherently non-deterministic; turn off `use_cache`
+- [ ] uk: `generate` завжди робить sampling; натомість передати `temperature=0`
+  en: `generate` always samples by default; pass `temperature=0` instead
+
+why.uk: Без явних параметрів `generate` бере значення з `generation_config.json` моделі, де instruct-моделі часто мають `do_sample=True` і свої temperature та `top_p`. Для відтворюваного eval параметри задають явно, наприклад `do_sample=False`.
+why.en: Without explicit parameters `generate` takes values from the model's `generation_config.json`, where instruct models often set `do_sample=True` with their own temperature and `top_p`. For a reproducible eval set them explicitly, for example `do_sample=False`.
+
+#### 7
+
+uk: Модель на 70B у bf16 завантажено з `device_map="auto"` на 4 GPU для сервісу з великим трафіком. Throughput низький, а GPU здебільшого простоюють. Чому?
+en: A 70B model in bf16 is loaded with `device_map="auto"` on 4 GPUs for a high-traffic service. Throughput is low and the GPUs are mostly idle. Why?
+
+- [ ] uk: `device_map="auto"` копіює всю модель на кожен GPU, і памʼять GPU постійно переповнюється
+  en: `device_map="auto"` copies the whole model to every GPU, and GPU memory keeps overflowing
+- [ ] uk: bf16 не працює між пристроями, тому ваги конвертуються у fp32 на кожному кроці
+  en: bf16 does not work across devices, so weights are converted to fp32 at every step
+- [ ] uk: Усі GPU ділять один спільний CUDA stream, тому кожен kernel чекає на попередній
+  en: All GPUs share a single CUDA stream, so every kernel waits for the previous one
+- [x] uk: Шари розкладено послідовно, тож одночасно працює один GPU; потрібен tensor parallelism
+  en: Layers are split sequentially, so one GPU works at a time; tensor parallelism is needed
+
+why.uk: `device_map="auto"` розміщує модель так, щоб вона влізла, але запит проходить GPU по черзі. Для serving беруть рушій з tensor parallelism і continuous batching, як-от vLLM або SGLang.
+why.en: `device_map="auto"` places the model so it fits, but a request passes through the GPUs one after another. For serving use an engine with tensor parallelism and continuous batching, such as vLLM or SGLang.
+
+#### 8
+
+uk: Власний collator токенізує `example["text"]`, але в `Trainer` отримує `KeyError` на колонці `text`, хоча в датасеті така колонка є. У чому причина?
+en: A custom collator tokenizes `example["text"]`, but inside `Trainer` it gets a `KeyError` on the `text` column, although the dataset has that column. What is the cause?
+
+- [ ] uk: `Trainer` перетворює датасет на streaming і мовчки відкидає рядкові колонки
+  en: `Trainer` turns the dataset into streaming and silently discards string columns
+- [x] uk: `remove_unused_columns=True` прибирає колонки, яких немає у `forward`
+  en: `remove_unused_columns=True` drops columns not in the model's `forward`
+- [ ] uk: Arrow зберігає рядки в бінарному вигляді, і collator їх не бачить
+  en: Arrow stores strings in binary form, so the collator cannot see them
+- [ ] uk: Collator викликається раніше, ніж датасет встигає завантажитися
+  en: The collator is called before the dataset has finished loading
+
+why.uk: За замовчуванням `Trainer` лишає тільки колонки, що збігаються з аргументами `forward`, тож сирий текст зникає до collator. Виправлення: `remove_unused_columns=False` або токенізація заздалегідь через `map`.
+why.en: By default `Trainer` keeps only the columns that match the `forward` arguments, so the raw text is gone before the collator. The fix is `remove_unused_columns=False` or tokenizing beforehand with `map`.
+
+#### 9
+
+uk: Задачу витіснили на кроці 6000 з 10000. Є лише папка `save_pretrained` з кроку 6000, а не `checkpoint-6000` від `Trainer`. Що втрачається, якщо продовжити з цих ваг?
+en: A job is preempted at step 6000 of 10000. You have only a `save_pretrained` folder from step 6000, not the `Trainer` `checkpoint-6000` directory. What is lost if you continue from these weights?
+
+- [x] uk: Стан optimizer і scheduler: моменти Adam і графік LR почнуться знову
+  en: Optimizer and scheduler state: Adam moments and the LR schedule restart
+- [ ] uk: Нічого: збережені ваги моделі і є повним станом навчання
+  en: Nothing: the saved model weights are the full training state
+- [ ] uk: Лише tokenizer, який і так завантажиться з Hub повторно
+  en: Only the tokenizer, which is downloaded from the Hub again anyway
+- [ ] uk: Точність ваг: вони завантажаться назад у fp32, і навчання сповільниться
+  en: Weight precision: they load back in fp32 and training slows down noticeably
+
+why.uk: Checkpoint від `Trainer` містить також стан optimizer, scheduler, RNG і номер кроку, тому `resume_from_checkpoint` продовжує те саме навчання. З самих ваг знову буде warmup і порожні моменти Adam, а порядок даних повториться.
+why.en: A `Trainer` checkpoint also holds the optimizer, scheduler and RNG state and the step number, so `resume_from_checkpoint` continues the same run. From weights alone you get warmup again, empty Adam moments and a repeated data order.
+
+#### 10
+
+uk: Ви додали в tokenizer 5 нових спецтокенів і запустили навчання без інших змін. Воно падає з `index out of range` в embedding або `device-side assert` на GPU. Причина і виправлення?
+en: You added 5 new special tokens to the tokenizer and started training with no other changes. It fails with `index out of range` in the embedding or a `device-side assert` on the GPU. Cause and fix?
+
+- [ ] uk: Спецтокени мусять мати id менші за 100; перестворити їх з меншими id
+  en: Special tokens must have ids below 100; re-create them with lower ids
+- [ ] uk: Chat template ще не знає нових токенів; спершу додати їх у template
+  en: The chat template does not know the new tokens; add them to the template first
+- [x] uk: Нові id поза матрицею embeddings; `resize_token_embeddings` і навчати
+  en: New ids exceed the embedding matrix; `resize_token_embeddings` and train it
+- [ ] uk: bf16 не вміщує нові id токенів; перейти на fp32
+  en: bf16 cannot hold the new token ids; switch to fp32
+
+why.uk: Нові токени отримують id після кінця словника, а рядків для них в embeddings ще немає. Після `model.resize_token_embeddings(len(tokenizer))` нові рядки ініціалізовані без навчання, тож embeddings (і LM head) мають тренуватися.
+why.en: New tokens get ids past the end of the vocabulary, and the embeddings have no rows for them yet. After `model.resize_token_embeddings(len(tokenizer))` the new rows are untrained, so the embeddings (and the LM head) must be trained.
 
 ## Skill: fine-tuning-data
 
@@ -392,6 +639,159 @@ en: Why decontaminate the training set against the eval set?
 why.uk: Якщо eval-приклади або їхні близькі копії потрапили в train, модель може просто їх памʼятати, і метрика переоцінить якість на нових даних.
 why.en: If eval examples or near copies of them get into train, the model can simply memorise them and the metric overstates quality on new data.
 
+#### 7
+
+uk: Є 50 тисяч внутрішніх технічних документів без питань і відповідей, і модель має засвоїти доменну термінологію. Який формат датасету в TRL підходить?
+en: You have 50 thousand internal technical documents with no questions or answers, and the model should absorb the domain terminology. Which TRL dataset format fits?
+
+- [x] uk: Language modeling: поле `text`, loss на всіх токенах
+  en: Language modeling: a `text` field, loss on all tokens
+- [ ] uk: Conversational, де документ стоїть у `user`, а відповідь порожня
+  en: Conversational, with the document as `user` and an empty reply
+- [ ] uk: Preference з полями `chosen` і `rejected` для кожного документа
+  en: Preference, with `chosen` and `rejected` fields per document
+- [ ] uk: Prompt-completion, де completion завжди дорівнює `"OK"`
+  en: Prompt-completion, where the completion is always `"OK"`
+
+why.uk: Для сирого тексту без діалогів підходить language modeling, тобто continued pretraining на документах. Діалогові й preference-формати потребують відповідей або пар, яких тут немає.
+why.en: Raw text without dialogues suits language modeling, i.e. continued pretraining on the documents. Conversational and preference formats need replies or pairs that do not exist here.
+
+#### 8
+
+uk: Ви дотреновуєте instruct-модель Qwen. Колега форматує приклади як звичайний текст `### User: ... ### Assistant: ...`. Чому краще взяти chat template самої моделі?
+en: You are fine-tuning a Qwen instruct model. A colleague formats examples as plain text `### User: ... ### Assistant: ...`. Why is the model's own chat template better?
+
+- [ ] uk: Fast tokenizer не вміє токенізувати текст без спецтокенів
+  en: A fast tokenizer cannot tokenize text without special tokens
+- [ ] uk: Template стискає діалог, тож приклади займають помітно менше токенів
+  en: The template compresses the dialogue so that examples use fewer tokens
+- [x] uk: Модель уже знає його спецтокени, і serving теж їх використає
+  en: The model already knows its special tokens, and serving uses them
+- [ ] uk: TRL відмовляється навчати на даних без спецтокенів
+  en: TRL refuses to train on data without special tokens
+
+why.uk: Instruct-модель уже знає свій формат ролей і end-of-turn токени, а inference-сервери застосовують саме його. Власний формат змушує перенавчати розмітку і розходиться з serving.
+why.en: An instruct model already knows its role format and end-of-turn tokens, and inference servers apply exactly that template. A custom format forces it to relearn the markup and diverges from serving.
+
+#### 9
+
+uk: У логах підтримки кожен клієнт має кілька схожих розмов. Випадкове розбиття по рядках дає чудовий результат на val, а в production модель працює гірше. Що змінити?
+en: In support logs each customer has several similar conversations. A random row split gives a great val score, but the model does worse in production. What do you change?
+
+- [ ] uk: Збільшити частку val до 30%, щоб оцінка якості була стабільнішою
+  en: Raise the val share to 30% so the quality estimate is more stable
+- [ ] uk: Перемішати дані ще раз з іншим seed і заново розбити
+  en: Shuffle the data again with another seed and redo the split
+- [ ] uk: Стратифікувати розбиття за довжиною відповідей і темою
+  en: Stratify the split by reply length and by topic
+- [x] uk: Розбити за клієнтом, щоб жоден клієнт не був і в train, і у val
+  en: Split by customer so no customer is in both train and val
+
+why.uk: Схожі розмови одного клієнта в train і val дають витік: модель «впізнає» майже ті самі приклади. Group split за клієнтом показує якість на нових клієнтах, як у production.
+why.en: Similar conversations of one customer in both train and val leak: the model "recognises" nearly the same examples. A group split by customer measures quality on new customers, as in production.
+
+#### 10
+
+uk: Чому для логів підтримки недостатньо дедуплікації за точним hash тексту?
+en: Why is exact-hash deduplication not enough for support logs?
+
+- [ ] uk: Колізії hash видаляють різні приклади, тому hash тут ненадійний
+  en: Hash collisions remove distinct examples, so hashes are not reliable here
+- [x] uk: Шаблони різняться лише іменами чи числами; їх ловить near-dedup
+  en: Templated texts differ only in names or numbers; near-dedup catches them
+- [ ] uk: Точна дедуплікація працює з токенами і пропускає різні tokenizer
+  en: Exact dedup works on tokens and misses different tokenizers
+- [ ] uk: Точна дедуплікація видаляє забагато і губить рідкісні задачі
+  en: Exact dedup removes too much and loses rare tasks
+
+why.uk: Автовідповіді та шаблони відрізняються дрібницями, тож їхні hash різні. MinHash/LSH знаходить майже-дублікати за перетином n-gram, інакше модель переучується на шаблонах.
+why.en: Auto-replies and templates differ in small details, so their hashes differ. MinHash/LSH finds near duplicates by n-gram overlap; otherwise the model overfits to the templates.
+
+#### 11
+
+uk: Чому PII прибирають з SFT-даних до навчання, а не лише фільтрують відповіді моделі?
+en: Why is PII scrubbed from SFT data before training rather than only filtered from the model's outputs?
+
+- [ ] uk: Токенів PII немає у словнику, і вони ламають токенізацію
+  en: PII tokens are missing from the vocabulary and break tokenization
+- [ ] uk: PII подовжує приклади, і їх обрізає `max_length`
+  en: PII makes examples longer, so `max_length` truncates them
+- [x] uk: Модель може запамʼятати рідкісні рядки й видати їх іншим
+  en: The model can memorise rare strings and reveal them to others
+- [ ] uk: Chat templates відхиляють повідомлення з email і телефонами
+  en: Chat templates reject messages with emails and phone numbers
+
+why.uk: LLM здатні дослівно відтворювати рідкісні рядки з train, тож PII з даних може потрапити у відповідь іншому користувачу. Фільтр на виході ловить не все, тому дані чистять заздалегідь.
+why.en: LLMs can reproduce rare strings from train verbatim, so PII in the data can end up in a reply to another user. An output filter does not catch everything, so the data is cleaned beforehand.
+
+#### 12
+
+uk: Ви згенерували 20 тисяч синтетичних прикладів одним prompt для моделі-вчителя з temperature 0. Який головний ризик?
+en: You generated 20 thousand synthetic examples with one teacher prompt at temperature 0. What is the main risk?
+
+- [x] uk: Мала різноманітність: схожі формулювання й теми, вузьке покриття
+  en: Low diversity: similar phrasing and topics, narrow coverage
+- [ ] uk: Синтетичні приклади неможливо стабільно й однаково токенізувати
+  en: Synthetic examples cannot be tokenized in a consistent way
+- [ ] uk: Temperature 0 дає більше фактичних помилок, ніж звичайний sampling
+  en: Temperature 0 yields more factual errors than regular sampling
+- [ ] uk: Відповіді вчителя завжди довші за `max_length`
+  en: The teacher's replies always exceed `max_length`
+
+why.uk: Один prompt і детермінована генерація дають майже однакові приклади, і модель засвоює вузький стиль. Різноманітність додають різні seed-теми, персони й інструкції, а дублікати фільтрують.
+why.en: One prompt and deterministic generation produce near-identical examples, and the model learns a narrow style. Diversity comes from varied seed topics, personas and instructions, with duplicates filtered out.
+
+#### 13
+
+uk: У датасеті 90% прикладів класифікації тікетів і 10% витягування полів. Після SFT витягування працює слабко. Що зробити насамперед?
+en: The dataset is 90% ticket classification and 10% field extraction. After SFT extraction is weak. What do you do first?
+
+- [ ] uk: Навчати довше на всьому датасеті, додавши епох
+  en: Train longer on the whole dataset by adding epochs
+- [ ] uk: Підняти learning rate, щоб рідкісні приклади впливали сильніше
+  en: Raise the learning rate so rare examples have more effect
+- [ ] uk: Повністю прибрати приклади класифікації
+  en: Remove the classification examples entirely
+- [x] uk: Збалансувати задачі й міряти val окремо для кожної
+  en: Rebalance the tasks and measure val per task
+
+why.uk: Домінантна задача забирає більшість градієнтних кроків. Більше або upsampled прикладів витягування разом з метриками для кожної задачі показують, чи допомагає баланс, не жертвуючи класифікацією.
+why.en: The dominant task takes most gradient steps. More or upsampled extraction examples plus per-task metrics show whether rebalancing helps without sacrificing classification.
+
+#### 14
+
+uk: Train loss і далі падає, а val loss після другої епохи почав рости. Що це означає?
+en: Train loss keeps falling, but val loss started rising after the second epoch. What does this mean?
+
+- [ ] uk: Underfitting: модель ще не зійшлася, тож треба додати епох
+  en: Underfitting: the model has not converged yet, so add epochs
+- [x] uk: Overfitting: взяти checkpoint з мінімальним val loss
+  en: Overfitting: take the checkpoint with the lowest val loss
+- [ ] uk: Learning rate замалий, і його треба підняти для пізніх епох
+  en: The learning rate is too low and should be raised for later epochs
+- [ ] uk: Val loss шумний на малому наборі, тож краще дивитися на train loss
+  en: Val loss is noisy on a small set, so train loss is the better guide
+
+why.uk: Модель запамʼятовує train і гірше узагальнює, тож варто взяти ранніший checkpoint або навчати менше епох. Для цього й потрібен окремий val: за ним обирають кількість епох і найкращий checkpoint.
+why.en: The model memorises train and generalises worse, so take an earlier checkpoint or train fewer epochs. That is what a separate val set is for: it picks the number of epochs and the best checkpoint.
+
+#### 15
+
+uk: Діалог має 3 репліки user і 3 репліки assistant, навчання йде з `assistant_only_loss=True`. Які токени дають внесок у loss?
+en: A dialogue has 3 user turns and 3 assistant turns, and training uses `assistant_only_loss=True`. Which tokens contribute to the loss?
+
+- [x] uk: Усі три відповіді асистента, а репліки user отримують -100
+  en: All three assistant replies, while the user turns get -100
+- [ ] uk: Лише остання відповідь асистента, бо попередні слугують лише контекстом
+  en: Only the last assistant reply, since the earlier ones are just context
+- [ ] uk: Усі токени, але репліки user мають меншу вагу
+  en: All tokens, but the user turns carry a lower weight
+- [ ] uk: Лише перша відповідь, бо наступні від неї залежать
+  en: Only the first reply, since the later ones depend on it
+
+why.uk: Маска охоплює кожен фрагмент асистента, позначений у template через `{% generation %}`, а user і system отримують -100. Так один діалог дає три навчальні сигнали замість одного.
+why.en: The mask covers every assistant span marked in the template with `{% generation %}`, while user and system get -100. One dialogue thus gives three training signals instead of one.
+
 ### Quiz: advanced
 
 #### 1
@@ -461,6 +861,108 @@ en: You enabled packing and quality on short dialogues dropped. A check showed t
 
 why.uk: Наївна конкатенація дає спільну causal mask на всю послідовність, тож приклад «бачить» чужі діалоги. Packing з `position_ids` для кожного прикладу і attention kernels, що їх враховують (наприклад, FlashAttention varlen), прибирає цей витік.
 why.en: Naive concatenation shares one causal mask across the sequence, so an example "sees" other dialogues. Packing with per-example `position_ids` and attention kernels that respect them (for example, FlashAttention varlen) removes this leak.
+
+#### 5
+
+uk: Ви прибрали з train перетини з eval за 13-gram, але результат на публічному бенчмарку підозріло високий. Яке пояснення і що перевірити?
+en: You removed 13-gram overlaps with eval from train, but the score on a public benchmark is suspiciously high. What is the explanation and what do you check?
+
+- [ ] uk: Перейти на коротші 8-gram: вони суворіші й ловлять будь-який парафраз
+  en: Switch to shorter 8-grams: they are stricter and catch every paraphrase
+- [x] uk: N-gram не ловить парафраз; шукати за embeddings, мати свіжий held-out
+  en: N-grams miss paraphrases; search by embeddings, keep a fresh held-out set
+- [ ] uk: Дедуплікація прибрала складні приклади, тому бенчмарк став легшим
+  en: Deduplication removed hard examples, so the benchmark became much easier
+- [ ] uk: Нічого: перевірка за 13-gram повністю гарантує відсутність контамінації
+  en: Nothing: a 13-gram check fully guarantees there is no contamination
+
+why.uk: N-gram ловить лише дослівні збіги, а переписані чи перекладені задачі бенчмарку проходять крізь нього. Допомагає пошук за embedding-схожістю і порівняння з новим набором, якого точно не було в даних.
+why.en: N-grams catch only verbatim matches, and rewritten or translated benchmark items slip through. Embedding-similarity search and comparison with a new set that was certainly not in the data help.
+
+#### 6
+
+uk: Рідкісна задача займає 2% даних, і ви дублюєте її приклади 20 разів. Який ризик?
+en: A rare task is 2% of the data, and you duplicate its examples 20 times. What is the risk?
+
+- [ ] uk: Жодного: trainer сам прибирає дублікати прикладів перед навчанням
+  en: None: the trainer removes duplicate examples before training by itself
+- [ ] uk: Лише довший час навчання, а на якість моделі це не впливає
+  en: Only longer training time; the model's quality is not affected
+- [ ] uk: Дублікати ламають chat template і зсувають маску loss
+  en: Duplicates break the chat template and shift the loss mask
+- [x] uk: Модель запамʼятає ці приклади; краще нові варіації
+  en: The model memorises those examples; add new variations instead
+
+why.uk: Двадцять повторів тих самих прикладів рівноцінні двадцяти епохам на них, тож модель вивчає конкретні тексти, а не задачу. Краще додати різноманітні нові приклади, обмежити upsampling і стежити за val для цієї задачі.
+why.en: Twenty repeats of the same examples equal twenty epochs on them, so the model learns the specific texts rather than the task. Better to add varied new examples, cap upsampling and watch val for that task.
+
+#### 7
+
+uk: Ви будуєте val і test з логів підтримки за 2 роки, а продукти й правила за цей час змінювалися. Навіщо розбивати за часом?
+en: You build val and test sets from 2 years of support logs, and products and policies changed over that time. Why split by time?
+
+- [x] uk: Свіжий період показує дрейф, а випадкове розбиття завищує якість
+  en: The latest period shows drift; a random split inflates quality
+- [ ] uk: Розбиття за часом гарантує, що дублікатів між наборами не буде
+  en: A time split guarantees there are no duplicates between the sets
+- [ ] uk: Випадкове розбиття неможливо відтворити навіть з фіксованим seed
+  en: A random split cannot be reproduced even with a fixed seed
+- [ ] uk: Так val щомісяця має однаковий розмір, і метрики легше порівнювати
+  en: This way val has the same size every month, so metrics compare easily
+
+why.uk: Модель працюватиме на майбутніх даних, тож оцінка на останньому періоді чесніша. Випадкове розбиття змішує старі й нові приклади і приховує, як модель справляється зі змінами; дублікати все одно треба шукати окремо.
+why.en: The model will run on future data, so evaluating on the latest period is more honest. A random split mixes old and new examples and hides how the model copes with change; duplicates still need a separate check.
+
+#### 8
+
+uk: PII у даних замінили на `[NAME]` і `[EMAIL]`. Після SFT модель пише клієнтам «Вітаю, [NAME]». Чому і як виправити?
+en: PII in the data was replaced with `[NAME]` and `[EMAIL]`. After SFT the model writes "Hello [NAME]" to customers. Why, and how do you fix it?
+
+- [ ] uk: Tokenizer неправильно ділить квадратні дужки; змінити tokenizer
+  en: The tokenizer splits square brackets wrongly; change the tokenizer
+- [ ] uk: Замало епох; навчати довше, щоб модель «забула» ці placeholders
+  en: Too few epochs; train for longer so the model "forgets" the placeholders
+- [x] uk: Placeholders були в labels; замінити їх на реалістичні значення
+  en: Placeholders were in the labels; replace them with realistic values
+- [ ] uk: Вимкнути маску loss, щоб модель бачила placeholders і в запитах
+  en: Turn off loss masking so the model also sees placeholders in requests
+
+why.uk: Модель відтворює те, що бачить у labels, тож placeholders у цільових відповідях стають частиною стилю. Вигадані реалістичні значення або переписані фрази без імен прибирають це, а eval має це перевіряти.
+why.en: The model reproduces what it sees in the labels, so placeholders in target replies become part of the style. Realistic fake values or rewritten phrases without names remove this, and the eval should check for it.
+
+#### 9
+
+uk: Команда хоче через SFT навчити модель 5000 нових фактів про внутрішні продукти у вигляді пар питання-відповідь. Чого варто очікувати?
+en: A team wants SFT to teach the model 5000 new facts about internal products as question-answer pairs. What should they expect?
+
+- [ ] uk: Факти надійно засвояться вже за одну епоху, а галюцинацій стане менше
+  en: The facts are reliably learned within one epoch and hallucinations decrease
+- [x] uk: Нові факти засвоюються повільно і вчать впевнено відповідати навмання
+  en: New facts are learned slowly and teach confident answers without knowledge
+- [ ] uk: Модель засвоїть факти лише тоді, коли їх подано у форматі preference
+  en: The model learns facts only when they come in a preference format
+- [ ] uk: Факти засвояться, але тільки якщо вимкнути маску loss на питаннях
+  en: The facts are learned, but only if loss masking on questions is off
+
+why.uk: Дослідження показують, що невідомі моделі факти SFT вчить повільно, а навчання на них підвищує схильність до галюцинацій. Знання, що змінюються, краще подавати через RAG, а SFT лишити для поведінки й формату.
+why.en: Research shows SFT learns facts unknown to the model slowly, and training on them raises the tendency to hallucinate. Changing knowledge is better served via RAG, leaving SFT for behaviour and format.
+
+#### 10
+
+uk: Модель навчали без system prompt, а в production вона отримує system prompt на 2000 токенів з правилами, і якість падає. Що виправити в даних?
+en: The model was trained without a system prompt, but in production it receives a 2000-token system prompt with rules, and quality drops. What do you fix in the data?
+
+- [ ] uk: Перенести правила в кінець повідомлення user лише на inference
+  en: Move the rules to the end of the user message at inference only
+- [ ] uk: Збільшити `max_length` на inference, щоб довгий system prompt уміщався
+  en: Raise `max_length` at inference so the long system prompt fits
+- [ ] uk: Додати епох, щоб модель навчилася ігнорувати system prompt
+  en: Add more epochs so the model learns to ignore the system prompt
+- [x] uk: Додати в приклади production system prompt і його варіації
+  en: Add the production system prompt and its variants to the examples
+
+why.uk: Модель найкраще працює на входах, схожих на навчальні. Якщо приклади містять той самий system prompt (з варіаціями), train і serving збігаються, і модель вчиться виконувати ці правила.
+why.en: A model works best on inputs that look like its training data. When examples contain the same system prompt (with variants), training and serving match, and the model learns to follow those rules.
 
 ## Skill: peft-lora
 
@@ -609,6 +1111,155 @@ en: Why are LoRA adapters convenient to store and distribute?
 why.uk: Адаптер — це лише матриці A і B для обраних шарів, тож він важить мегабайти, а не гігабайти. Він привʼязаний до конкретної базової моделі і використовує її tokenizer.
 why.en: An adapter is just the A and B matrices for the chosen layers, so it weighs megabytes, not gigabytes. It is tied to one specific base model and uses its tokenizer.
 
+#### 7
+
+uk: Ви щойно обгорнули модель у `LoraConfig` з налаштуваннями за замовчуванням і ще не зробили жодного кроку навчання. Чим її відповіді відрізняються від відповідей базової моделі?
+en: You have just wrapped a model in a `LoraConfig` with default settings and have not run a single training step. How do its replies differ from the base model's?
+
+- [ ] uk: Вони трохи зашумлені, бо обидві матриці адаптера ініціалізовано випадково
+  en: They are slightly noisy, because both adapter matrices start out random
+- [x] uk: Нічим не відрізняються, бо матриця `B` ініціалізована нулями
+  en: They do not differ at all, because the `B` matrix starts at zero
+- [ ] uk: Вони помітно гірші, доки адаптер не пройде хоча б одну епоху
+  en: They are noticeably worse until the adapter has seen at least one epoch
+- [ ] uk: Вони коротші, бо адаптер обрізає вихід до rank `r` токенів
+  en: They are shorter, because the adapter cuts the output to rank `r` tokens
+
+why.uk: За замовчуванням `A` ініціалізують випадково, а `B` — нулями, тож `BA = 0`, і на старті модель точно збігається з базовою. Навчання починається з базової поведінки, а не з випадкового зсуву.
+why.en: By default `A` is initialised randomly and `B` with zeros, so `BA = 0` and at the start the model matches the base exactly. Training begins from the base behaviour rather than from a random shift.
+
+#### 8
+
+uk: Лінійний шар має вагу розміром 4096 × 4096. Скільки trainable параметрів додасть до нього LoRA з `r=16`?
+en: A linear layer has a 4096 × 4096 weight. How many trainable parameters does LoRA with `r=16` add to it?
+
+- [ ] `16 × 4096 = 65 536`
+- [ ] `4096 × 4096 / 16 = 1 048 576`
+- [ ] `16 × 16 × 4096 = 1 048 576`
+- [x] `16 × (4096 + 4096) = 131 072`
+
+why.uk: `A` має розмір r × k, а `B` — d × r, тож разом `r × (d + k)`. Це близько 0.8% від 16.8 млн параметрів самої ваги.
+why.en: `A` is r × k and `B` is d × r, so together they hold `r × (d + k)`. That is about 0.8% of the 16.8 million parameters in the weight itself.
+
+#### 9
+
+uk: Ви замінюєте `target_modules=["q_proj", "v_proj"]` на `target_modules="all-linear"`. Що зміниться?
+en: You replace `target_modules=["q_proj", "v_proj"]` with `target_modules="all-linear"`. What changes?
+
+- [x] uk: Адаптери будуть і в attention, і в MLP: більше параметрів і якість ближча до full fine-tuning
+  en: Adapters cover attention and the MLP: more parameters and quality closer to full fine-tuning
+- [ ] uk: Адаптери отримають усі шари, включно з embeddings і `lm_head`, тож модель фактично навчається повністю
+  en: Adapters go on every layer, embeddings and `lm_head` included, so the model is in effect fully trained
+- [ ] uk: Кількість trainable параметрів не зміниться, бо PEFT ділить той самий rank між усіма шарами моделі
+  en: The trainable parameter count stays the same, because PEFT splits the same rank across all model layers
+- [ ] uk: Адаптери перейдуть з attention у MLP, бо одночасно в обох місцях PEFT їх не підтримує
+  en: Adapters move from attention to the MLP, because PEFT does not support them in both places at once
+
+why.uk: `"all-linear"` обгортає всі лінійні проєкції блоків transformer, крім вихідного `lm_head`. Rank задається на кожен шар, тож параметрів більше, а адаптери в MLP помітно допомагають якості.
+why.en: `"all-linear"` wraps every linear projection in the transformer blocks except the output `lm_head`. The rank applies per layer, so there are more parameters, and adapters in the MLP noticeably help quality.
+
+#### 10
+
+uk: Для full fine-tuning моделі ви звикли до learning rate близько 1e-5. Який learning rate типово беруть для LoRA на тій самій моделі?
+en: For full fine-tuning of a model you are used to a learning rate of about 1e-5. What learning rate is typical for LoRA on the same model?
+
+- [ ] uk: Приблизно в 10 разів менший, бо адаптер має мало параметрів і легко розходиться
+  en: About 10 times lower, since the adapter has few parameters and diverges easily
+- [ ] uk: Такий самий, бо learning rate залежить лише від розміру базової моделі
+  en: The same, since the learning rate depends only on the base model's size
+- [x] uk: Приблизно на порядок більший, наприклад 1e-4–2e-4
+  en: About an order of magnitude higher, for example 1e-4 to 2e-4
+- [ ] uk: Будь-який, бо `lora_alpha` автоматично нормалізує крок оновлення
+  en: Any value, since `lora_alpha` normalises the update step automatically
+
+why.uk: Оновлення LoRA стартує з нуля і масштабується через `lora_alpha / r`, тож для помітного зсуву потрібен більший крок. На практиці оптимальний lr для LoRA приблизно в 10 разів вищий, ніж для full fine-tuning.
+why.en: The LoRA update starts at zero and is scaled by `lora_alpha / r`, so a larger step is needed for a noticeable shift. In practice the optimal LoRA lr is roughly 10 times higher than for full fine-tuning.
+
+#### 11
+
+uk: Що повертає `merge_and_unload()` у PEFT?
+en: What does `merge_and_unload()` return in PEFT?
+
+- [ ] uk: Лише адаптер без бази, готовий до окремої публікації на Hub
+  en: Only the adapter without the base, ready to publish on the Hub
+- [ ] uk: `PeftModel`, у якому адаптер можна вимкнути через `disable_adapter()`
+  en: A `PeftModel` whose adapter can be turned off with `disable_adapter()`
+- [ ] uk: Базову модель з адаптером, квантизованим у 4-bit для inference
+  en: The base model with the adapter quantized to 4-bit for inference
+- [x] uk: Звичайну модель, у вагах якої вже додано масштабоване `BA`
+  en: A plain model whose weights already include the scaled `BA`
+
+why.uk: Злиття додає `(lora_alpha / r) · BA` до кожної обгорнутої ваги і прибирає шари LoRA. Отримуємо звичайну модель без додаткових обчислень на inference, але адаптер уже не вимкнути й не замінити.
+why.en: Merging adds `(lora_alpha / r) · BA` to each wrapped weight and removes the LoRA layers. You get a plain model with no extra inference compute, but the adapter can no longer be turned off or swapped.
+
+#### 12
+
+uk: Навіщо в QLoRA paged optimizers?
+en: What are paged optimizers for in QLoRA?
+
+- [ ] uk: Вони зберігають стани оптимізатора у 4-bit NF4 разом з вагами бази
+  en: They store optimizer states in 4-bit NF4 together with the base weights
+- [x] uk: Вони переносять стани оптимізатора в RAM на піках памʼяті, щоб уникнути OOM
+  en: They move optimizer states to CPU RAM during memory spikes to avoid OOM
+- [ ] uk: Вони ділять batch на сторінки, щоб працювати як gradient accumulation
+  en: They split the batch into pages so that it acts like gradient accumulation
+- [ ] uk: Вони оновлюють лише частину адаптерів на кожному кроці по черзі
+  en: They update only some of the adapters at each step, taking turns
+
+why.uk: Paged optimizers використовують unified memory NVIDIA: коли GPU не вистачає памʼяті, наприклад на довгому прикладі з gradient checkpointing, сторінки станів оптимізатора тимчасово йдуть у CPU RAM. Так рідкісні піки не обривають навчання.
+why.en: Paged optimizers use NVIDIA unified memory: when the GPU runs short, for example on a long example with gradient checkpointing, pages of optimizer state temporarily move to CPU RAM. That way rare spikes do not crash training.
+
+#### 13
+
+uk: Що квантизує double quantization у QLoRA?
+en: What does double quantization quantize in QLoRA?
+
+- [ ] uk: Ваги бази вдруге, з 4-bit до 2-bit, після першої квантизації
+  en: The base weights a second time, from 4-bit down to 2-bit
+- [ ] uk: Матриці адаптера `A` і `B` поверх уже квантизованої бази
+  en: The adapter matrices `A` and `B` on top of the quantized base
+- [x] uk: Константи масштабу блоків, отримані під час першої квантизації
+  en: The per-block scale constants produced by the first quantization
+- [ ] uk: Градієнти і стани оптимізатора, щоб вони займали менше памʼяті
+  en: The gradients and optimizer states, so that they take less memory
+
+why.uk: NF4 квантизує ваги блоками, і кожен блок має свою константу масштабу. Double quantization стискає ці константи вдруге, заощаджуючи ще частку біта на параметр без помітної втрати якості.
+why.en: NF4 quantizes weights in blocks, and every block has its own scale constant. Double quantization compresses those constants a second time, saving a further fraction of a bit per parameter with no noticeable quality loss.
+
+#### 14
+
+uk: Чому QLoRA використовує формат NF4, а не звичайний рівномірний int4?
+en: Why does QLoRA use the NF4 format rather than plain uniform int4?
+
+- [x] uk: Рівні NF4 — квантилі нормального розподілу, близького до розподілу ваг
+  en: NF4 levels are normal-distribution quantiles, matching how weights are spread
+- [ ] uk: NF4 має 16 біт на значення, тому зберігає точність bf16 при меншому розмірі
+  en: NF4 has 16 bits per value, so it keeps bf16 precision at a smaller size
+- [ ] uk: Tensor cores мають апаратні інструкції для NF4, а для звичайного int4 таких немає
+  en: Tensor cores have hardware instructions for NF4, while plain int4 has none
+- [ ] uk: NF4 не потребує константи масштабу, тож блоки займають менше памʼяті
+  en: NF4 needs no scale constant, so blocks take less memory
+
+why.uk: Для нормально розподілених ваг рівні в квантилях дають у кожен з 16 кошиків приблизно однакову кількість значень, тож помилка менша, ніж у рівномірної сітки. Для обчислень NF4 все одно розпаковують у bf16.
+why.en: For normally distributed weights, quantile levels put roughly the same number of values into each of the 16 bins, so the error is smaller than with a uniform grid. For compute NF4 is still dequantized to bf16.
+
+#### 15
+
+uk: Ви додали в tokenizer нові спеціальні токени для chat-формату і навчаєте LoRA лише на `"all-linear"`. Що буде з цими токенами?
+en: You added new special tokens for a chat format to the tokenizer and train LoRA on `"all-linear"` only. What happens to those tokens?
+
+- [ ] uk: Адаптери на лінійних шарах самі навчать їхні embeddings, бо градієнт проходить через усю модель
+  en: The adapters on linear layers train their embeddings too, since the gradient flows through the whole model
+- [ ] uk: PEFT автоматично додає embeddings у `target_modules`, щойно бачить новий розмір словника
+  en: PEFT adds the embeddings to `target_modules` automatically once it sees a new vocabulary size
+- [ ] uk: Нові токени отримують embeddings схожих наявних токенів і далі працюють як вони
+  en: New tokens get the embeddings of similar existing tokens and then behave like them
+- [x] uk: Їхні embeddings лишаться ненавченими; треба додати `embed_tokens` і `lm_head` у `modules_to_save`
+  en: Their embeddings stay untrained; add `embed_tokens` and `lm_head` to `modules_to_save`
+
+why.uk: Embeddings і `lm_head` заморожені, а `"all-linear"` їх не обгортає, тож рядки нових токенів лишаються такими, як їх ініціалізували. `modules_to_save` навчає повні копії цих модулів і зберігає їх разом з адаптером.
+why.en: The embeddings and `lm_head` are frozen and `"all-linear"` does not wrap them, so the new tokens' rows stay as initialised. `modules_to_save` trains full copies of those modules and saves them with the adapter.
+
 ### Quiz: advanced
 
 #### 1
@@ -678,6 +1329,108 @@ en: After SFT your task metric rose by 12 points, but the model follows general 
 
 why.uk: Це catastrophic forgetting від надто сильного зсуву на вузьких даних. Домішування загальних instruction-даних, коротше навчання і менший learning rate зменшують його, а обидва eval показують компроміс.
 why.en: This is catastrophic forgetting from too strong a shift towards narrow data. Mixing in general instruction data, shorter training and a lower learning rate reduce it, and the two evals show the trade-off.
+
+#### 5
+
+uk: Ви підняли rank з 8 до 128, лишивши `lora_alpha=16`, і навчання стало помітно повільнішим за тієї самої кількості кроків. Що найімовірніше сталося?
+en: You raised the rank from 8 to 128 while keeping `lora_alpha=16`, and training became noticeably slower over the same number of steps. What most likely happened?
+
+- [ ] uk: Великий rank перевищив ємність GPU, і PEFT непомітно вимкнув частину адаптерів
+  en: The large rank exceeded GPU capacity, and PEFT quietly disabled some adapters
+- [x] uk: Множник `lora_alpha / r` впав з 2 до 0.125; підняти alpha або взяти rsLoRA
+  en: The `lora_alpha / r` factor fell from 2 to 0.125; raise alpha or use rsLoRA
+- [ ] uk: Великий rank завжди перенавчається, тож треба повернутися до rank 8
+  en: A large rank always overfits, so you must go back to rank 8
+- [ ] uk: Матриця `B` з rank 128 ініціалізується шумом, що заважає навчанню
+  en: The `B` matrix with rank 128 starts as noise, which hinders training
+
+why.uk: З фіксованим alpha множник падає як `1/r`, і ефективний крок оновлення зменшується в 16 разів. rsLoRA (`use_rslora=True`) масштабує на `lora_alpha / sqrt(r)`, що стабільніше на великих rank.
+why.en: With a fixed alpha the factor falls as `1/r`, and the effective update step shrinks 16-fold. rsLoRA (`use_rslora=True`) scales by `lora_alpha / sqrt(r)`, which is more stable at high ranks.
+
+#### 6
+
+uk: SaaS має 40 клієнтів, і в кожного свій LoRA-адаптер на ту саму базу 8B. Трафік на клієнта малий і нерівномірний. Як обслуговувати?
+en: A SaaS has 40 customers, each with its own LoRA adapter on the same 8B base. Traffic per customer is low and uneven. How do you serve them?
+
+- [ ] uk: Злити кожен адаптер з базою і підняти 40 окремих інстансів моделі
+  en: Merge each adapter into the base and run 40 separate model instances
+- [ ] uk: Злити всі 40 адаптерів в одну модель, щоб вона вміла все одразу
+  en: Merge all 40 adapters into one model so it can do everything at once
+- [x] uk: Одна база з multi-LoRA serving, адаптер обирається на кожен запит
+  en: One base with multi-LoRA serving, the adapter chosen per request
+- [ ] uk: Перемикати адаптер на єдиному інстансі через рестарт при зміні клієнта
+  en: Switch the adapter on a single instance by restarting when the customer changes
+
+why.uk: Multi-LoRA (наприклад, vLLM з `--enable-lora`) тримає одну копію бази і батчить запити з різними адаптерами, платячи невеликими додатковими обчисленнями на незлитих адаптерах. 40 злитих копій марнують GPU, а злиття всіх адаптерів в одну модель змішує їхні оновлення.
+why.en: Multi-LoRA (for example, vLLM with `--enable-lora`) keeps one copy of the base and batches requests for different adapters, paying a little extra compute for the unmerged adapters. Forty merged copies waste GPUs, and merging every adapter into one model mixes their updates.
+
+#### 7
+
+uk: Колега рахує, що LoRA на bf16 базі 8B зменшить памʼять навчання приблизно в стільки ж разів, у скільки менше trainable параметрів, і на контексті 16k. Чому на довгому контексті виграш значно менший?
+en: A colleague reckons that LoRA on a bf16 8B base cuts training memory by about the same factor as the trainable parameter count, even at a 16k context. Why is the saving much smaller at long context?
+
+- [ ] uk: Стани AdamW адаптерів ростуть з довжиною контексту і зʼїдають виграш
+  en: The adapters' AdamW states grow with context length and eat the saving
+- [ ] uk: Ваги бази на довгих прикладах розгортаються у fp32 і займають удвічі більше
+  en: On long examples the base weights unpack to fp32 and take twice the space
+- [ ] uk: Градієнти бази все одно рахуються і зберігаються, хоча ваги заморожені
+  en: Base gradients are still computed and stored even though the weights are frozen
+- [x] uk: Активації для backward зберігаються для всієї моделі й ростуть з довжиною
+  en: Activations for backward are kept for the whole model and grow with length
+
+why.uk: LoRA прибирає градієнти і стани оптимізатора бази, але ваги бази лишаються в памʼяті, а активації для backward однаково зберігаються в кожному шарі й ростуть з довжиною послідовності. На довгому контексті саме вони домінують, тож LoRA тут допомагає мало.
+why.en: LoRA removes the base's gradients and optimizer states, but the base weights stay in memory and activations for backward are still stored in every layer and grow with sequence length. At long context they dominate, so LoRA helps little there.
+
+#### 8
+
+uk: Модель 8B вміщається на ваш GPU і в bf16 з LoRA, і в QLoRA. QLoRA-крок помітно повільніший. Чому і що обрати?
+en: An 8B model fits on your GPU both in bf16 with LoRA and with QLoRA. The QLoRA step is noticeably slower. Why, and which do you pick?
+
+- [x] uk: QLoRA розпаковує 4-bit ваги на кожному проході; якщо bf16 вміщається, LoRA швидша і без помилки квантизації
+  en: QLoRA dequantizes 4-bit weights on every pass; if bf16 fits, LoRA is faster and has no quantization error
+- [ ] uk: QLoRA навчає адаптери у 4-bit, тож потребує більше кроків; обрати QLoRA з більшим learning rate для компенсації
+  en: QLoRA trains adapters in 4-bit, so it needs more steps; pick QLoRA with a higher learning rate to compensate
+- [ ] uk: QLoRA вимикає FlashAttention для квантизованих шарів; обрати QLoRA, бо якість у неї завжди така сама або вища
+  en: QLoRA turns off FlashAttention for quantized layers; pick QLoRA, as its quality is always the same or higher
+- [ ] uk: QLoRA повільніша лише на першому кроці через компіляцію kernels; різниця зникне, тож обрати QLoRA
+  en: QLoRA is slower only on the first step due to kernel compilation; the gap disappears, so pick QLoRA
+
+why.uk: QLoRA міняє швидкість на памʼять: ваги зберігаються в NF4, але кожне множення вимагає їхньої розпаковки в bf16. Якщо памʼяті досить для bf16 бази, LoRA дає швидший крок і точніші ваги бази.
+why.en: QLoRA trades speed for memory: weights are stored in NF4, but every matmul requires dequantizing them to bf16. If there is enough memory for a bf16 base, LoRA gives a faster step and more precise base weights.
+
+#### 9
+
+uk: Що змінює `use_dora=True` у `LoraConfig` і чим за це платять?
+en: What does `use_dora=True` in `LoraConfig` change, and what is the cost?
+
+- [ ] uk: Адаптер навчається лише на частині шарів, обраних за нормою градієнта; якість нижча
+  en: The adapter trains only on layers picked by gradient size; quality is lower
+- [ ] uk: Rank добирається автоматично для кожного шару окремо; файл адаптера більший
+  en: The rank is chosen automatically for each layer; the adapter file is larger
+- [x] uk: Вага ділиться на magnitude і direction, LoRA змінює direction; навчання повільніше
+  en: Weights split into magnitude and direction, LoRA tunes direction; training is slower
+- [ ] uk: База квантизується до 2-bit замість 4-bit; помилка квантизації стає більшою
+  en: The base is quantized to 2-bit instead of 4-bit; quantization error is higher
+
+why.uk: DoRA розкладає вагу на вектор magnitude, який навчається окремо, і direction, до якого застосовують LoRA. Додаткові обчислення сповільнюють навчання і незлитий inference, а після злиття накладних витрат немає.
+why.en: DoRA decomposes the weight into a magnitude vector, trained separately, and a direction to which LoRA is applied. The extra compute slows training and unmerged inference, while after merging there is no overhead.
+
+#### 10
+
+uk: Ви плануєте GRPO-навчання моделі з LoRA і обираєте rank. Що кажуть результати «LoRA Without Regret» про RL?
+en: You plan GRPO training of a model with LoRA and are choosing the rank. What do the "LoRA Without Regret" results say about RL?
+
+- [ ] uk: RL потребує rank не менше 256, бо policy gradient дуже шумний
+  en: RL needs a rank of at least 256, because policy gradients are very noisy
+- [ ] uk: LoRA для RL непридатна, і треба лише full fine-tuning
+  en: LoRA is unsuitable for RL, and only full fine-tuning works
+- [ ] uk: Rank для RL має дорівнювати rank, з яким робили SFT
+  en: The RL rank must equal the rank used for SFT
+- [x] uk: Навіть дуже малий rank зрівнюється з full fine-tuning
+  en: Even a very small rank matches full fine-tuning
+
+why.uk: Епізод RL дає лише кілька бітів інформації через скалярний reward, тож ємності навіть дуже малого rank вистачає. На SFT з великими обсягами нових знань low-rank адаптер, навпаки, упирається в ємність.
+why.en: An RL episode carries only a few bits of information through a scalar reward, so even a very small rank has enough capacity. On SFT with large amounts of new knowledge, by contrast, a low-rank adapter runs out of capacity.
 
 ## Skill: preference-tuning
 
@@ -823,6 +1576,159 @@ en: Why is DPO usually run on top of an SFT model rather than straight from the 
 why.uk: DPO уточнює вибір між відповідями, а не вчить формат з нуля. Якщо пари далекі від того, що модель генерує сама, сигнал слабшає, і навчання стає менш стабільним.
 why.en: DPO refines the choice between replies rather than teaching the format from scratch. If the pairs are far from what the model generates itself, the signal weakens and training gets less stable.
 
+#### 7
+
+uk: У якому порядку йдуть етапи класичного RLHF, як в InstructGPT?
+en: In what order do the stages of classic RLHF go, as in InstructGPT?
+
+- [ ] uk: Reward model → PPO → SFT на найкращих відповідях після RL
+  en: Reward model → PPO → SFT on the best replies after RL
+- [x] uk: SFT → reward model на порівняннях → PPO з KL-штрафом
+  en: SFT → reward model on comparisons → PPO with a KL penalty
+- [ ] uk: PPO з людськими оцінками → SFT → reward model для eval
+  en: PPO with human ratings → SFT → reward model for eval
+- [ ] uk: SFT → DPO на парах → reward model для фільтрації даних
+  en: SFT → DPO on pairs → reward model for filtering data
+
+why.uk: Спершу SFT на демонстраціях, потім reward model навчається на людських порівняннях відповідей, а далі PPO оптимізує policy за цим reward з KL-штрафом до SFT-моделі.
+why.en: First SFT on demonstrations, then a reward model is trained on human comparisons of replies, and then PPO optimises the policy against that reward with a KL penalty towards the SFT model.
+
+#### 8
+
+uk: Чого вчиться reward model на парах `chosen` / `rejected`?
+en: What does a reward model learn from `chosen` / `rejected` pairs?
+
+- [ ] uk: Генерувати `chosen` відповідь для заданого prompt
+  en: To generate the `chosen` reply for a given prompt
+- [ ] uk: Класифікувати prompt за темами для подальшого routing
+  en: To classify prompts by topic for later routing to models
+- [ ] uk: Передбачати довжину кращої відповіді в токенах
+  en: To predict the length of the better reply in tokens
+- [x] uk: Давати `chosen` вищу скалярну оцінку, ніж `rejected`
+  en: To give `chosen` a higher scalar score than `rejected`
+
+why.uk: Reward model видає одне число на пару «prompt + відповідь» і навчається за моделлю Bradley-Terry: loss `-log sigmoid(r_chosen - r_rejected)`. Важить лише різниця оцінок, а не їхній абсолютний рівень.
+why.en: A reward model outputs one number per "prompt + reply" and is trained under the Bradley-Terry model: loss `-log sigmoid(r_chosen - r_rejected)`. Only the score difference matters, not the absolute level.
+
+#### 9
+
+uk: Навіщо в RLHF з PPO KL-штраф до reference model?
+en: Why does RLHF with PPO add a KL penalty towards the reference model?
+
+- [x] uk: Щоб policy трималася біля SFT-моделі й не експлуатувала reward model
+  en: To keep the policy near the SFT model so it cannot exploit the reward model
+- [ ] uk: Щоб reward model оновлювалася разом з policy під час кожного кроку RL
+  en: To update the reward model together with the policy at every RL step
+- [ ] uk: Щоб пришвидшити генерацію, повторно використовуючи KV cache reference model
+  en: To speed up generation by reusing the reference model's KV cache
+- [ ] uk: Щоб модель видавала довші відповіді, які люди оцінюють вище
+  en: To make the model produce the longer replies that people tend to rate higher
+
+why.uk: Reward model точна лише поблизу розподілу, на якому її навчали. KL-штраф не дає policy піти туди, де reward завищений, а мова деградує.
+why.en: A reward model is accurate only near the distribution it was trained on. The KL penalty keeps the policy from drifting to where the reward is inflated and the language degrades.
+
+#### 10
+
+uk: Чим DPO на парах відрізняється від простого SFT лише на `chosen` відповідях?
+en: How does DPO on pairs differ from plain SFT on the `chosen` replies only?
+
+- [ ] uk: Нічим суттєвим: це той самий SFT на `chosen` з меншим learning rate
+  en: Nothing essential: it is the same SFT on `chosen` with a lower learning rate
+- [ ] uk: DPO вчиться лише на `rejected`, а `chosen` слугує тільки контекстом
+  en: DPO learns only from `rejected`, while `chosen` serves just as context
+- [x] uk: DPO ще й знижує `rejected` відносно `chosen`
+  en: DPO also pushes `rejected` down relative to `chosen`
+- [ ] uk: SFT на `chosen` потребує reward model, а DPO обходиться без неї
+  en: SFT on `chosen` needs a reward model, while DPO does without one
+
+why.uk: SFT лише підвищує ймовірність `chosen` і нічого не каже про погані відповіді. DPO оптимізує різницю log-ratio між `chosen` і `rejected`, тож модель отримує і сигнал «що робити», і сигнал «чого уникати».
+why.en: SFT only raises the probability of `chosen` and says nothing about bad replies. DPO optimises the gap in log-ratios between `chosen` and `rejected`, so the model gets both a "do this" and an "avoid this" signal.
+
+#### 11
+
+uk: Як GRPO оцінює advantage відповіді без окремої value model?
+en: How does GRPO estimate a reply's advantage without a separate value model?
+
+- [ ] uk: Бере reward відповіді без змін, бо всі reward уже нормалізовані
+  en: It uses the reply's reward as is, since all rewards are already normalised
+- [x] uk: Порівнює reward відповіді із середнім по групі відповідей на той самий prompt
+  en: It compares the reply's reward with the mean over the group of replies to that prompt
+- [ ] uk: Порівнює reward з reward, який отримала відповідь reference model на той самий prompt
+  en: It compares the reward with the reward of the reference model's reply to that prompt
+- [ ] uk: Навчає reward model передбачати advantage на кожному токені відповіді
+  en: It trains the reward model to predict the advantage at every token of the reply
+
+why.uk: GRPO семплює групу відповідей на один prompt і рахує advantage як reward мінус середнє групи, зазвичай поділене на стандартне відхилення. Група замінює критика, що економить памʼять і обчислення.
+why.en: GRPO samples a group of replies to one prompt and computes the advantage as the reward minus the group mean, usually divided by the standard deviation. The group replaces the critic, which saves memory and compute.
+
+#### 12
+
+uk: Що показує метрика `rewards/accuracies` у `DPOTrainer`?
+en: What does the `rewards/accuracies` metric in `DPOTrainer` show?
+
+- [ ] uk: Частку відповідей моделі, які judge визнав правильними
+  en: The share of the model's replies that a judge rated correct
+- [ ] uk: Точність reward model на окремому валідаційному наборі
+  en: The accuracy of a reward model on a separate validation set
+- [ ] uk: Частку токенів `chosen`, які модель передбачила точно
+  en: The share of `chosen` tokens that the model predicted exactly right
+- [x] uk: Частку пар, де implicit reward `chosen` вищий за `rejected`
+  en: The share of pairs where `chosen` gets a higher implicit reward
+
+why.uk: DPO рахує implicit reward кожної відповіді через log-ratio до reference, а `rewards/accuracies` — частка пар у batch, де `chosen` випереджає `rejected`. Це внутрішній сигнал навчання, а не оцінка якості відповідей.
+why.en: DPO computes each reply's implicit reward from the log-ratio to the reference, and `rewards/accuracies` is the share of pairs in a batch where `chosen` beats `rejected`. It is an internal training signal, not a measure of reply quality.
+
+#### 13
+
+uk: Після DPO pairwise win rate нової моделі проти SFT-моделі, з нічиїми як половина перемоги, дорівнює 50%. Що це означає?
+en: After DPO the pairwise win rate of the new model against the SFT model, with ties counted as half a win, is 50%. What does this mean?
+
+- [x] uk: Judge у середньому не бачить різниці між моделями
+  en: On average the judge sees no difference between the models
+- [ ] uk: Нова модель правильно відповідає на половину prompts
+  en: The new model answers half of the prompts correctly
+- [ ] uk: DPO покращив половину відповідей і жодної не погіршив
+  en: DPO improved half of the replies and made none worse
+- [ ] uk: Нова модель удвічі краща за SFT за метрикою judge
+  en: The new model is twice as good as SFT by the judge's metric
+
+why.uk: Win rate — частка порівнянь, у яких judge обрав нову модель. 50% — рівень «без різниці», тож покращення видно лише тоді, коли win rate стабільно вище 50% з урахуванням довірчого інтервалу.
+why.en: The win rate is the share of comparisons in which the judge picked the new model. 50% is the "no difference" level, so an improvement shows only when the win rate is reliably above 50% given its confidence interval.
+
+#### 14
+
+uk: Чим ORPO відрізняється від DPO?
+en: How does ORPO differ from DPO?
+
+- [ ] uk: Потребує окремо навченої reward model замість пар переваг
+  en: It needs a separately trained reward model instead of preference pairs
+- [ ] uk: Працює лише з непарними оцінками «добре / погано»
+  en: It works only with unpaired "good / bad" labels
+- [x] uk: Поєднує SFT loss і штраф на odds ratio без reference model
+  en: It merges an SFT loss with an odds-ratio term and needs no reference
+- [ ] uk: Генерує відповіді під час навчання і рахує reward тестами
+  en: It generates replies during training and scores them with tests
+
+why.uk: ORPO додає до NLL на `chosen` доданок, що збільшує odds `chosen` відносно `rejected`. Тож SFT і навчання на перевагах йдуть в одному етапі, і reference model не потрібна.
+why.en: ORPO adds to the NLL on `chosen` a term that raises the odds of `chosen` relative to `rejected`. So SFT and preference training happen in one stage, and no reference model is needed.
+
+#### 15
+
+uk: Що змінює SimPO порівняно з DPO?
+en: What does SimPO change compared with DPO?
+
+- [ ] uk: Замінює пари на групи з восьми відповідей і рахує advantage в групі
+  en: It replaces pairs with groups of eight replies and computes a group advantage
+- [x] uk: Бере середню log-ймовірність відповіді як reward, без reference model
+  en: It uses the reply's average log-probability as the reward, with no reference
+- [ ] uk: Додає value model, щоб оцінювати кожен токен відповіді окремо
+  en: It adds a value model to score each token of the reply separately
+- [ ] uk: Навчає reference model паралельно з policy замість її заморожування
+  en: It trains the reference model alongside the policy instead of freezing it
+
+why.uk: SimPO нормалізує log-ймовірність відповіді на її довжину і додає цільовий margin між `chosen` і `rejected`. Reference model не потрібна, а нормалізація зменшує вигоду від довгих відповідей.
+why.en: SimPO normalises a reply's log-probability by its length and adds a target margin between `chosen` and `rejected`. No reference model is needed, and the normalisation reduces the payoff from long replies.
+
 ### Quiz: advanced
 
 #### 1
@@ -892,3 +1798,105 @@ en: During DPO the log-probabilities of both `chosen` and `rejected` replies fal
 
 why.uk: Loss DPO залежить лише від різниці log-ratio, тому margin може рости, коли обидві ймовірності падають. Це веде до дивних відповідей поза розподілом; додатковий NLL-доданок на `chosen` (комбінація DPO і SFT loss) утримує їх.
 why.en: The DPO loss depends only on the difference of log-ratios, so the margin can grow while both probabilities fall. This drifts towards odd out-of-distribution replies; an extra NLL term on `chosen` (combining DPO and SFT losses) holds them in place.
+
+#### 5
+
+uk: У GRPO на складних задачах більшість груп мають однаковий reward 0 для всіх відповідей, і середній reward майже не росте. Чому і що робити?
+en: In GRPO on hard tasks most groups have the same reward of 0 for every reply, and the mean reward barely grows. Why, and what do you do?
+
+- [ ] uk: Замалий KL-штраф; підняти `beta`, щоб policy трималася ближче до reference model
+  en: The KL penalty is too small; raise `beta` to keep the policy closer to the reference model
+- [ ] uk: Reward 0 означає помилку в reward-функції; замінити її на judge
+  en: A reward of 0 means the reward function is broken; replace it with a judge
+- [x] uk: Однаковий reward у групі дає нульовий advantage; відібрати задачі під рівень моделі
+  en: Equal rewards in a group give zero advantage; pick tasks that suit the model's level
+- [ ] uk: Модель перенавчилася на легких задачах; зменшити кількість відповідей у групі
+  en: The model overfitted on easy tasks; reduce the number of replies per group
+
+why.uk: Advantage у GRPO рахується відносно середнього групи, тож коли всі відповіді однаково погані (або однаково добрі), градієнта немає. Допомагає відбір prompts з частковою успішністю, більша група або часткові reward.
+why.en: GRPO computes advantage relative to the group mean, so when every reply is equally bad (or equally good) there is no gradient. Selecting prompts with partial success, a larger group or partial rewards helps.
+
+#### 6
+
+uk: GRPO-reward дає 1 за валідний JSON і 0 інакше. Через 200 кроків майже 100% відповідей валідні, але більшість — `{}` або обʼєкти з порожніми полями. Що сталося і як виправити?
+en: A GRPO reward gives 1 for valid JSON and 0 otherwise. After 200 steps almost 100% of replies are valid, but most are `{}` or objects with empty fields. What happened, and how do you fix it?
+
+- [x] uk: Reward hacking неповної reward-функції; додати reward за правильність полів
+  en: Reward hacking of an incomplete reward function; add a reward for correct fields
+- [ ] uk: Замала група відповідей; збільшити її, і модель сама почне заповнювати поля
+  en: The group is too small; enlarge it and the model will start filling fields itself
+- [ ] uk: Модель забула формат завдання; повернутися до SFT і прибрати GRPO
+  en: The model forgot the task format; go back to SFT and drop GRPO
+- [ ] uk: Learning rate завеликий; зменшити його і повторити з тією самою функцією
+  en: The learning rate is too high; lower it and rerun with the same function
+
+why.uk: Модель знайшла найдешевший спосіб отримати максимальний reward, який нічого не каже про корисність. Reward має перевіряти те, що справді важливо: наявність і правильність полів, а не лише синтаксис.
+why.en: The model found the cheapest way to get the maximum reward, which says nothing about usefulness. The reward must check what actually matters, the presence and correctness of fields, not just syntax.
+
+#### 7
+
+uk: Чому RLHF з PPO і reward model вимагає значно більше GPU-ресурсів, ніж DPO на тих самих даних?
+en: Why does RLHF with PPO and a reward model need far more GPU resources than DPO on the same data?
+
+- [ ] uk: PPO працює лише з full fine-tuning, а DPO — лише з LoRA-адаптерами
+  en: PPO works only with full fine-tuning, while DPO works only with LoRA adapters
+- [ ] uk: PPO потребує набагато більше людських пар переваг, ніж DPO на тих самих задачах
+  en: PPO needs far more human preference pairs than DPO does for the same task
+- [ ] uk: PPO рахує loss і градієнти у fp32, а DPO — у bf16
+  en: PPO computes the loss and gradients in fp32, while DPO uses bf16
+- [x] uk: PPO тримає policy, reference, reward і value models і генерує в циклі
+  en: PPO holds policy, reference, reward and value models and generates in the loop
+
+why.uk: У PPO в памʼяті чотири моделі, а кожен крок потребує генерації відповідей policy. DPO навчається офлайн на готових парах і потребує лише policy та reference, яку з LoRA можна отримати вимкненням адаптера.
+why.en: PPO keeps four models in memory, and every step needs the policy to generate replies. DPO trains offline on ready pairs and needs only the policy and the reference, which with LoRA comes from disabling the adapter.
+
+#### 8
+
+uk: Під час PPO reward від reward model росте весь час, а win rate на held-out prompts за незалежним judge спершу зростав, а після кроку 1500 почав падати. Що робити?
+en: During PPO the reward-model reward rises the whole time, while the win rate on held-out prompts by an independent judge first grew and then started falling after step 1500. What do you do?
+
+- [ ] uk: Навчати далі, бо reward model точніша за judge і зростання reward важливіше
+  en: Keep training, because the reward model is more accurate than the judge and reward growth matters more
+- [x] uk: Це overoptimization: зупинитися біля піку, посилити KL і оновити reward model
+  en: This is overoptimization: stop near the peak, raise the KL, refresh the reward model
+- [ ] uk: Зменшити KL-штраф, щоб policy швидше дійшла до максимуму reward
+  en: Lower the KL penalty so the policy reaches the reward maximum faster
+- [ ] uk: Прибрати held-out eval, бо він суперечить метриці навчання
+  en: Drop the held-out eval, since it contradicts the training metric
+
+why.uk: Proxy reward росте монотонно, а справжня якість після певного зсуву від reference падає. Рятують early stopping за незалежним eval, сильніший KL-штраф і перенавчання reward model на відповідях нової policy.
+why.en: The proxy reward rises monotonically, while true quality falls after a certain drift from the reference. Early stopping on an independent eval, a stronger KL penalty and retraining the reward model on the new policy's replies help.
+
+#### 9
+
+uk: Двоє анотаторів незалежно розмітили ті самі 2000 пар і погодилися лише у 60%. Розбіжності переважно на парах майже рівної якості. Як готувати дані для DPO?
+en: Two annotators independently labelled the same 2000 pairs and agreed on only 60%. Disagreements are mostly on pairs of nearly equal quality. How do you prepare the data for DPO?
+
+- [ ] uk: Взяти всі пари з міткою першого анотатора, бо так даних буде найбільше
+  en: Take all pairs with the first annotator's label, since that gives the most data
+- [ ] uk: Для спірних пар брати довшу відповідь як `chosen`, щоб мітка була детермінована
+  en: For disputed pairs take the longer reply as `chosen` so the label is deterministic
+- [ ] uk: Дублювати спірні пари в обох напрямках, щоб модель бачила обидві думки
+  en: Duplicate disputed pairs in both directions so the model sees both opinions
+- [x] uk: Відкинути спірні й майже рівні пари, лишивши ті, де перевага очевидна
+  en: Drop disputed and near-tied pairs, keeping those with a clear preference
+
+why.uk: Шумні мітки на майже рівних парах дають суперечливий градієнт і вчать випадковим ознакам. Менший набір з чіткою перевагою зазвичай дає кращий DPO, а правило «довша = краща» прямо вчить length bias.
+why.en: Noisy labels on near-tied pairs give conflicting gradients and teach spurious features. A smaller set with clear preferences usually gives better DPO, while a "longer = better" rule directly teaches length bias.
+
+#### 10
+
+uk: Після першого раунду DPO на on-policy парах win rate проти SFT зріс, але другий прохід на тих самих парах майже нічого не дав. Що логічно зробити далі?
+en: After a first round of DPO on on-policy pairs the win rate against SFT rose, but a second pass on the same pairs gave almost nothing. What is the logical next step?
+
+- [ ] uk: Зменшити `beta` до 0.001, щоб модель сильніше підлаштувалася під ті самі пари
+  en: Lower `beta` to 0.001 so the model fits the same pairs more strongly
+- [x] uk: Згенерувати нові пари з оновленої моделі, розмітити їх і провести ще раунд
+  en: Generate new pairs from the updated model, label them and run another round
+- [ ] uk: Поміняти reference на початкову base-модель без SFT і повторити навчання
+  en: Swap the reference for the original base model without SFT and retrain
+- [ ] uk: Перейти на KTO на тих самих парах, розбивши їх на окремі оцінки
+  en: Switch to KTO on the same pairs, splitting them into separate labels
+
+why.uk: Після раунду DPO старі пари стають off-policy для нової моделі і несуть мало нового сигналу. Iterative DPO повторює цикл «генерація → розмітка → DPO», щоразу цілячись у поточні помилки моделі.
+why.en: After a DPO round the old pairs become off-policy for the new model and carry little new signal. Iterative DPO repeats the "generate → label → DPO" loop, each time targeting the model's current mistakes.
