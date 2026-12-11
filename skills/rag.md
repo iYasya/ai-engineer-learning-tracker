@@ -544,8 +544,8 @@ en: Exact and approximate nearest neighbour (ANN) search, HNSW and IVFFlat index
   en: Compute recall@10 of approximate search against exact search on 200 queries for `hnsw.ef_search` = 20, 40, 100 and 200, and plot recall against latency.
 - uk: Побудувати IVFFlat-індекс з різними `lists` і `ivfflat.probes` та порівняти його з HNSW за часом побудови, розміром (`pg_relation_size`) і recall.
   en: Build an IVFFlat index with different `lists` and `ivfflat.probes` values and compare it with HNSW by build time, size (`pg_relation_size`) and recall.
-- uk: Додати дуже селективний фільтр `WHERE tenant_id = ...`, показати, що HNSW-запит повертає менше рядків, ніж `LIMIT`, і виправити це через `hnsw.iterative_scan` або partial index.
-  en: Add a highly selective `WHERE tenant_id = ...` filter, show that the HNSW query returns fewer rows than `LIMIT`, and fix it with `hnsw.iterative_scan` or a partial index.
+- uk: Додати дуже селективний фільтр `WHERE tenant_id = ...`, вимкнути iterative scan (`SET hnsw.iterative_scan = off`; з pgvector 1.0 він увімкнений за замовчуванням), показати, що HNSW-запит повертає менше рядків, ніж `LIMIT`, і виправити це, повернувши iterative scan або додавши partial index.
+  en: Add a highly selective `WHERE tenant_id = ...` filter, turn the iterative scan off (`SET hnsw.iterative_scan = off`; pgvector 1.0 turns it on by default), show that the HNSW query returns fewer rows than `LIMIT`, and fix it by turning the iterative scan back on or adding a partial index.
 - uk: Спробувати побудувати HNSW-індекс на колонці `vector(3072)`, побачити помилку про ліміт розмірності, виправити через `halfvec` або скорочені вектори й порівняти recall.
   en: Try to build an HNSW index on a `vector(3072)` column, see the dimension-limit error, fix it with `halfvec` or shortened vectors, and compare recall.
 - uk: Побудувати expression index на `embedding::halfvec(n)` і заміряти, як змінилися розмір індексу, швидкість побудови та recall.
