@@ -173,6 +173,155 @@ en: In which format is voice usually carried in the classic telephone network (P
 why.uk: Телефонія традиційно вузькосмугова: G.711 на 8 kHz дає смугу приблизно до 4 kHz. Тому аудіо з дзвінків звучить «глухо» і розпізнається гірше, ніж широкосмуговий запис.
 why.en: Telephony is historically narrowband: G.711 at 8 kHz gives a band up to about 4 kHz. That is why call audio sounds muffled and is recognised worse than a wideband recording.
 
+#### 7
+
+uk: Ви записуєте мовлення з bit depth 24 замість 16 при тому самому sample rate. Що змінюється?
+en: You record speech at 24-bit depth instead of 16 bits with the same sample rate. What changes?
+
+- [ ] uk: Розширюється смуга частот, яку можна записати без втрат
+  en: The band of frequencies that can be recorded gets wider
+- [x] uk: Зростає динамічний діапазон і зменшується шум квантування
+  en: Dynamic range grows and quantisation noise drops
+- [ ] uk: Зменшується затримка, бо кожен семпл несе більше даних
+  en: Latency drops, because each sample carries more data
+- [ ] uk: Звук стає стерео, бо додаткові біти кодують другий канал
+  en: The sound becomes stereo, as the extra bits encode a second channel
+
+why.uk: Bit depth визначає точність амплітуди кожного семпла (приблизно 6 dB динамічного діапазону на біт), а смугу частот задає лише sample rate. Для STT 16 бітів зазвичай достатньо.
+why.en: Bit depth sets how precisely each sample's amplitude is stored (roughly 6 dB of dynamic range per bit), while the frequency band depends only on the sample rate. For STT 16 bits is usually enough.
+
+#### 8
+
+uk: Сирий PCM16 mono, записаний на 16 kHz, відкрили в аудіоредакторі, вказавши 8 kHz. Що ви почуєте?
+en: Raw PCM16 mono recorded at 16 kHz is opened in an audio editor with 8 kHz declared. What will you hear?
+
+- [ ] uk: Шум і тріск, бо байти прочитано в неправильному порядку
+  en: Noise and crackle, because the bytes are read in the wrong order
+- [ ] uk: Нормальний голос, бо редактор сам визначить справжню частоту
+  en: A normal voice, because the editor detects the real rate by itself
+- [x] uk: Удвічі довший запис із нижчим голосом
+  en: A recording twice as long with a lower-pitched voice
+- [ ] uk: Удвічі коротший запис із вищим голосом
+  en: A recording half as long with a higher-pitched voice
+
+why.uk: У сирому PCM немає заголовка, тож програвач вірить вказаній частоті й відтворює 16000 семплів за дві секунди замість однієї. Усі частоти падають удвічі, тому голос звучить повільно й низько.
+why.en: Raw PCM has no header, so the player trusts the declared rate and plays 16000 samples over two seconds instead of one. Every frequency is halved, so the voice sounds slow and low.
+
+#### 9
+
+uk: У записі багато семплів дорівнюють 32767 або -32768, і голос хрипить. Чи допоможе зменшити гучність файлу після запису?
+en: Many samples in a recording equal 32767 or -32768, and the voice sounds harsh. Will lowering the file's volume after recording help?
+
+- [ ] uk: Так: зменшення гучності поверне зрізані верхівки хвилі
+  en: Yes: lowering the volume brings the clipped peaks back
+- [x] uk: Ні: піки вже зрізано, треба зменшити підсилення під час запису
+  en: No: the peaks are already cut; lower the gain while recording
+- [ ] uk: Так, якщо після цього перетворити файл на float32
+  en: Yes, if the file is then converted to float32
+- [ ] uk: Ні, бо це aliasing, і його прибирає лише resampling з фільтром
+  en: No, this is aliasing, and only resampling with a filter removes it
+
+why.uk: Це clipping: сигнал вийшов за межі int16, і верхівки хвилі стали пласкими. Інформацію про їхню справжню форму втрачено, тому пізніше зменшення гучності лише робить спотворений сигнал тихішим.
+why.en: This is clipping: the signal went past the int16 range and the wave tops became flat. Their real shape is lost, so lowering the volume later only makes the distorted signal quieter.
+
+#### 10
+
+uk: VAD приймає frames по 20 ms у форматі PCM16 mono 16 kHz. Скільки байтів має бути в кожному frame?
+en: A VAD accepts 20 ms frames of PCM16 mono 16 kHz. How many bytes must each frame hold?
+
+- [ ] 320
+- [ ] 1280
+- [x] 640
+- [ ] 32000
+
+why.uk: 16000 семплів за секунду × 0.02 s = 320 семплів, а кожен семпл PCM16 займає 2 байти, тобто 640 байтів. Число 320 — це кількість семплів, а не байтів.
+why.en: 16000 samples per second × 0.02 s = 320 samples, and each PCM16 sample takes 2 bytes, so 640 bytes. The figure 320 is the sample count, not the byte count.
+
+#### 11
+
+uk: Чим log-Mel спектрограма відрізняється від звичайної лінійної спектрограми?
+en: How does a log-Mel spectrogram differ from an ordinary linear spectrogram?
+
+- [x] uk: Частоти згруповано за mel-шкалою, детальнішою на низьких частотах
+  en: Frequencies are grouped on the mel scale, finer at low frequencies
+- [ ] uk: Вона показує лише амплітуду в часі без жодної частотної інформації
+  en: It shows only amplitude over time, with no frequency information at all
+- [ ] uk: Вона зберігає фазу, тому з неї можна точно відновити вихідний сигнал
+  en: It keeps the phase, so the original signal can be restored from it exactly
+- [ ] uk: Mel-шкала рівномірно ділить усі частоти від нуля до межі Найквіста
+  en: The mel scale splits all frequencies evenly from zero up to the Nyquist limit
+
+why.uk: Mel-шкала наближає сприйняття висоти звуку людиною: смуги вузькі на низьких частотах і широкі на високих, а логарифм стискає амплітуди, як слух. Фазу відкидають, тому точно відновити сигнал зі спектрограми не можна.
+why.en: The mel scale approximates human pitch perception: bands are narrow at low frequencies and wide at high ones, and the log compresses amplitudes the way hearing does. The phase is dropped, so the signal cannot be restored exactly from the spectrogram.
+
+#### 12
+
+uk: Користувач надіслав MP3 на 32 kbit/s. Ви конвертували його у WAV PCM16 48 kHz. Що ви отримали?
+en: A user sent a 32 kbit/s MP3. You converted it to WAV PCM16 at 48 kHz. What did you get?
+
+- [ ] uk: Якість без втрат, бо WAV не стискає дані
+  en: Lossless quality, because WAV does not compress data
+- [ ] uk: Відновлені високі частоти, бо sample rate тепер 48 kHz
+  en: Restored high frequencies, because the sample rate is now 48 kHz
+- [ ] uk: Файл, який STT не прочитає без окремого MP3-декодера
+  en: A file that STT cannot read without a separate MP3 decoder
+- [x] uk: Більший файл із тими самими артефактами стиснення
+  en: A bigger file with the same compression artifacts
+
+why.uk: MP3 — lossy-кодек: відкинуту під час кодування інформацію декодування не повертає. Конвертація у WAV лише розпаковує вже спотворений сигнал у сирі семпли, тому файл росте, а якість не змінюється.
+why.en: MP3 is a lossy codec: decoding does not bring back what encoding threw away. Converting to WAV only unpacks the already degraded signal into raw samples, so the file grows while quality stays the same.
+
+#### 13
+
+uk: Два кліпи нормалізовано за піком до -1 dBFS, але один звучить помітно тихіше. Чому і що робити?
+en: Two clips are peak-normalised to -1 dBFS, but one sounds noticeably quieter. Why, and what should you do?
+
+- [ ] uk: Один кліп має нижчий sample rate; треба вирівняти sample rate
+  en: One clip has a lower sample rate; make the sample rates equal
+- [x] uk: Пік не відображає сприйману гучність; нормалізувати за LUFS
+  en: Peak does not reflect perceived loudness; normalise by LUFS
+- [ ] uk: Пікова нормалізація працює лише для стерео; зробити обидва стерео
+  en: Peak normalisation only works for stereo; make both clips stereo
+- [ ] uk: Тихіший кліп має менший bit depth; перетворити його на 24 біти
+  en: The quieter clip has a lower bit depth; convert it to 24 bits
+
+why.uk: Пік задає один найгучніший сплеск, навіть якщо решта сигналу тиха. Інтегрована гучність у LUFS (EBU R128, фільтр `loudnorm` у `ffmpeg`) враховує сприйняття на всьому відрізку.
+why.en: The peak is set by a single loudest spike even when the rest of the signal is quiet. Integrated loudness in LUFS (EBU R128, the `loudnorm` filter in `ffmpeg`) reflects perception over the whole clip.
+
+#### 14
+
+uk: Що робить μ-law (G.711) із семплами мовлення?
+en: What does μ-law (G.711) do to speech samples?
+
+- [ ] uk: Стискає сигнал у частотній області, як MP3, відкидаючи нечутні частоти
+  en: Compresses in the frequency domain like MP3, dropping inaudible frequencies
+- [ ] uk: Зберігає кожен семпл у 16 бітах, але додає до кожного контрольну суму
+  en: Stores each sample in 16 bits but adds a checksum to every one of them
+- [x] uk: Квантує кожен семпл у 8 бітів нерівномірно: тихі рівні точніші
+  en: Quantises each sample to 8 bits non-uniformly: quiet levels are finer
+- [ ] uk: Передає лише фрагменти з мовленням, а паузи повністю пропускає
+  en: Sends only the fragments with speech and skips the pauses entirely
+
+why.uk: μ-law — логарифмічне компандування: 8 бітів на семпл замість 14 бітів лінійного PCM, з дрібнішими кроками для тихих рівнів, тож відносна похибка приблизно однакова на всіх рівнях гучності. На 8 kHz це дає 64 kbit/s без жодного частотного аналізу.
+why.en: μ-law is logarithmic companding: 8 bits per sample instead of 14 bits of linear PCM, with finer steps for quiet levels, so the relative error stays roughly the same at every loudness. At 8 kHz that gives 64 kbit/s with no frequency analysis at all.
+
+#### 15
+
+uk: Колл-центр записує дзвінки у стерео: клієнт у лівому каналі, оператор — у правому. Ви зводите все в mono перед STT. Що ви втрачаєте?
+en: A call centre records calls in stereo: the customer on the left channel, the agent on the right. You downmix everything to mono before STT. What do you lose?
+
+- [ ] uk: Нічого: mono лише вдвічі зменшує розмір файлу
+  en: Nothing: mono only halves the file size
+- [ ] uk: Половину смуги частот, бо в mono межа Найквіста вдвічі нижча
+  en: Half the frequency band, because mono has half the Nyquist limit
+- [ ] uk: Точність timestamps, бо в mono менше семплів за секунду часу
+  en: Timestamp accuracy, because mono has fewer samples per second of time
+- [x] uk: Готове розділення мовців: кожен канал — окремий мовець
+  en: Free speaker separation: each channel is one speaker
+
+why.uk: Канали — це окремі записи з тим самим sample rate, тож mono не змінює ні смугу, ні часову точність. Зате окремі канали дають мовців без diarization і без помилок на перекритті голосів.
+why.en: Channels are separate recordings at the same sample rate, so mono changes neither the band nor the time precision. Separate channels, however, give you the speakers without diarization and without errors on overlapping speech.
+
 ### Quiz: advanced
 
 #### 1
@@ -242,6 +391,108 @@ en: In a call centre an energy VAD (RMS threshold) keeps firing on hum and colle
 
 why.uk: Gain підсилює і шум теж, а гул і чужі голоси лежать у тій самій смузі, що й мовлення. Модельний VAD (наприклад, Silero) значно краще відрізняє мовлення від шуму, а поріг і мінімальну тривалість треба калібрувати на реальних записах.
 why.en: Gain amplifies the noise too, and hum and other voices sit in the same band as speech. A model-based VAD (for example, Silero) separates speech from noise much better, and its threshold and minimum duration must be calibrated on real recordings.
+
+#### 5
+
+uk: Сервер отримує аудіо 48 kHz фрагментами по 20 ms і для кожного окремо викликає `resample_poly` до 16 kHz. На стиках фрагментів чути клацання. У чому причина?
+en: A server receives 48 kHz audio in 20 ms chunks and calls `resample_poly` to 16 kHz on each one separately. Clicks are audible at the chunk joins. What is the cause?
+
+- [x] uk: Фільтр щоразу стартує без історії; треба переносити його стан
+  en: The filter restarts with no history; carry its state across chunks
+- [ ] uk: 20 ms замало для resampling; фрагменти мають бути щонайменше по секунді
+  en: 20 ms is too short to resample; chunks must be at least a second long
+- [ ] uk: Співвідношення 48/16 не ціле, тому похибка накопичується між фрагментами
+  en: The 48/16 ratio is not an integer, so error builds up between chunks
+- [ ] uk: Клацання дає aliasing; перед resampling треба підняти гучність сигналу
+  en: The clicks come from aliasing; raise the signal volume before resampling
+
+why.uk: Anti-aliasing фільтр спирається на сусідні семпли, а окремий виклик доповнює краї фрагмента нулями, тож на кожному стику зʼявляється розрив. У потоці потрібен resampler, що переносить стан фільтра між фрагментами; співвідношення 48/16 = 3 якраз ціле.
+why.en: The anti-aliasing filter relies on neighbouring samples, and a separate call pads the chunk edges with zeros, so every join gets a discontinuity. A stream needs a resampler that carries filter state across chunks; the 48/16 = 3 ratio is in fact an integer.
+
+#### 6
+
+uk: Для живого аудіопотоку хочуть застосувати двопрохідну нормалізацію EBU R128, як для файлів. Що з цим не так?
+en: The team wants to apply two-pass EBU R128 normalisation to a live audio stream, as they do for files. What is wrong with this?
+
+- [ ] uk: Нічого: достатньо виконувати обидва проходи для кожного 20 ms frame
+  en: Nothing: just run both passes on every 20 ms frame separately
+- [x] uk: Перший прохід міряє весь файл, а в потоці його немає; потрібна AGC
+  en: The first pass needs the whole file, which a stream lacks; use AGC
+- [ ] uk: EBU R128 визначено лише для музики й телебачення, а не для мовлення
+  en: EBU R128 is defined only for music and television, not for speech
+- [ ] uk: У потоці нормалізація не потрібна, бо кодек Opus виконує її сам
+  en: A stream needs no normalisation, because the Opus codec does it itself
+
+why.uk: Інтегрована гучність потребує всього сигналу наперед. У живому потоці застосовують AGC або однопрохідну нормалізацію з ковзним вікном і limiter, погоджуючись на невеликі коливання гучності; нормалізація кожного frame окремо дає «пампінг».
+why.en: Integrated loudness needs the whole signal up front. A live stream uses AGC or one-pass normalisation with a sliding window and a limiter, accepting small loudness swings; normalising each frame on its own causes pumping.
+
+#### 7
+
+uk: STT часто пропускає початок першого слова в сегментах, які вирізав VAD. Що виправить це з найменшими втратами?
+en: STT often drops the start of the first word in segments cut out by VAD. What fixes this at the lowest cost?
+
+- [ ] uk: Підняти поріг VAD, щоб він спрацьовував лише на впевненому мовленні
+  en: Raise the VAD threshold so it fires only on confident speech
+- [ ] uk: Вимкнути VAD і надсилати в STT весь потік разом із тишею
+  en: Turn VAD off and send the whole stream, silence included, to STT
+- [ ] uk: Збільшити frame VAD до однієї секунди, щоб межі були точнішими
+  en: Increase the VAD frame to one second so the boundaries are more precise
+- [x] uk: Додати pre-roll: кільцевий буфер і кілька сотень ms до початку сегмента
+  en: Add pre-roll: a ring buffer and a few hundred ms before the segment start
+
+why.uk: VAD спрацьовує із запізненням на тихих приголосних на початку слова. Кільцевий буфер із кількома сотнями мілісекунд перед точкою старту (як `speech_pad_ms` у Silero VAD) повертає їх, а вимкнення VAD повертає галюцинації на тиші й зайві витрати.
+why.en: VAD fires late on quiet consonants at the start of a word. A ring buffer adding a few hundred milliseconds before the start point (like `speech_pad_ms` in Silero VAD) brings them back, while turning VAD off brings back hallucinations on silence and extra cost.
+
+#### 8
+
+uk: Записи дзвінків надходять як μ-law 8 kHz і зберігатимуться роками для повторної транскрибації новими моделями. Як їх зберігати?
+en: Call recordings arrive as 8 kHz μ-law and will be kept for years to be re-transcribed by newer models. How should you store them?
+
+- [ ] uk: Перекодувати в MP3 64 kbit/s, бо він компактний і всюди підтримується
+  en: Transcode to 64 kbit/s MP3, as it is compact and supported everywhere
+- [ ] uk: Апсемплити до PCM24 48 kHz, щоб майбутні моделі мали запас якості
+  en: Upsample to 48 kHz PCM24 so future models have quality headroom
+- [x] uk: Зберегти оригінальні μ-law байти без перекодування, наприклад у WAV
+  en: Keep the original μ-law bytes with no transcoding, for example in WAV
+- [ ] uk: Зберігати лише транскрипти, бо нові моделі однаково працюють із текстом
+  en: Store only transcripts, since newer models work on text anyway
+
+why.uk: Кожне lossy-перекодування додає нові артефакти, а апсемплінг лише роздуває файли без нової інформації. μ-law — це вже компактні 64 kbit/s, а оригінал дає майбутнім моделям найкращий можливий вхід.
+why.en: Every lossy transcode adds new artifacts, and upsampling only inflates files without adding information. μ-law is already a compact 64 kbit/s, and the original gives future models the best possible input.
+
+#### 9
+
+uk: Після мікшування у float32 частина семплів виходить за межі [-1, 1], а код робить `(x * 32767).astype(np.int16)`. Що станеться і як правильно?
+en: After mixing in float32 some samples fall outside [-1, 1], and the code does `(x * 32767).astype(np.int16)`. What happens, and what is the right way?
+
+- [ ] uk: NumPy сам обріже значення до меж int16, тож усе гаразд
+  en: NumPy clips the values to the int16 range by itself, so all is fine
+- [x] uk: Значення переповняться й дадуть тріски; спершу `np.clip` або limiter
+  en: Values overflow into cracks; apply `np.clip` or a limiter first
+- [ ] uk: Виникне aliasing, тому перед перетворенням потрібен low-pass фільтр
+  en: Aliasing appears, so a low-pass filter is needed before the conversion
+- [ ] uk: Втратиться лише точність молодших бітів, яку на слух не помітно
+  en: Only the precision of the low bits is lost, which is inaudible
+
+why.uk: Приведення float до int16 не насичує значення: те, що виходить за межі, перетворюється на непередбачувані числа, часто з протилежним знаком, і це чути як гучні тріски. Значення треба обрізати через `np.clip` або привести limiter-ом до допустимого діапазону.
+why.en: Casting float to int16 does not saturate: out-of-range values turn into unpredictable numbers, often with the opposite sign, which sound like loud cracks. Clip with `np.clip` or bring the level into range with a limiter first.
+
+#### 10
+
+uk: Команда хоче поставити агресивний neural noise suppression перед STT, «щоб покращити розпізнавання». Яка позиція правильна?
+en: The team wants to put aggressive neural noise suppression in front of STT "to improve recognition". What is the right position?
+
+- [ ] uk: Це завжди знижує WER, бо модель отримує чистіший сигнал
+  en: It always lowers WER, because the model gets a cleaner signal
+- [ ] uk: Він потрібен лише для 8 kHz, а на 16 kHz шум не впливає на STT
+  en: It is only needed at 8 kHz; at 16 kHz noise does not affect STT
+- [x] uk: Може спотворити мовлення й підняти WER; перевірити на своїх записах
+  en: It can distort speech and raise WER; test it on your own calls
+- [ ] uk: Його треба ставити після STT, щоб очистити від шуму вже готовий текст
+  en: It belongs after STT, to clean the noise out of the finished text
+
+why.uk: Сучасні STT-моделі навчено на шумних даних, а агресивне шумозаглушення може зрізати частину мовлення й додати артефакти, до яких модель не звикла. Тому рішення ухвалюють лише за WER на реальних записах із ним і без нього.
+why.en: Modern STT models are trained on noisy data, while aggressive suppression can cut parts of speech and add artifacts the model has not seen. So the decision is made only by WER on real recordings with and without it.
 
 ## Skill: speech-to-text
 
@@ -387,6 +638,159 @@ en: On recordings with long pauses Whisper outputs phrases nobody said. What is 
 why.uk: Whisper — генеративна модель і на тиші чи музиці часто «вигадує» правдоподібний текст. VAD-фільтр, який подає лише сегменти з мовленням, — стандартний перший захід.
 why.en: Whisper is a generative model and on silence or music it often invents plausible text. A VAD filter that passes only speech segments is the standard first measure.
 
+#### 7
+
+uk: Еталон: «Meeting at 10:30, Dr. Smith», гіпотеза моделі: «meeting at ten thirty doctor smith». Зміст однаковий, але WER високий. Що робити?
+en: Reference: "Meeting at 10:30, Dr. Smith", model hypothesis: "meeting at ten thirty doctor smith". The meaning is the same, but WER is high. What should you do?
+
+- [ ] uk: Порахувати CER замість WER, бо він не залежить від написання
+  en: Compute CER instead of WER, since it does not depend on spelling
+- [x] uk: Застосувати однакову нормалізацію тексту до еталона й гіпотези
+  en: Apply the same text normalisation to reference and hypothesis
+- [ ] uk: Прибрати з набору кліпи з числами, бо вони псують метрику
+  en: Remove clips with numbers from the set, as they spoil the metric
+- [ ] uk: Нічого: модель справді помилилася, і WER це правильно показує
+  en: Nothing: the model really made errors, and WER shows that correctly
+
+why.uk: WER порівнює рядки слово за словом, тож регістр, пунктуація, числа й скорочення дають «помилки» без зміни змісту. Обидва тексти приводять до однакової форми (наприклад, `EnglishTextNormalizer` з Whisper) і лише тоді рахують WER.
+why.en: WER compares strings word by word, so case, punctuation, numbers and abbreviations produce "errors" without any change in meaning. Both texts are brought to one form (for example, Whisper's `EnglishTextNormalizer`) and only then is WER computed.
+
+#### 8
+
+uk: Чому для streaming STT часто беруть CTC- або transducer-моделі (RNN-T), а не encoder-decoder на зразок Whisper?
+en: Why do streaming STT systems often use CTC or transducer (RNN-T) models rather than an encoder-decoder like Whisper?
+
+- [ ] uk: Вони не потребують навчальних даних із транскриптами
+  en: They need no transcribed training data at all
+- [x] uk: Вони видають токени покадрово, щойно надходить аудіо
+  en: They emit tokens frame by frame as audio arrives
+- [ ] uk: Вони працюють із сирим waveform, тому sample rate неважливий
+  en: They work on raw waveform, so the sample rate does not matter
+- [ ] uk: Вони завжди точніші за encoder-decoder на будь-якому аудіо
+  en: They are always more accurate than encoder-decoder on any audio
+
+why.uk: CTC і transducer мають монотонне вирівнювання аудіо й тексту, тож можуть видавати токени, щойно оброблено нові кадри. Encoder-decoder на зразок Whisper розрахований на ціле 30-секундне вікно, тому для стримінгу його доводиться обгортати повторним декодуванням.
+why.en: CTC and transducers align audio and text monotonically, so they can emit tokens as soon as new frames are processed. An encoder-decoder like Whisper is built for a whole 30-second window, so streaming needs a wrapper that re-decodes repeatedly.
+
+#### 9
+
+uk: Whisper транскрибує короткі українські голосові повідомлення, але частина виходить іншою мовою. Що найімовірніше і що зробити?
+en: Whisper transcribes short Ukrainian voice messages, but some come out in another language. What is most likely, and what should you do?
+
+- [x] uk: Автовизначення мови хибить на коротких кліпах; задати `language="uk"`
+  en: Language auto-detection fails on short clips; set `language="uk"`
+- [ ] uk: Модель перекладає все мовою операційної системи; змінити локаль сервера
+  en: The model translates into the OS language; change the server locale
+- [ ] uk: Sample rate занизький для мови; підняти його до 48 kHz
+  en: The sample rate is too low for language; raise it to 48 kHz
+- [ ] uk: Це галюцинації на тиші; збільшити beam size у кілька разів
+  en: These are hallucinations on silence; raise the beam size several times
+
+why.uk: Whisper визначає мову за початком аудіо, і на коротких або змішаних кліпах часто обирає близьку мову. Якщо мова відома, її задають явно, і декодер не вгадує.
+why.en: Whisper detects the language from the start of the audio and on short or mixed clips often picks a related language. When the language is known, set it explicitly so the decoder does not guess.
+
+#### 10
+
+uk: Навіщо WhisperX після транскрибації Whisper запускає окрему wav2vec2-модель?
+en: Why does WhisperX run a separate wav2vec2 model after Whisper transcription?
+
+- [ ] uk: Щоб перекласти готовий транскрипт англійською після розпізнавання
+  en: To translate the finished transcript into English after recognition
+- [ ] uk: Щоб перевірити текст Whisper і виправити в ньому орфографічні помилки
+  en: To re-check Whisper's text and fix the spelling errors in it
+- [x] uk: Для forced alignment: точні word timestamps для вже відомого тексту
+  en: For forced alignment: precise word timestamps for already known text
+- [ ] uk: Щоб визначити, хто говорить, і обійтися без окремої моделі pyannote
+  en: To find out who is speaking, so a separate pyannote model is not needed
+
+why.uk: Whisper дає надійні timestamps переважно на рівні сегментів. WhisperX вирівнює вже відомий текст по аудіо фонемною моделлю й отримує точні межі слів; diarization він робить окремо через pyannote.
+why.en: Whisper gives reliable timestamps mostly at the segment level. WhisperX aligns the already known text to the audio with a phoneme model to get precise word boundaries; it does diarization separately with pyannote.
+
+#### 11
+
+uk: Ви передали у Whisper `initial_prompt="Kubernetes, PostgreSQL, Grafana"`. Що це робить?
+en: You pass `initial_prompt="Kubernetes, PostgreSQL, Grafana"` to Whisper. What does it do?
+
+- [ ] uk: Назавжди додає ці слова у словник моделі, як дообучення
+  en: Adds these words to the model vocabulary for good, like fine-tuning
+- [ ] uk: Гарантує, що ці слова зʼявляться в транскрипті
+  en: Guarantees that these words appear in the transcript
+- [ ] uk: Змінює акустичну частину моделі, щоб вона краще чула терміни
+  en: Changes the acoustic part of the model so it hears the terms better
+- [x] uk: Подає їх декодеру як попередній текст і схиляє до такого написання
+  en: Feeds them to the decoder as prior text, biasing it to those spellings
+
+why.uk: Prompt лише обумовлює декодер, ніби це кінець попереднього транскрипту: модель частіше обирає такі написання й стиль. Ваги не змінюються, а гарантії немає; задовгий список термінів може спричинити вставки неозвучених слів.
+why.en: The prompt only conditions the decoder as if it were the end of the previous transcript, so the model favours those spellings and style. The weights do not change and nothing is guaranteed; an overly long term list can cause insertions of unspoken words.
+
+#### 12
+
+uk: Real-time factor (RTF) — це час обробки, поділений на тривалість аудіо. Модель має RTF 0.1 на вашому GPU. Скільки часу займе година аудіо?
+en: The real-time factor (RTF) is processing time divided by audio duration. A model has an RTF of 0.1 on your GPU. How long will an hour of audio take?
+
+- [ ] uk: 10 годин
+  en: 10 hours
+- [ ] uk: 10 хвилин
+  en: 10 minutes
+- [ ] uk: 1 хвилину
+  en: 1 minute
+- [x] uk: 6 хвилин
+  en: 6 minutes
+
+why.uk: 60 хвилин аудіо × 0.1 = 6 хвилин обробки. RTF менше за 1 означає швидше за реальний час; 10 годин вийшло б, якби поділити на RTF замість множення.
+why.en: 60 minutes of audio × 0.1 = 6 minutes of processing. An RTF below 1 means faster than real time; 10 hours would come from dividing by the RTF instead of multiplying.
+
+#### 13
+
+uk: З чого складається diarization error rate (DER)?
+en: What makes up the diarization error rate (DER)?
+
+- [x] uk: Пропущене мовлення, хибні спрацювання й плутанина мовців за тривалістю
+  en: Missed speech, false alarms and speaker confusion as a share of speech time
+- [ ] uk: Частка неправильно розпізнаних слів, порахована окремо для кожного мовця
+  en: The share of misrecognised words, computed separately for each speaker
+- [ ] uk: Різниця між справжньою і знайденою кількістю мовців у розмові
+  en: The difference between the true and the detected number of speakers in the call
+- [ ] uk: Середня похибка word timestamps відносно еталона, виміряна в секундах
+  en: The mean error of word timestamps against the reference, measured in seconds
+
+why.uk: DER рахують за часом: тривалість пропущеного мовлення, хибно знайденого мовлення і мовлення, приписаного не тому мовцю, ділять на загальну тривалість мовлення в еталоні. Текст і кількість слів у ньому не беруть участі.
+why.en: DER is time-based: the duration of missed speech, falsely detected speech and speech assigned to the wrong speaker, divided by the total speech duration in the reference. The text and its words play no part.
+
+#### 14
+
+uk: Чому година аудіо в streaming STT часто дорожча, ніж у batch-транскрибації?
+en: Why does an hour of audio often cost more in streaming STT than in batch transcription?
+
+- [ ] uk: Streaming-моделі завжди значно більші за batch-моделі
+  en: Streaming models are always much larger than batch models
+- [x] uk: Кожен одночасний потік тримає резерв потужності, і батчити важче
+  en: Each live stream reserves capacity and is harder to batch
+- [ ] uk: Streaming передає аудіо без стиснення, тому ви платите за трафік
+  en: Streaming sends uncompressed audio, so you pay for the traffic
+- [ ] uk: Batch-обробка запускає лише encoder і пропускає декодер
+  en: Batch processing runs only the encoder and skips the decoder
+
+why.uk: Batch може щільно пакувати багато файлів на GPU і працювати в непікові години, а streaming має відповідати за сотні мілісекунд для кожного живого потоку. Тому для аналітики після дзвінка зазвичай беруть batch, а streaming — лише там, де текст потрібен одразу.
+why.en: Batch can pack many files densely onto a GPU and run off-peak, while streaming must answer within hundreds of milliseconds for every live stream. That is why post-call analytics usually uses batch, and streaming is kept for cases that need the text right away.
+
+#### 15
+
+uk: Двогодинний запис ріжуть на рівні шматки по 30 секунд і транскрибують кожен окремо. На стиках губляться й калічаться слова. Що це виправить?
+en: A two-hour recording is cut into even 30-second pieces and each is transcribed separately. Words get lost and garbled at the joins. What fixes this?
+
+- [ ] uk: Різати на шматки по 5 секунд, щоб стиків було більше, але коротших
+  en: Cut into 5-second pieces so there are more joins, but shorter ones
+- [ ] uk: Перетворити запис на 8 kHz, щоб у 30 секунд вміщалося більше мовлення
+  en: Convert the recording to 8 kHz so 30 seconds hold more speech
+- [x] uk: Різати в паузах за VAD або з перекриттям і прибирати дублікати
+  en: Cut at VAD pauses, or with overlap and dedup at the joins
+- [ ] uk: Транскрибувати кожен шматок двічі й залишати довший результат
+  en: Transcribe each piece twice and keep the longer result
+
+why.uk: Фіксований розріз потрапляє посеред слова, і жоден шматок не має його повністю. Межі в паузах, знайдених VAD, або перекриття з подальшим зведенням дублікатів за timestamps зберігають слова цілими; sample rate не змінює тривалості аудіо.
+why.en: A fixed cut lands mid-word, and no piece holds the whole word. Boundaries at VAD-detected pauses, or overlap followed by dedup by timestamps, keep words whole; the sample rate does not change the audio's duration.
+
 ### Quiz: advanced
 
 #### 1
@@ -456,6 +860,108 @@ en: Word timestamps from STT and segments from diarization disagree where speake
 
 why.uk: Час — єдиний спільний ключ між двома системами, тому слова розподіляють за перетином інтервалів. Перекриття мовлення — відоме слабке місце, його варто позначати й враховувати в DER, а текстові евристики ігнорують акустику.
 why.en: Time is the only shared key between the two systems, so words are assigned by interval overlap. Overlapped speech is a known weak spot that should be flagged and counted in DER, while text-only heuristics ignore the acoustics.
+
+#### 5
+
+uk: Дві моделі мають однаковий WER 6% на медичних диктовках, але одна інколи пропускає «не» («алергії не виявлено» → «алергії виявлено»). Що це каже про оцінювання?
+en: Two models have the same 6% WER on medical dictation, but one sometimes drops "no" ("no allergies found" → "allergies found"). What does this say about the evaluation?
+
+- [ ] uk: Нічого: однаковий WER означає однакову придатність для продукту
+  en: Nothing: equal WER means equal fitness for the product
+- [ ] uk: Треба перейти на CER, бо він краще ловить короткі слова
+  en: Switch to CER, because it catches short words better
+- [x] uk: WER зважує всі слова однаково; критичні слова міряти окремо
+  en: WER weighs all words equally; track critical words separately
+- [ ] uk: Треба порахувати WER без нормалізації, і тоді різниця проявиться
+  en: Compute WER without normalisation, and then the gap will show up
+
+why.uk: Для WER пропущене «не» важить стільки ж, скільки пропущений артикль, хоча зміст стає протилежним. Для продукту потрібні додаткові метрики на критичних словах: заперечення, дозування, назви препаратів, числа.
+why.en: For WER a dropped "no" weighs the same as a dropped article, even though the meaning flips. A product needs extra metrics on critical words: negations, doses, drug names, numbers.
+
+#### 6
+
+uk: На довгих записах `faster-whisper` інколи «застрягає» і повторює ту саму фразу десятки сегментів поспіль. Який захід найдоречніший?
+en: On long recordings `faster-whisper` sometimes gets stuck and repeats the same phrase for dozens of segments in a row. Which measure fits best?
+
+- [x] uk: Вимкнути `condition_on_previous_text`, щоб помилка не переходила далі
+  en: Turn off `condition_on_previous_text` so the error does not carry on
+- [ ] uk: Збільшити вікно моделі з 30 до 120 секунд, щоб вона бачила більше
+  en: Widen the model window from 30 to 120 seconds so it sees more context
+- [ ] uk: Перейти з `float16` на `int8`, бо квантизація прибирає повтори
+  en: Switch from `float16` to `int8`, since quantisation removes repeats
+- [ ] uk: Задати `temperature=0` без fallback, щоб декодування стало стабільнішим
+  en: Set `temperature=0` with no fallback so decoding becomes steadier
+
+why.uk: Коли `condition_on_previous_text` увімкнено, текст попереднього вікна стає промптом для наступного, тож зациклення тягнеться далі. Вимкнення розриває цикл ціною трохи гіршої узгодженості між вікнами, а temperature fallback разом із `compression_ratio_threshold` якраз допомагають виходити з повторів; вікно моделі фіксоване й дорівнює 30 секундам.
+why.en: With `condition_on_previous_text` on, the previous window's text becomes the prompt for the next one, so the loop keeps going. Turning it off breaks the loop at the cost of slightly weaker consistency across windows, while temperature fallback with `compression_ratio_threshold` is what helps escape repeats; the model window is fixed at 30 seconds.
+
+#### 7
+
+uk: Щоб краще розпізнавати назви препаратів, команда додала в hints 500 назв із максимальним boost. WER на кліпах із цими назвами впав. Що перевірити перед релізом?
+en: To recognise drug names better, the team added 500 names to the hints with maximum boost. WER on clips with these names dropped. What must you check before release?
+
+- [x] uk: Чи не вставляє модель назви, яких не казали: кліпи без цих термінів
+  en: Whether the model inserts names nobody said: clips without the terms
+- [ ] uk: Нічого: падіння WER на цільових кліпах доводить, що зміна безпечна
+  en: Nothing: the WER drop on target clips proves the change is safe
+- [ ] uk: Чи не зросла вартість, бо кожен hint тарифікується як секунда аудіо
+  en: Whether cost went up, since every hint is billed as a second of audio
+- [ ] uk: Чи підтримує модель 8 kHz, бо hints працюють лише з аудіо 16 kHz
+  en: Whether the model supports 8 kHz, as hints only work with 16 kHz audio
+
+why.uk: Сильний boost зсуває декодер до термінів, і на схожих за звучанням словах модель починає вставляти назви, яких не казали. Без контрольного набору без цих термінів покращення на цільових кліпах приховує регресію на решті трафіку.
+why.en: A strong boost pulls the decoder toward the terms, and on similar-sounding words the model starts inserting names nobody said. Without a control set lacking these terms, the gain on target clips hides a regression on the rest of the traffic.
+
+#### 8
+
+uk: Команда хоче live-субтитри на self-hosted Whisper large: кожні 500 ms наново декодувати весь накопичений буфер фрази. Яка головна проблема?
+en: The team wants live captions on self-hosted Whisper large: every 500 ms re-decode the whole accumulated phrase buffer. What is the main problem?
+
+- [ ] uk: Whisper повертає текст лише після 30 секунд аудіо, тож затримка завжди 30 секунд
+  en: Whisper returns text only after 30 s of audio, so latency is always 30 s
+- [ ] uk: Whisper не підтримує українську мову в режимі реального часу
+  en: Whisper does not support the Ukrainian language in real time
+- [ ] uk: GPU не може обробляти більше ніж один запит одночасно
+  en: A GPU cannot process more than one request at the same time
+- [x] uk: Обчислення ростуть разом із буфером, а partial постійно «стрибає»
+  en: Compute grows with the buffer, and partials keep jumping
+
+why.uk: Кожне повторне декодування обробляє весь буфер, тож вартість на потік швидко росте, а текст змінюється між проходами. Короткі вікна з фіксацією стабільного префікса або нативно streaming-модель (CTC, transducer) роблять живі субтитри дешевшими й стабільнішими; короткий вхід Whisper просто доповнює тишею до 30 секунд.
+why.en: Every re-decode processes the whole buffer, so cost per stream grows fast and the text changes between passes. Short windows that commit a stable prefix, or a natively streaming model (CTC, transducer), make live captions cheaper and steadier; Whisper simply pads short input with silence to 30 seconds.
+
+#### 9
+
+uk: Дзвінки записано в mono, і в кожному завжди два учасники, але pyannote часто знаходить 3–4 мовців. Що зробити насамперед?
+en: Calls are recorded in mono and always have two participants, yet pyannote often finds 3–4 speakers. What should you do first?
+
+- [ ] uk: Обʼєднати всіх зайвих мовців із тим, хто говорить найдовше
+  en: Merge all the extra speakers into the one who talks the longest
+- [x] uk: Передати `num_speakers=2` у pipeline, бо кількість відома
+  en: Pass `num_speakers=2` to the pipeline, since the count is known
+- [ ] uk: Перейти на 8 kHz, щоб зменшити кількість голосів у записі
+  en: Switch to 8 kHz to reduce the number of voices in the recording
+- [ ] uk: Відмовитися від diarization і розставити мовців через LLM
+  en: Drop diarization and let an LLM assign the speakers by text
+
+why.uk: Без обмеження кластеризація може розщепити одного мовця на кількох через зміну тону чи шум. Pipeline pyannote приймає `num_speakers` або `min_speakers`/`max_speakers`, а коли є запис по каналах, ще надійніше розділити мовців за каналами.
+why.en: Without a constraint, clustering can split one speaker into several because of tone changes or noise. The pyannote pipeline accepts `num_speakers` or `min_speakers`/`max_speakers`, and when per-channel recordings exist, splitting speakers by channel is even more reliable.
+
+#### 10
+
+uk: На 20 кліпах нова модель має WER 9.5% проти 10.0% у старої. Менеджер хоче оголосити покращення. Що правильно?
+en: On 20 clips the new model has 9.5% WER against 10.0% for the old one. The manager wants to announce an improvement. What is right?
+
+- [ ] uk: Покращення доведено, бо будь-яке зниження WER статистично значуще
+  en: The gain is proven, since any drop in WER is statistically significant
+- [ ] uk: Перерахувати WER ще кілька разів на тих самих кліпах і взяти середнє
+  en: Recompute WER a few more times on the same clips and take the mean
+- [ ] uk: Перейти на CER, бо на малих наборах він значно точніший за WER
+  en: Switch to CER, because on small sets it is much more precise than WER
+- [x] uk: 20 кліпів замало: розширити набір і порахувати bootstrap-інтервал
+  en: 20 clips are too few: grow the set and use a bootstrap interval
+
+why.uk: Різниця 0.5 п. п. на 20 кліпах легко виникає випадково, бо кілька складних кліпів визначають результат. Bootstrap по кліпах або парний тест показує, чи різниця стійка; повторний підрахунок на тих самих даних дає той самий детермінований результат.
+why.en: A 0.5 pp gap on 20 clips easily arises by chance, as a few hard clips drive the result. A bootstrap over clips or a paired test shows whether the gap holds; recomputing on the same data gives the same deterministic result.
 
 ## Skill: text-to-speech
 
@@ -597,6 +1103,152 @@ en: What is the main reason to choose a local open TTS model (for example, Kokor
 why.uk: Локальна модель знімає питання передачі тексту провайдеру й оплати за обсяг, але якість і швидкість залежать від моделі та заліза. Вимоги до згоди на клонування не залежать від того, де працює модель.
 why.en: A local model removes the issues of sending text to a provider and paying per volume, but quality and speed depend on the model and hardware. Consent requirements for cloning do not depend on where the model runs.
 
+#### 7
+
+uk: У класичному нейронному TTS-пайплайні акустична модель видає mel-спектрограму. Що робить vocoder?
+en: In a classic neural TTS pipeline the acoustic model outputs a mel spectrogram. What does the vocoder do?
+
+- [x] uk: Перетворює спектрограму на звуковий сигнал (waveform)
+  en: Turns the spectrogram into an audio waveform
+- [ ] uk: Перетворює текст на фонеми перед акустичною моделлю
+  en: Converts text into phonemes before the acoustic model
+- [ ] uk: Стискає готове аудіо в MP3 чи Opus для передачі мережею
+  en: Compresses the finished audio into MP3 or Opus for the network
+- [ ] uk: Обирає тембр голосу за ID диктора з каталогу
+  en: Picks the voice timbre from a speaker ID in the catalogue
+
+why.uk: Класичний ланцюжок: нормалізація тексту → фонеми (G2P) → акустична модель (mel) → vocoder (наприклад, HiFi-GAN) → waveform. Текст у фонеми перетворює front-end, а стиснення в MP3 чи Opus — окремий крок кодування.
+why.en: The classic chain is text normalisation → phonemes (G2P) → acoustic model (mel) → vocoder (for example, HiFi-GAN) → waveform. The front-end turns text into phonemes, and compressing to MP3 or Opus is a separate encoding step.
+
+#### 8
+
+uk: Багато сучасних TTS-моделей побудовані як мовна модель над нейронним аудіокодеком і генерують мовлення авторегресійно. Що саме передбачає така модель?
+en: Many modern TTS models are built as a language model over a neural audio codec and generate speech autoregressively. What exactly does such a model predict?
+
+- [ ] uk: Значення семплів PCM одне за одним, з частотою 24 kHz
+  en: PCM sample values one by one, at a rate of 24 kHz
+- [ ] uk: Текстові токени, які потім озвучує rule-based синтезатор
+  en: Text tokens that a rule-based synthesiser then voices
+- [x] uk: Дискретні токени кодека, які декодер перетворює на звук
+  en: Discrete codec tokens that a decoder turns into sound
+- [ ] uk: Готові кадри MP3, які клієнт відтворює без жодного декодування
+  en: Ready MP3 frames that the client plays without any decoding
+
+why.uk: Нейронний кодек стискає аудіо в короткі послідовності дискретних токенів, тож модель передбачає їх так само, як LLM передбачає текстові токени, а декодер кодека відновлює waveform. Передбачати сирі семпли означало б послідовність у десятки чи сотні разів довшу.
+why.en: A neural codec compresses audio into short sequences of discrete tokens, so the model predicts them the way an LLM predicts text tokens, and the codec decoder reconstructs the waveform. Predicting raw samples would mean a sequence tens to hundreds of times longer.
+
+#### 9
+
+uk: У тексті стоїть «W3C», а синтез має вимовити «World Wide Web Consortium», хоча сам текст лишається зі скороченням. Який елемент SSML підставляє фразу для вимови?
+en: The text contains "W3C", and synthesis must say "World Wide Web Consortium" while the text itself keeps the abbreviation. Which SSML element substitutes a phrase for pronunciation?
+
+- [ ] `<say-as>`
+- [ ] `<phoneme>`
+- [ ] `<emphasis>`
+- [x] `<sub>`
+
+why.uk: `<sub alias="World Wide Web Consortium">W3C</sub>` вимовляє значення `alias` замість вмісту. `<say-as>` підказує, як інтерпретувати вміст (наприклад, по літерах), `<phoneme>` задає вимову того самого слова фонетичним записом, а `<emphasis>` — наголос.
+why.en: `<sub alias="World Wide Web Consortium">W3C</sub>` speaks the `alias` value instead of the content. `<say-as>` hints how to interpret the content (for example, letter by letter), `<phoneme>` sets the pronunciation of the same word via a phonetic transcription, and `<emphasis>` sets stress.
+
+#### 10
+
+uk: Слухачі кажуть, що голос чіткий, але монотонний: питання звучать як твердження, а всі слова наголошено однаково. Яку властивість мовлення вони описують?
+en: Listeners say the voice is clear but monotone: questions sound like statements and every word gets the same stress. Which property of speech are they describing?
+
+- [ ] uk: Sample rate і частотний діапазон синтезованого голосу
+  en: The sample rate and frequency range of the synthetic voice
+- [x] uk: Просодію: інтонацію, ритм, наголос і темп мовлення
+  en: Prosody: the intonation, rhythm, stress and pace of speech
+- [ ] uk: Тембр, тобто впізнаване забарвлення голосу диктора
+  en: Timbre, the recognisable colour of the speaker's voice
+- [ ] uk: Розбірливість окремих звуків і слів у реченні
+  en: Intelligibility of individual sounds and words in a sentence
+
+why.uk: Просодія — це мелодика й ритм мовлення, і саме вона найбільше впливає на природність. Тембр визначає, хто говорить, а розбірливість слухачі вже оцінили як добру; на просодію впливають пунктуація, контекст і теги на кшталт `<prosody>` чи `<emphasis>`.
+why.en: Prosody is the melody and rhythm of speech, and it affects naturalness most. Timbre defines who is speaking, and listeners already rated intelligibility as good; prosody is shaped by punctuation, context and tags such as `<prosody>` or `<emphasis>`.
+
+#### 11
+
+uk: У звіті про нову TTS-модель наведено MOS 4,3. Що вимірює ця метрика?
+en: A report on a new TTS model gives a MOS of 4.3. What does this metric measure?
+
+- [ ] uk: Частку слів, які STT правильно розпізнав у синтезованому аудіо
+  en: The share of words STT recognised correctly in synthesised audio
+- [ ] uk: Відношення часу синтезу до тривалості отриманого аудіо
+  en: The ratio of synthesis time to the duration of the resulting audio
+- [ ] uk: Відношення сигнал/шум у синтезованому аудіо в децибелах
+  en: The signal-to-noise ratio of the synthesised audio in decibels
+- [x] uk: Середню оцінку слухачів за шкалою 1–5 для якості звучання
+  en: Listeners' average rating of audio quality on a 1–5 scale
+
+why.uk: MOS (Mean Opinion Score) — субʼєктивна оцінка людей, тож її можна порівнювати лише в межах одного тесту з тими самими текстами й слухачами. Частка розпізнаних слів — це STT round-trip, а відношення часу синтезу до тривалості аудіо — RTF.
+why.en: MOS (Mean Opinion Score) is a subjective human rating, so it is comparable only within one test with the same texts and listeners. The share of recognised words is an STT round-trip, and the ratio of synthesis time to audio duration is RTF.
+
+#### 12
+
+uk: Ви синтезуєте тестові речення, розпізнаєте їх через STT і рахуєте WER відносно вихідного тексту. Що перевіряє такий STT round-trip?
+en: You synthesise test sentences, transcribe them with STT and compute WER against the source text. What does such an STT round-trip check?
+
+- [ ] uk: Наскільки природно й приємно звучить голос для слухачів
+  en: How natural and pleasant the voice sounds to listeners
+- [ ] uk: Чи збігається тембр клонованого голосу з оригіналом
+  en: Whether a cloned voice's timbre matches the original
+- [x] uk: Розбірливість: чи впізнавані слова, числа й терміни
+  en: Intelligibility: are words, numbers and terms recognisable
+- [ ] uk: Time to first audio і стабільність streaming-синтезу
+  en: Time to first audio and the stability of streaming synthesis
+
+why.uk: Round-trip ловить пропущені чи спотворені слова й неправильно прочитані числа. Природності він не вимірює: монотонне мовлення може мати нульовий WER, тому для неї потрібні тести зі слухачами.
+why.en: A round-trip catches skipped or garbled words and wrongly read numbers. It does not measure naturalness: monotone speech can have zero WER, so naturalness needs listening tests.
+
+#### 13
+
+uk: Відповідь LLM для голосового асистента містить `**жирний**` текст, маркований список і посилання `https://...`. Що станеться під час синтезу і що з цим робити?
+en: An LLM reply for a voice assistant contains `**bold**` text, a bulleted list and a `https://...` link. What happens during synthesis and what should you do?
+
+- [ ] uk: TTS сам прибере всю розмітку, тож нічого робити взагалі не треба
+  en: TTS strips all markup by itself, so there is nothing to do at all
+- [ ] uk: Markdown перетвориться на SSML і лише змінить інтонацію
+  en: Markdown turns into SSML and only changes the intonation
+- [ ] uk: Синтез впаде, бо TTS API відхиляють будь-які спецсимволи
+  en: Synthesis fails, because TTS APIs reject any special characters
+- [x] uk: Розмітку прочитають уголос: просити розмовний стиль, чистити текст
+  en: It is read aloud: prompt for spoken style and clean the text
+
+why.uk: Текст для екрана не підходить для слуху: зірочки, маркери списку й довгі URL читаються буквально або незграбно. У prompt варто просити короткі речення без розмітки, а перед TTS прибирати залишки фільтром.
+why.en: Text written for a screen does not suit the ear: asterisks, list markers and long URLs are read literally or awkwardly. Ask in the prompt for short sentences without markup, and strip leftovers with a filter before TTS.
+
+#### 14
+
+uk: Синтез читає «SQL» і «FBI» як одне слово, а потрібно по літерах. Яке рішення типове для рушіїв із підтримкою SSML?
+en: Synthesis reads "SQL" and "FBI" as single words, but they should be spelled out. Which fix is typical for engines that support SSML?
+
+- [ ] uk: Записати скорочення малими літерами, щоб модель його не впізнала
+  en: Write the abbreviation in lower case so the model does not recognise it
+- [x] `<say-as interpret-as="characters">`
+- [ ] `<prosody rate="x-slow">`
+- [ ] `<emphasis level="strong">`
+
+why.uk: `<say-as interpret-as="characters">` просить читати вміст по символах; конкретні значення `interpret-as` залежать від рушія, але `characters` підтримують основні SSML-рушії. Не всі TTS API приймають SSML, тоді те саме робить нормалізатор, наприклад заміною на «es-kju-el».
+why.en: `<say-as interpret-as="characters">` asks to read the content character by character; the exact `interpret-as` values depend on the engine, but the major SSML engines support `characters`. Not every TTS API accepts SSML; then the normaliser does the same, for example by rewriting it as "ess cue ell".
+
+#### 15
+
+uk: Той самий текст, синтезований двічі тією самою моделлю й голосом, звучить трохи по-різному: інша інтонація, інші паузи. Чому так буває?
+en: The same text, synthesised twice with the same model and voice, sounds slightly different: other intonation, other pauses. Why does this happen?
+
+- [ ] uk: Провайдер щоразу випадково підставляє інший голос із каталогу
+  en: The provider randomly substitutes another voice from the catalogue
+- [x] uk: Багато нейронних моделей семплюють вихід, тож він недетермінований
+  en: Many neural models sample their output, so it is not deterministic
+- [ ] uk: Швидкість мережі змінює темп, з яким відтворюється аудіо
+  en: Network speed changes the pace at which the audio is played
+- [ ] uk: CDN провайдера кешує й повертає старі версії аудіофайлів
+  en: The provider's CDN caches and returns old versions of audio files
+
+why.uk: Авторегресійні моделі, як і LLM, семплюють токени, тож кожен запуск дає трохи інше прочитання. Фрази, що мають звучати однаково (наприклад, у IVR), краще синтезувати один раз і кешувати, а тести будувати на метриках, а не на побайтовому порівнянні.
+why.en: Autoregressive models, like LLMs, sample tokens, so each run gives a slightly different reading. Phrases that must sound the same (for example, in an IVR) are better synthesised once and cached, and tests should rely on metrics rather than byte-for-byte comparison.
+
 ### Quiz: advanced
 
 #### 1
@@ -666,6 +1318,108 @@ en: A client wants the agent to make outbound calls to customers in the CEO's cl
 
 why.uk: Окрім згоди власника голосу, діють правила для автоматизованих дзвінків: наприклад, FCC у 2024 році визнала AI-згенеровані голоси «штучними» в розумінні TCPA, тож на такі дзвінки поширюються вимоги про згоду отримувачів. Приховування синтетичного голосу також підриває довіру й полегшує шахрайство.
 why.en: Besides the voice owner's consent, rules for automated calls apply: for example, in 2024 the FCC ruled that AI-generated voices are "artificial" under the TCPA, so recipient consent requirements apply to such calls. Hiding a synthetic voice also erodes trust and makes fraud easier.
+
+#### 5
+
+uk: Після переходу на авторегресійну codec-based TTS-модель у довгих абзацах зрідка пропадають чи повторюються слова, а в кінці трапляється невиразне бурмотіння. Що робити в production?
+en: After moving to an autoregressive codec-based TTS model, long paragraphs occasionally lose or repeat words and sometimes end in unintelligible babble. What do you do in production?
+
+- [ ] uk: Повернутися з PCM на MP3, бо такі артефакти дає формат виводу
+  en: Go back from PCM to MP3, because the output format causes such artefacts
+- [x] uk: Синтезувати помірними шматками й перевіряти STT round-trip з повтором
+  en: Synthesise moderate chunks and verify them via STT round-trip with retry
+- [ ] uk: Подавати весь документ одним запитом, щоб модель бачила повний контекст
+  en: Send the whole document in one request so the model sees the full context
+- [ ] uk: Підвищити sample rate, щоб модель мала більше кадрів на кожне слово з тексту
+  en: Raise the sample rate so the model has more frames for each word of the text
+
+why.uk: На довгих входах авторегресійна модель може втратити вирівнювання з текстом, подібно до галюцинацій LLM. Коротші шматки зменшують ризик, а автоматична перевірка round-trip ловить збої, і повторний синтез через семплювання зазвичай дає інший результат; для realtime повтор додає latency, тож там збої краще логувати й аналізувати.
+why.en: On long inputs an autoregressive model can lose alignment with the text, much like LLM hallucinations. Shorter chunks reduce the risk, an automatic round-trip check catches failures, and resynthesis usually gives a different result thanks to sampling; in realtime a retry adds latency, so there failures are better logged and analysed.
+
+#### 6
+
+uk: Ви озвучуєте відповідь LLM реченнями, кожне окремим HTTP-запитом. Між реченнями чути стрибки гучності й інтонації, і кожне звучить як початок нової розмови. Що найкраще це виправить, не погіршивши time to first audio?
+en: You voice an LLM reply sentence by sentence, each in a separate HTTP request. Loudness and intonation jump between sentences, and each sounds like the start of a new conversation. What fixes this best without hurting time to first audio?
+
+- [ ] uk: Чекати на повну відповідь LLM і синтезувати її одним запитом
+  en: Wait for the full LLM reply and synthesise it in one request
+- [ ] uk: Нормалізувати гучність кожного шматка, а інтонацію лишити такою, як є
+  en: Normalise each chunk's loudness and leave the intonation exactly as it is
+- [ ] uk: Різати відповідь на шматки фіксованої довжини замість речень
+  en: Cut the reply into fixed-length pieces instead of sentences
+- [x] uk: Streaming-сесія з контекстом між шматками чи сусідній текст у запиті
+  en: A streaming session with context across chunks, or passing nearby text
+
+why.uk: Незалежний запит не знає, що прозвучало до нього, тож модель синтезує кожне речення як початок. Streaming-сесія з контекстом (наприклад, WebSocket з input streaming) або параметри з попереднім і наступним текстом, які пропонують деякі провайдери, зберігають безперервну просодію; нормалізація гучності виправляє лише гучність.
+why.en: An independent request does not know what was said before it, so the model synthesises each sentence as a beginning. A streaming session with context (for example, a WebSocket with input streaming) or the previous/next text parameters some providers offer keep prosody continuous; loudness normalisation fixes only loudness.
+
+#### 7
+
+uk: Основний TTS-провайдер іноді повертає помилку посеред довгої відповіді, і сервіс перемикається на локальну модель з іншим голосом. Як правильно організувати fallback?
+en: The main TTS provider sometimes fails in the middle of a long reply, and the service switches to a local model with a different voice. How should the fallback work?
+
+- [ ] uk: Перемикатися посеред речення, щойно прийшла помилка, щоб не було паузи
+  en: Switch mid-sentence as soon as the error arrives, so there is no pause
+- [x] uk: Перемикатися на межі речення й лишатися на fallback-голосі до кінця сесії
+  en: Switch at a sentence boundary and keep the fallback voice for the session
+- [ ] uk: Не робити fallback, бо тиша для користувача краща, ніж інший голос
+  en: Skip the fallback, because silence is better for the user than another voice
+- [ ] uk: Чергувати провайдерів на кожному реченні, щоб розподілити навантаження
+  en: Alternate providers on every sentence to spread the load between them
+
+why.uk: Зміна голосу посеред речення звучить як збій, а перемикання туди й назад — як дві різні людини. Невдале речення варто синтезувати fallback-голосом від початку, а повернення до основного провайдера відкласти до нової сесії; довга тиша ламає діалог сильніше, ніж зміна голосу.
+why.en: A voice change mid-sentence sounds like a glitch, and switching back and forth sounds like two different people. Resynthesise the failed sentence from its start with the fallback voice and defer the return to the main provider until a new session; long silence breaks the dialogue more than a voice change does.
+
+#### 8
+
+uk: Треба обрати між двома TTS-провайдерами для україномовного продукту. Обидва публікують високий MOS. Як порівняти їх чесно?
+en: You must choose between two TTS providers for a Ukrainian-language product. Both publish a high MOS. How do you compare them fairly?
+
+- [ ] uk: Порівняти опубліковані MOS: вища цифра означає кращу якість
+  en: Compare the published MOS: the higher figure means better quality
+- [x] uk: Сліпий попарний тест на ваших текстах із багатьма слухачами плюс round-trip
+  en: A blind pairwise test on your texts with many listeners, plus a round-trip
+- [ ] uk: Порахувати лише WER round-trip: нижчий WER означає природніший голос
+  en: Compute only the round-trip WER: lower WER means a more natural voice
+- [ ] uk: Інженер команди слухає по кілька демо на сайтах обох провайдерів і обирає кращий
+  en: A team engineer listens to a few demos on both providers' sites and picks the best
+
+why.uk: MOS із різних досліджень непорівнянні: інші слухачі, тексти й мови. Сліпе попарне порівняння тих самих речень надійніше виявляє різницю, доменні тексти з числами й іменами показують проблеми нормалізації, а round-trip додає розбірливість; демо провайдерів завжди відібрані.
+why.en: MOS figures from different studies are not comparable: other listeners, texts and languages. A blind pairwise comparison of the same sentences detects differences more reliably, domain texts with numbers and names expose normalisation issues, and the round-trip adds intelligibility; provider demos are always cherry-picked.
+
+#### 9
+
+uk: Голосовий асистент банку українською читає суми й дати: «1 250,50 грн», «до 3 березня». Вбудована нормалізація провайдера часто помиляється з відмінками числівників. Яке рішення надійніше?
+en: A bank's Ukrainian voice assistant reads amounts and dates: "1 250,50 грн", "до 3 березня". The provider's built-in normalisation often gets the numeral case endings wrong. Which fix is more reliable?
+
+- [ ] uk: Покладатися на нормалізацію провайдера, бо вона однаково працює для всіх мов
+  en: Rely on the provider's normalisation, because it works equally for all languages
+- [ ] uk: Прибрати числа з голосових відповідей і казати «сума на вашому рахунку»
+  en: Remove numbers from voice replies and say "the amount in your account"
+- [ ] uk: Обгорнути кожне число в `<phoneme>` з IPA-записом усіх можливих цифр
+  en: Wrap every number in `<phoneme>` with an IPA transcription of the digits
+- [x] uk: Власний нормалізатор сум, дат і телефонів із тестами, текст для екрана окремо
+  en: Own tested normaliser for amounts, dates and phones; screen text kept apart
+
+why.uk: Українські числівники змінюються за відмінками й родами («до третього березня», «пʼятдесят копійок»), і загальні нормалізатори тут часто помиляються. Детермінований нормалізатор для структурованих сутностей дає передбачуваний результат, який можна покрити тестами; `<phoneme>` для кожного числа неможливо підтримувати, і не всі API приймають SSML.
+why.en: Ukrainian numerals change by case and gender ("до третього березня", "пʼятдесят копійок"), and generic normalisers often get them wrong. A deterministic normaliser for structured entities gives predictable output that tests can cover; `<phoneme>` for every number is unmaintainable, and not every API accepts SSML.
+
+#### 10
+
+uk: Сервіс будує SSML конкатенацією рядків і вставляє імʼя клієнта з CRM. На клієнті «Johnson & Johnson» запит падає, а хтось вписав у поле імені `<break time="10s"/>`. Що виправити?
+en: A service builds SSML by string concatenation and inserts the customer name from the CRM. The request fails for "Johnson & Johnson", and someone typed `<break time="10s"/>` into the name field. What do you fix?
+
+- [ ] uk: Видаляти з імен усі неалфавітні символи, зокрема апострофи й дефіси
+  en: Strip every non-letter character from names, apostrophes and hyphens included
+- [ ] uk: Обгорнути імʼя в `<say-as interpret-as="characters">`, щоб теги не діяли
+  en: Wrap the name in `<say-as interpret-as="characters">` so tags have no effect
+- [x] uk: Екранувати спецсимволи XML у даних користувача перед вставкою в SSML
+  en: Escape XML special characters in user data before inserting it into SSML
+- [ ] uk: Перейти на простий текст лише для клієнтів із незвичними іменами
+  en: Switch to plain text only for customers with unusual names
+
+why.uk: SSML — це XML: неекрановані `&` і `<` ламають розбір, а розмітка з даних користувача виконується як інʼєкція, як у SQL. Треба екранувати (`&amp;`, `&lt;`) або будувати документ XML-бібліотекою; видалення символів псує справжні імена, а `<say-as>` не допомагає, бо вкладені теги однаково розбираються.
+why.en: SSML is XML: unescaped `&` and `<` break parsing, and markup from user data is executed as an injection, like in SQL. Escape it (`&amp;`, `&lt;`) or build the document with an XML library; stripping characters breaks real names, and `<say-as>` does not help because nested tags are still parsed.
 
 ## Skill: realtime-voice
 
@@ -811,6 +1565,159 @@ en: In which format does Twilio Media Streams send call audio to your WebSocket 
 why.uk: Media Streams шле JSON-повідомлення `media` з μ-law 8 kHz у base64, і назад приймає той самий формат. Тому між телефонією і моделлю, що очікує, наприклад, PCM 24 kHz, потрібне перекодування й resampling, якщо модель не приймає μ-law напряму.
 why.en: Media Streams sends JSON `media` messages with base64 8 kHz μ-law and accepts the same format back. So between telephony and a model that expects, say, 24 kHz PCM you need transcoding and resampling, unless the model accepts μ-law directly.
 
+#### 7
+
+uk: Чим speech-to-speech модель (наприклад, через OpenAI Realtime API) принципово відрізняється від chained-пайплайна STT → LLM → TTS?
+en: How does a speech-to-speech model (for example, via the OpenAI Realtime API) fundamentally differ from a chained STT → LLM → TTS pipeline?
+
+- [ ] uk: Вона спершу транскрибує мову, а відповідь синтезує окремим TTS-сервісом
+  en: It first transcribes speech and voices the reply with a separate TTS service
+- [x] uk: Одна модель приймає аудіо й одразу генерує аудіо, чуючи інтонацію й тон
+  en: One model takes audio in and generates audio out, hearing intonation and tone
+- [ ] uk: Вона працює лише з текстом, а аудіо конвертує браузер користувача
+  en: It works only with text, and the user's browser converts the audio
+- [ ] uk: Вона не підтримує tool calls, тому годиться лише для балачок
+  en: It does not support tool calls, so it suits only small talk
+
+why.uk: Speech-to-speech прибирає окремі кроки STT і TTS, що зменшує latency, і зберігає паралінгвістику (емоцію, вагання), яка губиться в транскрипті. Realtime API підтримують function calling, а транскрипт вхідного аудіо, якщо ввімкнений, генерується окремо й не є тим, на чому міркує модель.
+why.en: Speech-to-speech removes the separate STT and TTS steps, which lowers latency, and keeps paralinguistic cues (emotion, hesitation) that a transcript loses. Realtime APIs support function calling, and the input audio transcript, when enabled, is produced separately and is not what the model reasons over.
+
+#### 8
+
+uk: Яку затримку варто вимірювати як головну метрику швидкості голосового агента?
+en: Which delay should be measured as the main speed metric of a voice agent?
+
+- [ ] uk: Час LLM від запиту до останнього згенерованого токена
+  en: The LLM's time from request to the last generated token
+- [ ] uk: Від початку мовлення користувача до кінця відповіді агента
+  en: From the start of user speech to the end of the agent's reply
+- [ ] uk: Сумарний час обробки STT за всю розмову з користувачем
+  en: The total STT processing time over the whole conversation
+- [x] uk: Від кінця мовлення користувача до першого звуку агента
+  en: From the end of user speech to the agent's first audio
+
+why.uk: Саме цю паузу відчуває людина. Вона включає turn detection, фіналізацію STT, time to first token LLM, time to first audio TTS, мережу й буфер відтворення, тож вимірювання окремих компонентів не покаже очікування кінця ходу чи транспорт.
+why.en: This is the pause a person actually feels. It includes turn detection, STT finalisation, LLM time to first token, TTS time to first audio, the network and the playout buffer, so measuring components alone misses the end-of-turn wait and transport.
+
+#### 9
+
+uk: Chained-агент працює послідовно: чекає повний транскрипт, потім повну відповідь LLM, потім повний синтез. Яка зміна зменшить затримку найбільше?
+en: A chained agent works sequentially: it waits for the full transcript, then the full LLM reply, then the full synthesis. Which change reduces latency the most?
+
+- [ ] uk: Замінити LLM на більшу модель, бо вона краще розуміє запит
+  en: Replace the LLM with a larger model, as it understands requests better
+- [x] uk: Стримити етапи: streaming STT, токени LLM і TTS з першого речення
+  en: Stream stages: streaming STT, LLM tokens, TTS from the first sentence
+- [ ] uk: Збільшити розмір аудіокадрів, щоб надсилати менше повідомлень мережею
+  en: Use larger audio frames so fewer messages go over the network
+- [ ] uk: Синтезувати відповідь у вищій якості, з частотою 48 kHz
+  en: Synthesise the reply at higher quality, with a 48 kHz sample rate
+
+why.uk: Коли етапи перекриваються, транскрипт готовий майже одразу після кінця мовлення, LLM стримить токени, а TTS озвучує перше речення, поки решта ще генерується. Більша модель зазвичай повільніша, а більші кадри й вищий sample rate затримку не зменшують.
+why.en: When stages overlap, the transcript is ready almost right after speech ends, the LLM streams tokens, and TTS voices the first sentence while the rest is still being generated. A larger model is usually slower, and larger frames or a higher sample rate do not reduce latency.
+
+#### 10
+
+uk: Користувач каже «Я хочу записатися на…» і замовкає на 700 мс, згадуючи дату. Silence-based VAD із порогом 500 мс уже завершив хід. Як поведеться semantic turn detector?
+en: A user says "I'd like to book for..." and goes quiet for 700 ms while recalling the date. A silence-based VAD with a 500 ms threshold has already ended the turn. How does a semantic turn detector behave?
+
+- [ ] uk: Завершить хід ще раніше, бо реагує на гучність, а не на тишу
+  en: It ends the turn even sooner, as it reacts to loudness, not silence
+- [ ] uk: Перебʼє користувача підказкою з кількома можливими датами
+  en: It interrupts the user with a hint listing a few possible dates
+- [x] uk: Почекає довше, бо фраза за змістом ще незавершена
+  en: It waits longer, because the phrase is unfinished in meaning
+- [ ] uk: Вимкне VAD до кінця розмови, щоб більше не помилятися
+  en: It turns VAD off for the rest of the call to avoid more errors
+
+why.uk: Semantic turn detection оцінює моделлю, чи звучить сказане завершено, і підлаштовує очікування: коротке після завершеної фрази, довше після обірваної. VAD при цьому й далі визначає, чи є мовлення.
+why.en: Semantic turn detection uses a model to judge whether what was said sounds complete and adapts the wait: short after a finished phrase, longer after a cut-off one. VAD still detects whether speech is present.
+
+#### 11
+
+uk: Агент сказав «Ваш запис у понеділок», і користувач перебив. Непрозвучений залишок «о 15:00 у філії на Подолі» лишився в історії розмови. Що піде не так?
+en: The agent said "Your appointment is on Monday", and the user interrupted. The unplayed rest, "at 15:00 at the Podil branch", stayed in the conversation history. What goes wrong?
+
+- [ ] uk: Нічого, бо модель не бачить своїх попередніх відповідей
+  en: Nothing, because the model does not see its earlier replies
+- [x] uk: Модель вважатиме, що користувач почув час і адресу
+  en: The model assumes the user heard the time and address
+- [ ] uk: Наступна відповідь агента прозвучить іншим голосом
+  en: The agent's next reply will sound in a different voice
+- [ ] uk: Сесія впаде з помилкою через неузгоджену історію
+  en: The session fails with an error due to inconsistent history
+
+why.uk: Історія має відповідати тому, що людина справді почула. Інакше модель спиратиметься на факти, яких користувач не чув («як я казав, о 15:00»), і може їх не повторити, тому історію обрізають до відтворених мілісекунд.
+why.en: The history must match what the person actually heard. Otherwise the model relies on facts the user never heard ("as I said, at 15:00") and may not repeat them, which is why history is truncated to the milliseconds played.
+
+#### 12
+
+uk: Яку роль відіграє SIP, коли голосового агента підключають до телефонії?
+en: What role does SIP play when a voice agent is connected to telephony?
+
+- [ ] uk: Кодує голос у μ-law для передачі телефонною мережею
+  en: It encodes voice into μ-law for the telephone network
+- [ ] uk: Розпізнає мовлення абонента на боці оператора звʼязку під час дзвінка
+  en: It recognises the caller's speech on the carrier's side of the call
+- [ ] uk: Замінює WebRTC у браузері, щоб зменшити затримку
+  en: It replaces WebRTC in the browser to reduce latency
+- [x] uk: Встановлює й завершує дзвінки, а аудіо йде окремо по RTP
+  en: It sets up and ends calls; audio flows separately over RTP
+
+why.uk: SIP — протокол сигналізації: `INVITE`, `BYE`, переведення дзвінка. Медіа передається по RTP з кодеком, узгодженим через SDP (наприклад, G.711), а SIP trunk зʼєднує вашу систему з PSTN.
+why.en: SIP is a signalling protocol: `INVITE`, `BYE`, call transfer. Media flows over RTP with a codec negotiated via SDP (for example, G.711), and a SIP trunk connects your system to the PSTN.
+
+#### 13
+
+uk: В OpenAI Realtime API модель викликала функцію, ваш код виконав її і додав результат у розмову як `function_call_output`. Агент мовчить. Чого бракує?
+en: In the OpenAI Realtime API the model called a function, your code ran it and added the result to the conversation as `function_call_output`. The agent stays silent. What is missing?
+
+- [ ] uk: Повторно надіслати аудіо користувача, щоб модель почула запит
+  en: Resend the user's audio so the model hears the request again
+- [ ] uk: Перезапустити сесію, бо tool call назавжди завершує відповідь
+  en: Restart the session, because a tool call ends the reply for good
+- [x] uk: Надіслати `response.create`, щоб модель відповіла з результатом
+  en: Send `response.create` so the model replies using the result
+- [ ] uk: Вимкнути VAD, бо він блокує відповіді після виклику функції
+  en: Turn off VAD, because it blocks replies after a function call
+
+why.uk: Додавання елемента в розмову саме по собі не запускає відповідь: клієнт явно просить її через `response.create`. Так можна спершу додати результати кількох викликів, а потім отримати одну відповідь.
+why.en: Adding an item to the conversation does not trigger a reply by itself: the client explicitly asks for one with `response.create`. This lets you add the results of several calls first and then get a single reply.
+
+#### 14
+
+uk: Телефонний агент має прийняти PIN-код клієнта. Чому краще попросити ввести його з клавіатури (DTMF), а не продиктувати?
+en: A phone agent must collect a customer's PIN. Why is it better to ask for keypad entry (DTMF) rather than dictation?
+
+- [x] uk: DTMF розпізнається однозначно, а секрет не звучить уголос
+  en: DTMF is read unambiguously, and the secret is never spoken
+- [ ] uk: DTMF завжди наскрізно зашифрований, на відміну від голосу
+  en: DTMF is always end-to-end encrypted, unlike voice
+- [ ] uk: STT зовсім не вміє розпізнавати цифри в аудіо 8 kHz
+  en: STT cannot recognise spoken digits in 8 kHz audio at all
+- [ ] uk: DTMF здешевлює дзвінок, бо аудіо тоді не передається
+  en: DTMF makes the call cheaper, because no audio is sent
+
+why.uk: Продиктовані цифри STT може розпізнати неправильно через шум чи акцент, а PIN потрапить у транскрипти, записи й контекст LLM. Тони DTMF детерміновані, але їх теж треба маскувати в логах.
+why.en: STT can misrecognise dictated digits because of noise or accent, and the PIN ends up in transcripts, recordings and the LLM context. DTMF tones are deterministic, but they must still be masked in logs.
+
+#### 15
+
+uk: Навіщо брати Pipecat чи LiveKit Agents замість того, щоб самому зʼєднати STT, LLM і TTS через їхні SDK?
+en: Why use Pipecat or LiveKit Agents instead of wiring STT, LLM and TTS together yourself through their SDKs?
+
+- [ ] uk: Вони містять власні моделі STT, LLM і TTS, тож провайдери не потрібні
+  en: They ship their own STT, LLM and TTS models, so providers are not needed
+- [ ] uk: Вони працюють лише зі speech-to-speech API, тож STT стає зайвим
+  en: They work only with speech-to-speech APIs, so STT becomes unnecessary
+- [ ] uk: Вони гарантують нижчу latency, ніж будь-який власний пайплайн
+  en: They guarantee lower latency than any custom pipeline could have
+- [x] uk: Вони дають готові транспорт, VAD, turn detection і перебивання
+  en: They provide ready transport, VAD, turn detection and interruptions
+
+why.uk: Найскладніше в голосовому агенті — оркестрація: стримінг між етапами, скасування при barge-in, синхронізація історії й транспорти. Фреймворки підключають різних провайдерів і speech-to-speech моделі, але latency однаково залежить від провайдерів і розгортання.
+why.en: The hardest part of a voice agent is orchestration: streaming between stages, cancelling on barge-in, syncing history and transports. Frameworks plug in various providers and speech-to-speech models, but latency still depends on the providers and deployment.
+
 ### Quiz: advanced
 
 #### 1
@@ -880,3 +1787,105 @@ en: On a laptop speaker the agent keeps interrupting itself even though the user
 
 why.uk: Без acoustic echo cancellation власний голос агента виглядає для VAD як мовлення користувача. У браузері AEC вмикає WebRTC (`echoCancellation`), а в серверних чи телефонних інтеграціях про це треба подбати окремо.
 why.en: Without acoustic echo cancellation the agent's own voice looks like user speech to VAD. In the browser WebRTC enables AEC (`echoCancellation`), while server or telephony integrations must take care of it separately.
+
+#### 5
+
+uk: Поки агент пояснює умови, користувачі підтакують «ага», «так-так», і агент щоразу обриває пояснення на півслові. Що зробити?
+en: While the agent explains the terms, users say "uh-huh" or "yeah, yeah", and the agent cuts off its explanation mid-word every time. What should you do?
+
+- [ ] uk: Повністю вимкнути barge-in, щоб агент завжди договорював до кінця
+  en: Turn off barge-in completely so the agent always finishes speaking
+- [ ] uk: Знизити поріг VAD, щоб точніше відрізняти підтакування від мовлення
+  en: Lower the VAD threshold to tell backchannels from speech more precisely
+- [x] uk: Вимагати мінімальну тривалість чи кількість слів для перебивання
+  en: Require a minimum duration or word count before an interruption counts
+- [ ] uk: Відтворювати агента гучніше, щоб мікрофон не чув користувача
+  en: Play the agent louder so the microphone does not pick up the user
+
+why.uk: Підтакування означає «я слухаю», а не бажання взяти слово. Фреймворки мають налаштування мінімальної тривалості чи кількості слів для перебивання або ставлять відтворення на паузу й продовжують, якщо справжнього перебивання не було; вимкнений barge-in ламає справжні перебивання, а нижчий поріг VAD дає ще більше спрацювань.
+why.en: A backchannel means "I am listening", not a wish to take the turn. Frameworks offer a minimum interruption duration or word count, or pause playback and resume if no real interruption followed; disabling barge-in breaks real interruptions, and a lower VAD threshold causes even more triggers.
+
+#### 6
+
+uk: Логи сервера показують 600 мс від кінця мовлення до першого аудіо, але користувачі в мобільних мережах скаржаться на довгі паузи. Що не так із вимірюванням?
+en: Server logs show 600 ms from the end of speech to the first audio, but users on mobile networks complain about long pauses. What is wrong with the measurement?
+
+- [ ] uk: Нічого: серверні таймкоди точні, а скарги користувачів просто субʼєктивні
+  en: Nothing: server timestamps are accurate, and user complaints are merely subjective
+- [x] uk: Сервер не бачить мережі й буферів відтворення: міряти треба й на клієнті
+  en: The server misses the network and playout buffers: measure on the client too
+- [ ] uk: Міряти треба до останнього токена LLM, а не до першого звуку агента
+  en: You should measure to the last LLM token, not to the agent's first audio
+- [ ] uk: Серверні таймкоди треба усереднювати, а не дивитися на p95
+  en: Server timestamps should be averaged instead of looking at p95
+
+why.uk: Відчутна пауза починається, коли людина замовкла на своєму пристрої, і закінчується, коли звук пролунав. Передача аудіо вгору, мережа вниз і jitter buffer на поганій мережі додають сотні мілісекунд, тому потрібні клієнтські таймкоди (або запис обох сторін) і p95 за типом мережі.
+why.en: The perceived pause starts when the person stops speaking on their device and ends when the sound plays. Uplink audio, the downlink and the jitter buffer on a poor network add hundreds of milliseconds, so you need client-side timestamps (or a recording of both sides) and p95 per network type.
+
+#### 7
+
+uk: Той самий агент у браузері має p50 близько 800 мс, а по телефону через SIP-провайдера — помітно більше. Агент розгорнуто в іншому регіоні, ніж медіасервери провайдера, а аудіо дорогою перекодовується двічі. Що дасть найбільший виграш?
+en: The same agent has a p50 of about 800 ms in the browser but noticeably more over the phone via a SIP provider. The agent is deployed in a different region from the provider's media servers, and the audio is transcoded twice on the way. What gives the biggest gain?
+
+- [ ] uk: Перейти з μ-law на MP3, бо MP3 краще стискає голос у дзвінку
+  en: Switch from μ-law to MP3, because MP3 compresses call voice better
+- [ ] uk: Підняти частоту дискретизації дзвінка до 48 kHz для кращого STT
+  en: Raise the call's sample rate to 48 kHz for better STT accuracy
+- [ ] uk: Збільшити тишу для VAD, щоб компенсувати джитер телефонної мережі
+  en: Lengthen the VAD silence to make up for jitter in the phone network
+- [x] uk: Розгорнути агента поруч із медіасервером і прибрати зайві перекодування
+  en: Deploy the agent near the media server and remove extra transcoding
+
+why.uk: Аудіо йде в обидва боки на кожному ході, тож кожна міжрегіональна ділянка додається до кожної відповіді, а кожне перекодування — це ще буфер і CPU. PSTN однаково вузькосмуговий (8 kHz), тож вищий sample rate нічого не дасть, а довша тиша VAD лише збільшить паузу.
+why.en: Audio travels both ways on every turn, so each cross-region hop adds to every reply, and each transcode adds another buffer and CPU. The PSTN is narrowband (8 kHz) anyway, so a higher sample rate gains nothing, and a longer VAD silence only lengthens the pause.
+
+#### 8
+
+uk: У chained-пайплайні без realtime API користувач перебив агента на 2,4 с відтворення. Як визначити, який текст лишити в історії LLM?
+en: In a chained pipeline without a realtime API, the user interrupted the agent 2.4 s into playback. How do you decide which text to keep in the LLM history?
+
+- [ ] uk: Лишити всю відповідь, бо модель сама зрозуміє, що її перебили
+  en: Keep the whole reply, since the model will realise it was interrupted
+- [x] uk: Зіставити відтворені мілісекунди з таймкодами слів від TTS
+  en: Map the milliseconds played to the word timestamps from TTS
+- [ ] uk: Видалити всю відповідь агента, ніби її взагалі не було
+  en: Delete the agent's whole reply as if it had never happened
+- [ ] uk: Обрізати пропорційно: частка часу дорівнює частці символів
+  en: Cut proportionally: the share of time equals the share of characters
+
+why.uk: Багато TTS API повертають таймкоди слів чи символів, і разом із позицією відтворення вони показують останнє почуте слово. Пропорційна оцінка дрейфує через паузи й нерівний темп, а видалення всієї відповіді губить те, що людина справді почула; позицію відтворення треба брати з боку програвання (клієнт чи `mark` у телефонії), а не з моменту відправки байтів.
+why.en: Many TTS APIs return word or character timestamps, and together with the playback position they show the last word heard. A proportional estimate drifts because of pauses and uneven pace, and deleting the whole reply loses what the person did hear; the playback position must come from the playout side (the client or a telephony `mark`), not from when bytes were sent.
+
+#### 9
+
+uk: Агент робить вихідні дзвінки й починає говорити, щойно зʼєднання встановлено. У записах його фраза накладається на «Алло?» абонента, а на автовідповідачах повідомлення записується з середини. Що змінити?
+en: An agent makes outbound calls and starts talking the moment the call connects. In recordings its phrase overlaps the callee's "Hello?", and on answering machines the message is recorded from the middle. What do you change?
+
+- [x] uk: Дати абоненту заговорити першим і розпізнавати автовідповідач
+  en: Let the callee speak first and detect answering machines
+- [ ] uk: Вимкнути barge-in на перші 10 секунд кожного дзвінка
+  en: Turn off barge-in for the first 10 seconds of each call
+- [ ] uk: Скоротити привітання до одного слова, щоб воно не накладалося
+  en: Shorten the greeting to one word so that it does not overlap
+- [ ] uk: Повторювати привітання двічі, щоб абонент точно його почув
+  en: Repeat the greeting twice so the callee is sure to hear it
+
+why.uk: Зазвичай першим говорить той, хто відповів, тож агент має дочекатися привітання (з коротким таймаутом). Answering machine detection, який пропонують телефонні провайдери, дає змогу залишити повідомлення після сигналу або завершити дзвінок; вимкнений barge-in лише посилить накладання.
+why.en: Usually the person who answers speaks first, so the agent should wait for their greeting (with a short timeout). Answering machine detection, offered by telephony providers, lets you leave a message after the beep or hang up; disabling barge-in only makes the overlap worse.
+
+#### 10
+
+uk: На speech-to-speech API вартість дзвінка росте швидше за тривалість: 20-хвилинний дзвінок коштує помітно більше, ніж чотири 5-хвилинні. Чому і що робити?
+en: On a speech-to-speech API call cost grows faster than duration: a 20-minute call costs noticeably more than four 5-minute ones. Why, and what do you do?
+
+- [ ] uk: Ціна за хвилину аудіо зростає з тривалістю, тож дзвінки треба ділити
+  en: The per-minute audio price rises with duration, so calls must be split
+- [ ] uk: Довгі сесії автоматично перемикаються на дорожчу модель провайдера
+  en: Long sessions switch to the provider's pricier model automatically
+- [x] uk: Кожна відповідь обробляє всю історію як вхід: обрізати старі ходи
+  en: Every reply processes the whole history as input: trim old turns
+- [ ] uk: VAD у довгих дзвінках спрацьовує частіше й генерує зайві відповіді
+  en: VAD fires more often in long calls and generates extra replies
+
+why.uk: Історія сесії є вхідним контекстом для кожної відповіді, тож сумарний обсяг вхідних токенів росте приблизно квадратично з довжиною дзвінка. Кешування зменшує, але не прибирає цей ефект, тому старі елементи розмови видаляють або підсумовують (лишаючи текст замість аудіо), а інструкції тримають компактними.
+why.en: The session history is input context for every reply, so total input tokens grow roughly quadratically with call length. Caching reduces but does not remove this, so old conversation items are deleted or summarised (keeping text instead of audio), and instructions are kept compact.
