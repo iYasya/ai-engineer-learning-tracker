@@ -3829,8 +3829,8 @@ en: Supervised and unsupervised learning, classification and regression, feature
   en: Build a `Pipeline` of `TfidfVectorizer` and `LogisticRegression` and print the `classification_report` and confusion matrix.
 - uk: Порівняти модель із `DummyClassifier` і пояснити, чому accuracy оманлива на незбалансованих даних.
   en: Compare the model with a `DummyClassifier` and explain why accuracy is misleading on imbalanced data.
-- uk: Підібрати гіперпараметр `C` через `GridSearchCV` на pipeline, не торкаючись test set.
-  en: Tune the `C` hyperparameter with `GridSearchCV` on the pipeline without touching the test set.
+- uk: Підібрати гіперпараметр `alpha` (сила регуляризації; у scikit-learn 1.10 він замінив застарілий `C`) через `GridSearchCV` на pipeline, не торкаючись test set.
+  en: Tune the `alpha` hyperparameter (regularization strength; in scikit-learn 1.10 it replaced the deprecated `C`) with `GridSearchCV` on the pipeline without touching the test set.
 - uk: Реалізувати gradient descent для лінійної регресії на NumPy і побудувати графік loss для трьох значень learning rate.
   en: Implement gradient descent for linear regression in NumPy and plot the loss for three learning rates.
 - uk: Очистити тексти (дублікати, порожні й надто короткі відгуки, HTML-розмітка) і перевірити, що однакові тексти не потрапили одночасно в train і test.
@@ -4015,20 +4015,20 @@ why.en: The task type is set by the target, not the features: a number means reg
 
 #### 11
 
-uk: `LogisticRegression` перенавчається на TF-IDF ознаках. Як змінити параметр `C`?
-en: A `LogisticRegression` overfits on TF-IDF features. How do you change the `C` parameter?
+uk: `LogisticRegression` (scikit-learn 1.10+) перенавчається на TF-IDF ознаках. Як змінити параметр `alpha`?
+en: A `LogisticRegression` (scikit-learn 1.10+) overfits on TF-IDF features. How do you change the `alpha` parameter?
 
-- [x] uk: Зменшити `C`, бо це обернена сила регуляризації
-  en: Decrease `C`, because it is the inverse regularization strength
-- [ ] uk: Збільшити `C`, бо більше `C` — сильніша регуляризація
-  en: Increase `C`, because a larger `C` means stronger regularization
-- [ ] uk: Не чіпати `C`, бо він впливає лише на швидкість збіжності
-  en: Leave `C` alone, because it only affects convergence speed
-- [ ] uk: Поставити `C=0`, щоб повністю вимкнути регуляризацію
-  en: Set `C=0` to switch regularization off completely
+- [x] uk: Збільшити `alpha`, бо це сила регуляризації
+  en: Increase `alpha`, because it is the regularization strength
+- [ ] uk: Зменшити `alpha`, бо менше `alpha` — сильніша регуляризація
+  en: Decrease `alpha`, because a smaller `alpha` means stronger regularization
+- [ ] uk: Не чіпати `alpha`, бо він впливає лише на швидкість збіжності
+  en: Leave `alpha` alone, because it only affects convergence speed
+- [ ] uk: Поставити `alpha=0`, щоб спростити модель
+  en: Set `alpha=0` to make the model simpler
 
-why.uk: У scikit-learn `C` — це 1/λ: менше значення сильніше штрафує великі ваги й спрощує модель. `C=0` недопустимий, а слабку регуляризацію дає велике `C`.
-why.en: In scikit-learn `C` is 1/λ: a smaller value penalises large weights harder and simplifies the model. `C=0` is invalid; weak regularization comes from a large `C`.
+why.uk: У scikit-learn 1.10 `alpha` замінив застарілий `C` (`alpha = 1/C`): більше `alpha` сильніше штрафує великі ваги й спрощує модель. `alpha=0` взагалі вимикає штраф і посилює перенавчання.
+why.en: In scikit-learn 1.10 `alpha` replaced the deprecated `C` (`alpha = 1/C`): a larger `alpha` penalises large weights harder and simplifies the model. `alpha=0` switches the penalty off and makes overfitting worse.
 
 #### 12
 
