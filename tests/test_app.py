@@ -295,14 +295,14 @@ def test_skill_ladder_opens_only_the_next_step(client: TestClient) -> None:
     ]
 
 
-def test_portfolio_highlights_projects_with_a_repo_and_complete_ones(client: TestClient) -> None:
+def test_portfolio_highlights_only_complete_projects(client: TestClient) -> None:
     def state() -> str:
         page = client.get("/portfolio").text
         return re.search(r'class="panel project([^"]*)" id="beta"', page).group(1).strip()
 
     assert state() == ""
     client.post("/api/portfolio/beta/repo", json={"url": "https://github.com/a/beta"})
-    assert state() == "has-repo"
+    assert state() == ""  # a repository alone is not enough
     for item in item_ids("beta"):
         client.post("/api/portfolio-item", json={"id": item, "done": True})
     assert state() == "complete"

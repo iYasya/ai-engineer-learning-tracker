@@ -45,7 +45,6 @@ STRINGS: dict[str, dict[str, str]] = {
     "portfolio.skills": {"uk": "Вміння", "en": "Skills"},
     "portfolio.repo": {"uk": "Репозиторій", "en": "Repository"},
     "portfolio.complete": {"uk": "Завершено", "en": "Complete"},
-    "portfolio.has_repo": {"uk": "Є репозиторій", "en": "Has a repository"},
     "portfolio.job": {"uk": "Пошук роботи", "en": "Job search"},
     "portfolio.projects_done": {"uk": "проєктів завершено", "en": "projects complete"},
     "portfolio.empty": {
