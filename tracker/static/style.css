@@ -44,6 +44,7 @@ a:hover { text-decoration: underline; }
 code { font: 0.9em ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--track); padding: 0 4px; border-radius: 4px; }
 pre { background: var(--track); padding: 12px; border-radius: 8px; overflow-x: auto; }
 pre code { background: none; padding: 0; }
+abbr.paid-hint { text-decoration: underline dotted; cursor: help; }
 blockquote { margin: 0; padding: 8px 14px; border-left: 3px solid var(--accent); background: var(--accent-soft); border-radius: 0 8px 8px 0; }
 h1 { font-size: 1.6rem; margin: 0 0 16px; line-height: 1.25; }
 h2 { font-size: 1.15rem; margin: 0 0 12px; }

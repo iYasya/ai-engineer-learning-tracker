@@ -204,6 +204,14 @@ STRINGS: dict[str, dict[str, str]] = {
     "common.cancel": {"uk": "Скасувати", "en": "Cancel"},
     "common.save_failed": {"uk": "Не вдалося зберегти", "en": "Could not save"},
     "common.saved": {"uk": "Збережено", "en": "Saved"},
+    "hint.paid_api": {
+        "uk": "Часто можна обійтися локальною моделлю через Ollama (OpenAI-сумісний API на "
+        "localhost:11434/v1) безкоштовно. Задачі про можливості конкретного провайдера "
+        "(prompt caching, Batch API, Citations, Realtime, web search) потребують саме його.",
+        "en": "A local model through Ollama (an OpenAI-compatible API at localhost:11434/v1) "
+        "often works for free. Tasks about a specific provider's features (prompt caching, "
+        "Batch API, Citations, Realtime, web search) need that provider.",
+    },
     "common.language": {"uk": "English", "en": "Українська"},
 }
 

@@ -16,7 +16,7 @@ from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from markdown_it import MarkdownIt
-from markupsafe import Markup
+from markupsafe import Markup, escape
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -51,6 +51,15 @@ def _typography(text: str) -> str:
 
 def md_inline(text: str) -> Markup:
     return Markup(_md.renderInline(_typography(text)))
+
+
+# Skill cost notes start with "(Paid API" / "(Платний API"; the hint says a local model often works.
+_PAID_API = re.compile(r"\((Paid API|Платний API)\b")
+
+
+def paid_hint(html: Markup, hint: str) -> Markup:
+    title = escape(hint)
+    return Markup(_PAID_API.sub(rf'(<abbr class="paid-hint" title="{title}">\1</abbr>', str(html)))
 
 
 def md_block(text: str) -> Markup:
@@ -143,6 +152,7 @@ def create_app(
     templates = Jinja2Templates(directory=PACKAGE_DIR / "templates")
     templates.env.filters["md"] = md_block
     templates.env.filters["inline"] = md_inline
+    templates.env.filters["paid_hint"] = paid_hint
     templates.env.globals["percent"] = percent
     templates.env.globals["wrap"] = tr.wrap
     templates.env.globals["MIN_EXPLANATION"] = tr.MIN_EXPLANATION

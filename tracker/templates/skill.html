@@ -52,7 +52,7 @@
               <li class="task{% if task.done %} done{% endif %}">
                 <label>
                   <input type="checkbox" data-skill-task="{{ task.id }}" {% if task.done %}checked{% endif %}>
-                  <span>{{ tr(task.text) | inline }}</span>
+                  <span>{{ tr(task.text) | inline | paid_hint(t('hint.paid_api')) }}</span>
                 </label>
               </li>
             {% endfor %}
@@ -60,7 +60,7 @@
         {% endcall %}
         {% call step('project', 3) %}
           <p class="muted small">{{ t('step.project') }}</p>
-          <p>{{ tr(skill.project) | inline }}</p>
+          <p>{{ tr(skill.project) | inline | paid_hint(t('hint.paid_api')) }}</p>
           {% if exercise_url %}
             <p class="small"><a href="{{ exercise_url }}" target="_blank" rel="noopener">{{ t('skill.exercise') }}</a></p>
           {% endif %}

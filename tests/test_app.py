@@ -410,3 +410,14 @@ def test_journal_notes(client: TestClient) -> None:
     assert client.delete(f"/api/journal/{note}").status_code == 404
     # Notes are not activity.
     assert activity() == []
+
+
+def test_paid_hint_wraps_paid_api_notes_only() -> None:
+    from tracker.app import md_inline, paid_hint
+
+    html = paid_hint(md_inline("Run it (Paid API, < $0.1.) on a (Rented GPU, ~$1.)"), 'a "b" <c>')
+    abbr = '<abbr class="paid-hint" title="a &#34;b&#34; &lt;c&gt;">Paid API</abbr>'
+    assert f"({abbr}, &lt; $0.1.)" in html
+    assert "<abbr" not in html.split("Rented")[1]
+    uk = paid_hint(md_inline("(Платний API, кілька центів.)"), "x")
+    assert '<abbr class="paid-hint" title="x">Платний API</abbr>' in uk
