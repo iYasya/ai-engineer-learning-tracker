@@ -3352,8 +3352,8 @@ en: How services talk when a synchronous REST call is not enough: commands versu
 
 ### Tasks
 
-- uk: Додати LocalStack у `compose.yaml`, створити standard-чергу SQS і DLQ з redrive policy (`maxReceiveCount=3`) скриптом на boto3 і змінити API так, щоб після завантаження документа він публікував подію `document.uploaded` у чергу замість виклику обробки.
-  en: Add LocalStack to `compose.yaml`, create a standard SQS queue and a DLQ with a redrive policy (`maxReceiveCount=3`) from a boto3 script, and change the API so that after a document upload it publishes a `document.uploaded` event to the queue instead of calling the processing directly.
+- uk: Додати LocalStack у `compose.yaml` (потрібен `LOCALSTACK_AUTH_TOKEN`, безкоштовний для некомерційного використання в плані Hobby), створити standard-чергу SQS і DLQ з redrive policy (`maxReceiveCount=3`) скриптом на boto3 і змінити API так, щоб після завантаження документа він публікував подію `document.uploaded` у чергу замість виклику обробки.
+  en: Add LocalStack to `compose.yaml` (it needs `LOCALSTACK_AUTH_TOKEN`, free for non-commercial use on the Hobby plan), create a standard SQS queue and a DLQ with a redrive policy (`maxReceiveCount=3`) from a boto3 script, and change the API so that after a document upload it publishes a `document.uploaded` event to the queue instead of calling the processing directly.
 - uk: Написати consumer з long polling (`WaitTimeSeconds=20`), отриманням пачками до 10 повідомлень і видаленням лише після успішної обробки. Вбити consumer посеред обробки і показати, що повідомлення знову стає видимим після visibility timeout.
   en: Write a consumer with long polling (`WaitTimeSeconds=20`), batches of up to 10 messages and deletion only after successful processing. Kill the consumer mid-processing and show that the message becomes visible again after the visibility timeout.
 - uk: Для довгих LLM-викликів продовжувати visibility timeout через `ChangeMessageVisibility` (heartbeat) і показати, що без нього повільна обробка дає дублікати в іншому consumer.
