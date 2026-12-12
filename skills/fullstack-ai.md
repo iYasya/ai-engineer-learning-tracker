@@ -997,23 +997,23 @@ en: The AI SDK as a provider layer in TypeScript. AI SDK Core: `generateText` an
 
 ### Tasks
 
-- uk: Зробити базовий чат: Route Handler зі `streamText`, `useChat` на клієнті з рендером кожного типу `parts`, кнопкою зупинки та показом помилки.
-  en: Build a basic chat: a Route Handler with `streamText`, `useChat` on the client rendering every kind of `parts`, a stop button and an error display.
+- uk: Зробити базовий чат: Route Handler зі `streamText`, `useChat` на клієнті з рендером кожного типу `parts`, кнопкою зупинки та показом помилки. (Платний API, < $0.01.)
+  en: Build a basic chat: a Route Handler with `streamText`, `useChat` on the client rendering every kind of `parts`, a stop button and an error display. (Paid API, < $0.01.)
 - uk: Додати серверний tool `searchDocs` з Zod `inputSchema` `{ query }`, що шукає за ключовими словами в масиві з 20 сторінок документації FastAPI (Markdown), скопійованих у репозиторій, обмежити tool loop `stopWhen: isStepCount(5)` і показувати в UI стан кожного tool call; перевірити на питанні, що потребує двох пошуків.
   en: Add a server-side `searchDocs` tool with a Zod `inputSchema` `{ query }` that does keyword search over an array of 20 FastAPI docs pages (Markdown) copied into the repo, cap the tool loop with `stopWhen: isStepCount(5)`, and show the state of every tool call in the UI. Test it on a question that needs two searches.
 - uk: Generative UI: tool `showOrders` повертає 15 замовлень, експортованих з бази CRM Assistant з проєкту tool-calling (або з JSON-фікстури з тими самими колонками: id, клієнт, сума, статус), результат рендерити компонентом-таблицею замість JSON, а поки вхід tool стрімиться (`input-streaming`) показувати skeleton.
   en: Generative UI: a `showOrders` tool returns 15 orders exported from the tool-calling project's CRM Assistant database (or from a JSON fixture with the same columns: id, customer, amount, status). Render its result as a table component instead of JSON, and show a skeleton while the tool input is streaming (`input-streaming`).
-- uk: Додати tool з підтвердженням (наприклад, надіслати лист): модель пропонує дію, користувач підтверджує чи відхиляє в UI, і результат повертається моделі.
-  en: Add a tool that needs confirmation (for example, sending an email): the model proposes the action, the user approves or declines in the UI, and the result goes back to the model.
-- uk: Зберігати розмову в PostgreSQL після завершення відповіді, відновлювати чат за `id` і реалізувати regenerate останньої відповіді.
-  en: Save the conversation to PostgreSQL when an answer finishes, restore a chat by `id` and implement regenerating the last answer.
+- uk: Додати tool з підтвердженням (наприклад, надіслати лист): модель пропонує дію, користувач підтверджує чи відхиляє в UI, і результат повертається моделі. (Платний API, < $0.01.)
+  en: Add a tool that needs confirmation (for example, sending an email): the model proposes the action, the user approves or declines in the UI, and the result goes back to the model. (Paid API, < $0.01.)
+- uk: Зберігати розмову в PostgreSQL після завершення відповіді, відновлювати чат за `id` і реалізувати regenerate останньої відповіді. (Платний API, < $0.01.)
+  en: Save the conversation to PostgreSQL when an answer finishes, restore a chat by `id` and implement regenerating the last answer. (Paid API, < $0.01.)
 - uk: Обирати провайдера (Anthropic або OpenAI) змінною середовища без змін у UI-коді, а в `onFinish` записувати в таблицю PostgreSQL `message_usage` input/output токени і вартість за цінами з конфіг-файлу; перевірити, що після перемикання провайдера рядки пишуться з новою моделлю. (Платні API-ключі обох провайдерів, < $0.1.)
   en: Choose the provider (Anthropic or OpenAI) with an environment variable and no UI code changes. In `onFinish`, write input/output tokens and cost (using prices from a config file) to a PostgreSQL `message_usage` table, and check that rows carry the new model after switching providers. (Paid API keys for both providers, < $0.1.)
 
 ### Project
 
-uk: AI-асистент для внутрішніх операцій на Next.js з AI SDK: (1) streaming-чат з історією, що зберігається й відновлюється, із зупинкою та regenerate; (2) 3+ tools з Zod-схемами, результати яких рендеряться як компоненти; (3) дії, що змінюють дані, виконуються лише після підтвердження користувачем і перевірки прав на сервері; (4) usage і вартість на кожне повідомлення, провайдер обирається конфігом, а eval на 30+ кейсах перевіряє, що модель обирає правильний tool.
-en: An internal operations AI assistant on Next.js with the AI SDK: (1) a streaming chat with history that is saved and restored, with stop and regenerate; (2) 3+ tools with Zod schemas whose results render as components; (3) actions that change data run only after user confirmation and a server-side permission check; (4) usage and cost per message, the provider chosen by config, and an eval on 30+ cases that checks the model picks the right tool.
+uk: AI-асистент для внутрішніх операцій на Next.js з AI SDK: (1) streaming-чат з історією, що зберігається й відновлюється, із зупинкою та regenerate; (2) 3+ tools з Zod-схемами, результати яких рендеряться як компоненти; (3) дії, що змінюють дані, виконуються лише після підтвердження користувачем і перевірки прав на сервері; (4) usage і вартість на кожне повідомлення, провайдер обирається конфігом, а eval на 30+ кейсах перевіряє, що модель обирає правильний tool. (Платний API, < $0.5.)
+en: An internal operations AI assistant on Next.js with the AI SDK: (1) a streaming chat with history that is saved and restored, with stop and regenerate; (2) 3+ tools with Zod schemas whose results render as components; (3) actions that change data run only after user confirmation and a server-side permission check; (4) usage and cost per message, the provider chosen by config, and an eval on 30+ cases that checks the model picks the right tool. (Paid API, < $0.5.)
 
 ### Quiz: basic
 
@@ -1473,10 +1473,10 @@ en: How to join a Next.js frontend with a Python AI backend. Where the LLM logic
   en: Pass a short-lived signed JWT with the user, tenant and audience from Next.js to FastAPI; check with tests that a request without a token or with another tenant is rejected.
 - uk: Запустити MinIO у Docker, видавати з FastAPI presigned PUT URL, завантажувати PDF з браузера напряму в MinIO, після чого FastAPI запускає фонову задачу індексації (chunker фіксованого розміру або pipeline з chunking-ingestion, якщо його зроблено) і оновлює `status`/`progress` у таблиці, а UI опитує `GET /documents/{id}` раз на секунду і показує прогрес-бар до 100%.
   en: Run MinIO in Docker, have FastAPI issue a presigned PUT URL, and upload a PDF from the browser straight to MinIO. FastAPI then starts a background indexing job (a fixed-size chunker, or the chunking-ingestion pipeline if done) that updates `status`/`progress` in a table, and the UI polls `GET /documents/{id}` once a second and shows a progress bar up to 100%.
-- uk: Протягнути скасування: «Зупинити» в UI перериває `fetch`, Route Handler перериває запит до FastAPI, а FastAPI помічає відключення й зупиняє виклик моделі; підтвердити логами.
-  en: Wire cancellation through: "Stop" in the UI aborts the `fetch`, the Route Handler aborts the request to FastAPI, and FastAPI notices the disconnect and stops the model call; confirm it with logs.
-- uk: Передати один trace id з браузера через Next.js і FastAPI до виклику моделі (OpenTelemetry або Langfuse) і побачити запит як один trace.
-  en: Carry one trace id from the browser through Next.js and FastAPI to the model call (OpenTelemetry or Langfuse) and see the request as one trace.
+- uk: Протягнути скасування: «Зупинити» в UI перериває `fetch`, Route Handler перериває запит до FastAPI, а FastAPI помічає відключення й зупиняє виклик моделі; підтвердити логами. (Платний API, < $0.01.)
+  en: Wire cancellation through: "Stop" in the UI aborts the `fetch`, the Route Handler aborts the request to FastAPI, and FastAPI notices the disconnect and stops the model call; confirm it with logs. (Paid API, < $0.01.)
+- uk: Передати один trace id з браузера через Next.js і FastAPI до виклику моделі (OpenTelemetry або Langfuse) і побачити запит як один trace. (Платний API, < $0.01.)
+  en: Carry one trace id from the browser through Next.js and FastAPI to the model call (OpenTelemetry or Langfuse) and see the request as one trace. (Paid API, < $0.01.)
 - uk: Написати E2E-тест чату на Playwright, де бекенд моделі замінено fake-сервером з детермінованим потоком.
   en: Write a Playwright E2E test of the chat where the model backend is replaced with a fake server that streams a deterministic response.
 
