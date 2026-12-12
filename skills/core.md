@@ -29,14 +29,14 @@ en: Python at production level: collections and comprehensions, functions, closu
   en: Create a project with `uv init`, add dependencies with `uv add` (`ruff` and `mypy` as dev dependencies), commit `uv.lock` and run the code with `uv run`.
 - uk: Описати доменну модель через `@dataclass(frozen=True, slots=True)` з `field(default_factory=...)` і переконатися, що `mypy --strict` не знаходить помилок.
   en: Model a domain object with `@dataclass(frozen=True, slots=True)` and `field(default_factory=...)`, and make `mypy --strict` pass.
-- uk: Написати generic `Repository[T]` і `Protocol` для сховища, підставити дві реалізації без спільного базового класу.
-  en: Write a generic `Repository[T]` and a storage `Protocol`, and plug in two implementations that share no base class.
-- uk: Написати decorator `retry` з `functools.wraps` і `ParamSpec`, щоб після обгортання зберігалися імʼя та сигнатура функції.
-  en: Write a `retry` decorator with `functools.wraps` and `ParamSpec` so the wrapped function keeps its name and signature.
-- uk: Прочитати великий файл через generator порціями і порівняти споживання памʼяті з варіантом, що читає все в `list`.
-  en: Read a large file in chunks with a generator and compare memory use with a version that loads everything into a `list`.
-- uk: Реалізувати один context manager двома способами: класом з `__enter__`/`__exit__` і через `@contextmanager`.
-  en: Implement the same context manager twice: as a class with `__enter__`/`__exit__` and with `@contextmanager`.
+- uk: Описати generic `Protocol` `Repository[T]` з `add`, `get`, `list`, написати дві реалізації без спільного базового класу (`InMemoryRepository` і `JsonFileRepository`) і один тест, параметризований обома; `mypy --strict` проходить.
+  en: Define a generic `Protocol` `Repository[T]` with `add`, `get` and `list`, write two implementations with no shared base class (`InMemoryRepository` and `JsonFileRepository`) and one test parametrised over both; `mypy --strict` passes.
+- uk: Написати decorator `retry(attempts=3, exceptions=(ValueError,))` з `functools.wraps` і `ParamSpec`; тести показують, що функція, яка падає двічі, повертає результат з третьої спроби, `__name__` збережено, а `reveal_type` у mypy показує оригінальну сигнатуру.
+  en: Write a `retry(attempts=3, exceptions=(ValueError,))` decorator with `functools.wraps` and `ParamSpec`; tests show a function that fails twice succeeds on the third attempt and `__name__` is kept, and mypy's `reveal_type` shows the original signature.
+- uk: Згенерувати скриптом лог-файл на ~1 GB, порахувати кількість рядків з `ERROR` через generator і через `f.readlines()` та вивести пікову памʼять обох варіантів (`tracemalloc.get_traced_memory()` або `/usr/bin/time -l`).
+  en: Generate a ~1 GB log file with a script, count lines containing `ERROR` with a generator and with `f.readlines()`, and print the peak memory of both (`tracemalloc.get_traced_memory()` or `/usr/bin/time -l`).
+- uk: Реалізувати context manager `timer(name)`, що логує час виконання блоку, двома способами (клас з `__enter__`/`__exit__` і `@contextmanager`); тести для обох перевіряють, що час логується і при винятку всередині блоку, а сам виняток не ковтається.
+  en: Implement a `timer(name)` context manager that logs the block's duration, twice (a class with `__enter__`/`__exit__` and `@contextmanager`); tests for both check the time is logged even when the block raises and that the exception is not swallowed.
 - uk: Побудувати ієрархію доменних винятків (`AppError` → `NotFound`, `ValidationFailed`), обгортати низькорівневі помилки через `raise ... from err` і перевірити, що traceback зберігає першопричину.
   en: Build a domain exception hierarchy (`AppError` → `NotFound`, `ValidationFailed`), wrap low-level errors with `raise ... from err`, and check that the traceback keeps the root cause.
 - uk: Типізувати вкладену структуру (наприклад, конфіг з `TypedDict`, `Literal` і `dict[str, list[...]]`) так, щоб `mypy --strict` ловив опечатку в ключі та неприпустиме значення.
@@ -481,16 +481,16 @@ en: The event loop, tasks, `gather` and `TaskGroup`, semaphores, timeouts, cance
 
 ### Tasks
 
-- uk: Завантажити 50 URL через `httpx.AsyncClient` і `asyncio.gather` та порівняти час із послідовним варіантом.
-  en: Fetch 50 URLs with `httpx.AsyncClient` and `asyncio.gather` and compare the time with a sequential version.
+- uk: Запустити локально `httpbin` (`docker run -p 8080:8080 mccutchen/go-httpbin`), завантажити 50 разів `http://localhost:8080/delay/1` через `httpx.AsyncClient` і `asyncio.gather` та послідовно і вивести час обох варіантів.
+  en: Run `httpbin` locally (`docker run -p 8080:8080 mccutchen/go-httpbin`), fetch `http://localhost:8080/delay/1` 50 times with `httpx.AsyncClient` and `asyncio.gather` and sequentially, and print the time of both.
 - uk: Обмежити кількість одночасних запитів через `asyncio.Semaphore` і показати в логах, що в польоті не більше N запитів.
   en: Limit concurrent requests with `asyncio.Semaphore` and show in the logs that no more than N are in flight.
-- uk: Обгорнути кожен запит в `asyncio.timeout()` і додати retry з exponential backoff та jitter.
-  en: Wrap each request in `asyncio.timeout()` and add retry with exponential backoff and jitter.
+- uk: Обгорнути кожен запит в `asyncio.timeout(2)` і додати retry (3 спроби, exponential backoff з jitter); на локальному httpbin запити до `/delay/5` і `/status/503` мають у логах показати номер спроби й затримку перед нею, а потім фінальну помилку.
+  en: Wrap each request in `asyncio.timeout(2)` and add retry (3 attempts, exponential backoff with jitter); against local httpbin, requests to `/delay/5` and `/status/503` must log each attempt number and its delay, then the final failure.
 - uk: Переписати збір результатів на `asyncio.TaskGroup`, показати, що помилка однієї task скасовує решту, і обробити `ExceptionGroup` через `except*`.
   en: Rewrite result collection with `asyncio.TaskGroup`, show that one failing task cancels the rest, and handle the `ExceptionGroup` with `except*`.
-- uk: Винести блокуючу функцію в `asyncio.to_thread`, а CPU-bound обчислення — в `ProcessPoolExecutor` через `loop.run_in_executor`, і заміряти ефект.
-  en: Move a blocking function to `asyncio.to_thread` and a CPU-bound computation to a `ProcessPoolExecutor` via `loop.run_in_executor`, and measure the effect.
+- uk: Запустити 10 викликів `time.sleep(1)` через `asyncio.to_thread` і 4 обчислення суми простих чисел до 2 000 000 через `ProcessPoolExecutor` і `loop.run_in_executor`, поряд з корутиною-heartbeat, що друкує тік кожні 100 мс; вивести таблицю `variant | wall_time | heartbeat_ticks` для inline-виклику і винесеного.
+  en: Run 10 `time.sleep(1)` calls via `asyncio.to_thread` and 4 sum-of-primes-up-to-2,000,000 computations via `ProcessPoolExecutor` and `loop.run_in_executor`, alongside a heartbeat coroutine ticking every 100 ms; print `variant | wall_time | heartbeat_ticks` for inline versus offloaded.
 - uk: Увімкнути debug mode asyncio і зловити попередження про coroutine, яку не await-нули, та про повільний callback.
   en: Enable asyncio debug mode and catch the warnings for a never-awaited coroutine and a slow callback.
 
@@ -949,10 +949,10 @@ en: pytest, fixtures, parametrize, mocking, async tests, integration tests with 
 
 ### Tasks
 
-- uk: Написати тест з `@pytest.mark.parametrize` на 6+ граничних випадків, включно з перевіркою винятку через `pytest.raises`.
-  en: Write a test with `@pytest.mark.parametrize` covering 6+ edge cases, including an exception check with `pytest.raises`.
-- uk: Винести спільні fixtures у `conftest.py`, зробити fixture з `yield` для teardown і порівняти scopes `function` та `session`.
-  en: Move shared fixtures to `conftest.py`, write a fixture with `yield` for teardown, and compare the `function` and `session` scopes.
+- uk: Написати функцію `parse_duration("1h30m") -> int` (секунди) і тест з `@pytest.mark.parametrize` на 6+ граничних випадків (порожній рядок, `0s`, лише хвилини, великі значення, невідома одиниця, відʼємне значення), де некоректні входи перевіряються через `pytest.raises(ValueError)`.
+  en: Write `parse_duration("1h30m") -> int` (seconds) and a `@pytest.mark.parametrize` test with 6+ edge cases (empty string, `0s`, minutes only, large values, unknown unit, negative value), with invalid inputs checked via `pytest.raises(ValueError)`.
+- uk: Винести спільні fixtures у `conftest.py`, зробити fixture з `yield`, що друкує setup/teardown, і запустити `pytest --setup-show` з `scope="function"` і `scope="session"`, показавши, що в першому випадку setup виконується для кожного тесту, а в другому — один раз.
+  en: Move shared fixtures to `conftest.py`, write a `yield` fixture that prints setup/teardown, and run `pytest --setup-show` with `scope="function"` and `scope="session"`, showing setup runs per test in the first case and once in the second.
 - uk: Замокати зовнішній HTTP-виклик через `unittest.mock.patch` з `autospec=True` і перевірити аргументи через `assert_called_once_with`.
   en: Mock an external HTTP call with `unittest.mock.patch` and `autospec=True`, and check the arguments with `assert_called_once_with`.
 - uk: Протестувати async-функцію через pytest-asyncio, підмінивши залежність на `AsyncMock`.
@@ -1426,22 +1426,22 @@ en: FastAPI and Pydantic v2: routing, dependency injection, validation, middlewa
 
 - uk: Зробити CRUD для `Document` з окремими схемами `DocumentCreate`, `DocumentUpdate` і `DocumentRead` та `response_model` на кожному endpoint.
   en: Build CRUD for `Document` with separate `DocumentCreate`, `DocumentUpdate` and `DocumentRead` schemas and a `response_model` on every endpoint.
-- uk: Додати `field_validator` і `model_validator` та подивитися, як виглядає відповідь 422 при невалідних даних.
-  en: Add a `field_validator` and a `model_validator` and look at the 422 response for invalid input.
+- uk: Додати в `DocumentCreate` `field_validator` (title не порожній після `strip()`) і `model_validator` (`published_at` обовʼязковий, якщо `status="published"`); тести перевіряють 422 і правильний `loc` у тілі для кожного порушення.
+  en: Add to `DocumentCreate` a `field_validator` (title non-empty after `strip()`) and a `model_validator` (`published_at` required when `status="published"`); tests check the 422 and the correct `loc` in the body for each violation.
 - uk: Зробити залежності `get_session` (з `yield`) і `get_current_user` через `Depends` та підмінити їх у тестах через `app.dependency_overrides`.
   en: Write `get_session` (with `yield`) and `get_current_user` dependencies via `Depends`, and replace them in tests with `app.dependency_overrides`.
-- uk: Створити доменний виняток `DocumentNotFound` і `exception_handler`, що повертає єдиний формат JSON-помилки.
-  en: Create a `DocumentNotFound` domain exception and an `exception_handler` that returns a single JSON error format.
-- uk: Запустити обробку після завантаження файлу через `BackgroundTasks`, а спільний `httpx.AsyncClient` створювати й закривати в `lifespan`.
-  en: Run post-upload processing with `BackgroundTasks`, and create and close a shared `httpx.AsyncClient` in `lifespan`.
+- uk: Створити виняток `DocumentNotFound` і `exception_handler`, що повертає 404 з тілом `{"error": {"code": "document_not_found", "message": "..."}}`; тест на `GET /documents/{неіснуючий id}` перевіряє статус і тіло.
+  en: Create a `DocumentNotFound` exception and an `exception_handler` returning a 404 with body `{"error": {"code": "document_not_found", "message": "..."}}`; a test on `GET /documents/{missing id}` checks the status and body.
+- uk: Після `POST /documents/upload` запускати через `BackgroundTasks` обробку, що рахує `sha256` і кількість слів і ставить `status="processed"`; спільний `httpx.AsyncClient` створювати в `lifespan` і закривати при shutdown (лог-рядок); тест показує, що одразу після відповіді `status="pending"`, а після завершення задачі — `processed`.
+  en: After `POST /documents/upload`, run a `BackgroundTasks` job that computes `sha256` and the word count and sets `status="processed"`; create the shared `httpx.AsyncClient` in `lifespan` and close it on shutdown (log line); a test shows `status="pending"` right after the response and `processed` once the task finishes.
 - uk: Налаштувати OpenAPI: tags, приклади запитів, коди відповідей для помилок, і перевірити результат у `/docs`.
   en: Tune the OpenAPI schema (tags, request examples, error response codes) and check the result in `/docs`.
-- uk: Реалізувати реєстрацію і вхід з хешуванням паролів та OAuth2 password flow з JWT і захистити endpoints документів залежністю `get_current_user`.
-  en: Implement sign-up and login with password hashing and the OAuth2 password flow with JWT, and protect the document endpoints with a `get_current_user` dependency.
+- uk: Реалізувати `POST /auth/register` і `POST /auth/token` (OAuth2 password flow) з хешуванням через `pwdlib` (Argon2) і JWT через `PyJWT`, захистити endpoints документів `get_current_user`; тести: без токена — 401, з валідним — 200, з простроченим — 401.
+  en: Implement `POST /auth/register` and `POST /auth/token` (OAuth2 password flow) with `pwdlib` (Argon2) hashing and `PyJWT` tokens, and protect the document endpoints with `get_current_user`; tests: no token gives 401, a valid one 200, an expired one 401.
 - uk: Додати HTTP middleware, що присвоює кожному запиту `X-Request-ID` і пише структурований лог з методом, шляхом, статусом і тривалістю.
   en: Add an HTTP middleware that assigns every request an `X-Request-ID` and writes a structured log line with method, path, status and duration.
-- uk: Перенести обробку після завантаження з `BackgroundTasks` у воркер Celery (або Taskiq чи arq, який зараз у maintenance mode) з Redis: retries з backoff, idempotency key, endpoint статусу задачі; показати, що після перезапуску API-процесу задача не губиться.
-  en: Move post-upload processing from `BackgroundTasks` into a Celery (or Taskiq, or arq, which is now in maintenance mode) worker with Redis: retries with backoff, an idempotency key and a job status endpoint; show that the job is not lost when the API process restarts.
+- uk: Перенести обробку після завантаження з `BackgroundTasks` у Celery-воркер з Redis (`acks_late=True`, `autoretry_for` з backoff, idempotency key = id документа) і додати `GET /jobs/{id}`; вбити воркер посеред задачі (`docker kill`) і показати, що після перезапуску задачу виконано рівно один раз; задати `broker_transport_options={"visibility_timeout": 30}`, інакше повторна доставка чекає типову 1 год.
+  en: Move post-upload processing from `BackgroundTasks` into a Celery worker with Redis (`acks_late=True`, `autoretry_for` with backoff, idempotency key = document id) and add `GET /jobs/{id}`; kill the worker mid-task (`docker kill`) and show the job completes exactly once after restart; set `broker_transport_options={"visibility_timeout": 30}`, otherwise redelivery waits the default 1 h.
 - uk: Реалізувати обробку документа як Temporal workflow з activities `parse`, `embed` і `summarize`, вбити воркер посеред виконання і показати, що після перезапуску workflow продовжується з незавершеної activity, а не з початку.
   en: Implement document processing as a Temporal workflow with `parse`, `embed` and `summarize` activities, kill the worker mid-run and show that after a restart the workflow continues from the unfinished activity, not from the start.
 
@@ -1910,36 +1910,40 @@ en: How to design the contract between services and clients and choose a style f
 
 ### Tasks
 
-- uk: Спроєктувати REST-ресурси для документів і колекцій спершу як OpenAPI-схему: іменники у множині, вкладеність не глибше одного рівня, 201 з `Location`, 204, 404, 409 і 422 там, де вони доречні.
-  en: Design REST resources for documents and collections as an OpenAPI schema first: plural nouns, nesting no deeper than one level, and 201 with `Location`, 204, 404, 409 and 422 where they fit.
+- uk: Написати `openapi.yaml` для `/documents`, `/collections` і `/collections/{id}/documents` (CRUD, іменники у множині, вкладеність ≤ 1 рівня, 201 з `Location`, 204, 404, 409, 422 де доречно) так, щоб `npx @redocly/cli lint openapi.yaml` проходив без помилок.
+  en: Write `openapi.yaml` for `/documents`, `/collections` and `/collections/{id}/documents` (CRUD, plural nouns, nesting ≤ 1 level, 201 with `Location`, 204, 404, 409, 422 where they fit) so that `npx @redocly/cli lint openapi.yaml` passes with no errors.
 - uk: Реалізувати cursor-пагінацію (keyset) з непрозорим `next_cursor`, фільтрами і сортуванням; показати, що offset-пагінація дає дублікати й пропуски, коли під час гортання додаються рядки.
   en: Implement cursor (keyset) pagination with an opaque `next_cursor`, filters and sorting; show that offset pagination produces duplicates and gaps when rows are inserted while paging.
 - uk: Додати заголовок `Idempotency-Key` до `POST /generations`: зберігати ключ, хеш запиту і відповідь; повтор повертає ту саму відповідь без нового LLM-виклику, а той самий ключ з іншим тілом дає 422.
   en: Add an `Idempotency-Key` header to `POST /generations`: store the key, a request hash and the response; a retry returns the same response without a new LLM call, and the same key with a different body gives a 422.
-- uk: Зробити довгу операцію асинхронною: `POST` повертає 202 Accepted з `Location` на `/jobs/{id}`, а статус задачі віддається з підказкою інтервалу опитування (поле `poll_interval` у тілі; `Retry-After` на 200 — лише домовленість, а не семантика RFC 9110).
-  en: Make a long operation async: `POST` returns 202 Accepted with a `Location` pointing at `/jobs/{id}`, and the job status is served with a polling-interval hint (a `poll_interval` body field; `Retry-After` on a 200 is only a convention, not RFC 9110 semantics).
+- uk: Зробити `POST /summaries` асинхронним: 202 Accepted з `Location: /jobs/{id}`; `GET /jobs/{id}` повертає `status` і `poll_interval` (секунди), а після завершення — посилання на результат; тест проходить шлях pending → done.
+  en: Make `POST /summaries` async: 202 Accepted with `Location: /jobs/{id}`; `GET /jobs/{id}` returns `status` and `poll_interval` (seconds) and, once done, a link to the result; a test walks pending → done.
 - uk: Перевести помилки на RFC 9457 (`application/problem+json` з `type`, `title`, `status`, `detail`, `instance`) з request id і без внутрішніх деталей.
   en: Move errors to RFC 9457 (`application/problem+json` with `type`, `title`, `status`, `detail`, `instance`) with a request id and no internal details.
 - uk: Додати `ETag` до `GET /documents/{id}`: `If-None-Match` дає 304, а `PATCH` з `If-Match` на застарілій версії дає 412 замість тихого перезапису.
   en: Add an `ETag` to `GET /documents/{id}`: `If-None-Match` gives a 304, and a `PATCH` with a stale `If-Match` gives a 412 instead of a silent overwrite.
-- uk: Зробити breaking change у `/v2`, залишивши `/v1` робочим із заголовками `Deprecation` і `Sunset`, і записати правила, які зміни сумісні, а які ні.
-  en: Make a breaking change in `/v2`, keep `/v1` working with `Deprecation` and `Sunset` headers, and write down which changes are compatible and which are not.
+- uk: У `/v2/documents` перейменувати `title` на `name`, залишити `/v1` робочим із заголовками `Deprecation` і `Sunset` (тест їх перевіряє) і записати в `docs/api-compat.md` щонайменше 6 правил «сумісна / несумісна зміна».
+  en: In `/v2/documents` rename `title` to `name`, keep `/v1` working with `Deprecation` and `Sunset` headers (a test checks them), and write at least 6 compatible/incompatible change rules in `docs/api-compat.md`.
 - uk: Описати `.proto` для `DocumentService` з unary `GetDocument` і server-streaming `Summarize`, що стрімить токени; згенерувати код через `grpcio-tools` і написати async-сервер (`grpc.aio`) і клієнт.
   en: Write a `.proto` for a `DocumentService` with a unary `GetDocument` and a server-streaming `Summarize` that streams tokens; generate code with `grpcio-tools` and write an async server (`grpc.aio`) and client.
-- uk: Додати в gRPC deadlines і cancellation (сервер зупиняє LLM-виклик, коли клієнт скасував запит), мапінг доменних помилок на `NOT_FOUND`, `INVALID_ARGUMENT`, `RESOURCE_EXHAUSTED` і `UNAVAILABLE`, а також interceptor для auth metadata і логування.
-  en: Add deadlines and cancellation to gRPC (the server stops the LLM call when the client cancels), map domain errors to `NOT_FOUND`, `INVALID_ARGUMENT`, `RESOURCE_EXHAUSTED` and `UNAVAILABLE`, and add an interceptor for auth metadata and logging.
+- uk: Додати в gRPC deadlines і cancellation: клієнт ставить `timeout=2`, а сервер перевіряє `context.cancelled()` і зупиняє стрім LLM; тест показує `DEADLINE_EXCEEDED` у клієнта і лог «cancelled» на сервері.
+  en: Add gRPC deadlines and cancellation: the client sets `timeout=2` and the server checks `context.cancelled()` and stops the LLM stream; a test shows `DEADLINE_EXCEEDED` on the client and a "cancelled" log on the server.
+- uk: Замапити доменні помилки на `NOT_FOUND`, `INVALID_ARGUMENT`, `RESOURCE_EXHAUSTED`, `UNAVAILABLE` і додати server interceptor, що відхиляє запит без `authorization` metadata (`UNAUTHENTICATED`) і логує метод і тривалість; по тесту на кожен код.
+  en: Map domain errors to `NOT_FOUND`, `INVALID_ARGUMENT`, `RESOURCE_EXHAUSTED` and `UNAVAILABLE`, and add a server interceptor that rejects calls without `authorization` metadata (`UNAUTHENTICATED`) and logs method and duration; one test per code.
 - uk: Розвинути `.proto`: додати поле, видалити інше з `reserved`, і запустити `buf breaking` у CI так, щоб він ловив несумісну зміну.
   en: Evolve the `.proto`: add a field, remove another with `reserved`, and run `buf breaking` in CI so it catches an incompatible change.
 - uk: Підняти GraphQL на Strawberry поруч із FastAPI з типами `Document`, `Chunk` і `Conversation`; показати N+1 у SQL-логах для вкладеного запиту і прибрати його через DataLoader.
   en: Serve GraphQL with Strawberry next to FastAPI with `Document`, `Chunk` and `Conversation` types; show the N+1 in the SQL logs for a nested query and remove it with a DataLoader.
-- uk: Захистити GraphQL: обмеження глибини і складності запиту, вимкнена introspection у production, persisted queries; mutations з input types і помилками як union-типами результату.
-  en: Protect GraphQL: query depth and complexity limits, introspection off in production, persisted queries; mutations with input types and errors as union result types.
-- uk: Зробити GraphQL subscription, що стрімить токени відповіді через WebSocket, і порівняти її з тим самим стрімом через SSE за складністю клієнта, проксі й reconnect.
-  en: Build a GraphQL subscription that streams answer tokens over WebSocket and compare it with the same stream over SSE on client complexity, proxies and reconnects.
+- uk: Додати в Strawberry обмеження глибини (`QueryDepthLimiter`, max 5) і складності, вимкнути introspection при `ENV=production` і приймати лише persisted queries за hash; тести показують відмову для глибокого запиту, для `__schema` у production і для невідомого hash.
+  en: Add depth (`QueryDepthLimiter`, max 5) and complexity limits in Strawberry, disable introspection when `ENV=production`, and accept only persisted queries by hash; tests show rejection for a deep query, for `__schema` in production and for an unknown hash.
+- uk: Зробити mutation `createDocument(input: CreateDocumentInput)` з результатом-union `Document | ValidationError | NotFoundError`; тести перевіряють кожну гілку union.
+  en: Build a `createDocument(input: CreateDocumentInput)` mutation with a union result `Document | ValidationError | NotFoundError`; tests cover each branch of the union.
+- uk: Зробити GraphQL subscription, що стрімить токени відповіді через WebSocket, і той самий стрім через SSE-endpoint; записати таблицю `transport | client_lines_of_code | works_behind_nginx_default | reconnect_behaviour` за результатами власного запуску.
+  en: Build a GraphQL subscription that streams answer tokens over WebSocket and the same stream over an SSE endpoint; record a table `transport | client_lines_of_code | works_behind_nginx_default | reconnect_behaviour` from your own runs.
 - uk: Надсилати webhooks про завершення задач з HMAC-підписом і timestamp (Standard Webhooks) і retries з backoff; отримувач перевіряє підпис, відкидає старі timestamp і обробляє подію ідемпотентно за її id.
   en: Send job-completion webhooks with an HMAC signature and a timestamp (Standard Webhooks) and retries with backoff; the receiver verifies the signature, rejects old timestamps and handles the event idempotently by its id.
-- uk: Реалізувати одну операцію (класифікацію документа) як REST, gRPC і GraphQL, виміряти latency і розмір payload і скласти таблицю, коли який стиль брати.
-  en: Implement one operation (document classification) as REST, gRPC and GraphQL, measure latency and payload size, and write a table of when to pick each style.
+- uk: Реалізувати класифікацію документа як REST, gRPC і GraphQL (класифікатор — заглушка), зробити по 1000 запитів і записати таблицю `style | p50_ms | p95_ms | request_bytes | response_bytes` плюс 3–5 рядків «коли брати який стиль».
+  en: Implement document classification as REST, gRPC and GraphQL (the classifier is a stub), send 1000 requests to each, and record `style | p50_ms | p95_ms | request_bytes | response_bytes` plus 3–5 lines on when to pick each style.
 
 ### Project
 
@@ -2399,16 +2403,16 @@ en: SQL and PostgreSQL (core SQL: join types, GROUP BY and aggregates, CTEs, win
 
 - uk: Описати таблиці `users` і `documents` з foreign key та unique constraint, згенерувати першу міграцію через `alembic revision --autogenerate`, переглянути її і виконати `upgrade` та `downgrade`.
   en: Define `users` and `documents` tables with a foreign key and a unique constraint, generate the first migration with `alembic revision --autogenerate`, review it, and run `upgrade` and `downgrade`.
-- uk: Порівняти `EXPLAIN ANALYZE` запиту до і після додавання composite B-tree індексу.
-  en: Compare `EXPLAIN ANALYZE` of a query before and after adding a composite B-tree index.
-- uk: Додати колонку `metadata JSONB` з GIN-індексом (в моделі змапити як `meta = mapped_column("metadata", JSONB)`, бо `metadata` зарезервовано в SQLAlchemy Declarative) і написати запит з оператором `@>`, що використовує цей індекс.
-  en: Add a `metadata JSONB` column with a GIN index (map it in the model as `meta = mapped_column("metadata", JSONB)`, because `metadata` is reserved in SQLAlchemy Declarative) and write a query with the `@>` operator that uses it.
+- uk: Заповнити `documents` 1 000 000 рядків через `generate_series`, виконати `EXPLAIN ANALYZE` для `WHERE user_id = 42 ORDER BY created_at DESC LIMIT 20` до і після індексу `(user_id, created_at DESC)` і записати тип вузла (Seq Scan → Index Scan) та execution time.
+  en: Fill `documents` with 1,000,000 rows via `generate_series`, run `EXPLAIN ANALYZE` on `WHERE user_id = 42 ORDER BY created_at DESC LIMIT 20` before and after an index on `(user_id, created_at DESC)`, and record the node type (Seq Scan → Index Scan) and execution time.
+- uk: Додати колонку `metadata JSONB` з GIN-індексом (в моделі змапити як `meta = mapped_column("metadata", JSONB)`, бо `metadata` зарезервовано в SQLAlchemy Declarative) і написати запит з оператором `@>`, що використовує цей індекс; на тих самих 1 000 000 рядках `EXPLAIN` має показати `Bitmap Index Scan` по GIN-індексу.
+  en: Add a `metadata JSONB` column with a GIN index (map it in the model as `meta = mapped_column("metadata", JSONB)`, because `metadata` is reserved in SQLAlchemy Declarative) and write a query with the `@>` operator that uses it; on the same 1,000,000 rows, `EXPLAIN` must show a `Bitmap Index Scan` on the GIN index.
 - uk: Знайти останній документ кожного користувача через CTE та `row_number() over (partition by user_id order by created_at desc)`, а також зібрати звіт «кількість документів на користувача» через `LEFT JOIN` і `GROUP BY ... HAVING`, що показує і користувачів без документів.
   en: Find each user's latest document with a CTE and `row_number() over (partition by user_id order by created_at desc)`, and build a "documents per user" report with `LEFT JOIN` and `GROUP BY ... HAVING` that also shows users with no documents.
-- uk: Налаштувати `create_async_engine` і `async_sessionmaker`, написати запити через `select()` і прибрати N+1 за допомогою `selectinload`.
-  en: Set up `create_async_engine` and `async_sessionmaker`, write queries with `select()`, and remove an N+1 with `selectinload`.
-- uk: Реалізувати операцію в `async with session.begin()`, показати rollback при винятку і захистити конкурентне оновлення через `SELECT ... FOR UPDATE`.
-  en: Implement an operation inside `async with session.begin()`, show the rollback on an exception, and protect a concurrent update with `SELECT ... FOR UPDATE`.
+- uk: Налаштувати `create_async_engine(echo=True)` і `async_sessionmaker`, завантажити 10 користувачів з їхніми документами через `select()` і показати кількість SQL-запитів у логах: 11 з `await user.awaitable_attrs.documents` (`AsyncAttrs`) і 2 з `selectinload`; звичайний lazy load в async падає з `MissingGreenlet`.
+  en: Set up `create_async_engine(echo=True)` and `async_sessionmaker`, load 10 users with their documents via `select()`, and show the SQL query count in the logs: 11 with `await user.awaitable_attrs.documents` (`AsyncAttrs`) and 2 with `selectinload`; a plain lazy load under async raises `MissingGreenlet`.
+- uk: Усередині `async with session.begin()` показати rollback при винятку (рядок не збережено), а потім запустити 50 конкурентних інкрементів `documents.view_count` через `asyncio.gather`: без `with_for_update()` фінальне значення < 50, з ним — рівно 50.
+  en: Inside `async with session.begin()`, show the rollback on an exception (the row is not saved), then run 50 concurrent increments of `documents.view_count` via `asyncio.gather`: without `with_for_update()` the final value is < 50, with it exactly 50.
 - uk: Додати колонку `NOT NULL` до заповненої таблиці у три кроки: nullable-колонка, backfill, constraint.
   en: Add a `NOT NULL` column to a populated table in three steps: nullable column, backfill, constraint.
 
@@ -2881,8 +2885,10 @@ en: Docker images and containers, Docker Compose for local environments (API, wo
   en: Add Redis and a separate worker service to `compose.yaml`, built from the same image with a different command, that consumes jobs from a queue, and show that the worker scales separately from the API (`docker compose up --scale worker=3`).
 - uk: Додати endpoints `/health/live` і `/health/ready` (ready перевіряє PostgreSQL і Redis) та використати ready як `healthcheck` сервісу API в Compose.
   en: Add `/health/live` and `/health/ready` endpoints (ready checks PostgreSQL and Redis) and use ready as the API service `healthcheck` in Compose.
-- uk: Додати структуровані JSON-логи з request id та endpoint метрик (latency, кількість токенів і вартість виклику LLM) або OpenTelemetry traces від API до LLM і БД, а також timeout, retry з backoff і fallback на випадок недоступності LLM API; перевірити це в CI тестом із замоканим збоєм провайдера.
-  en: Add structured JSON logs with a request id and a metrics endpoint (latency, token counts and cost of each LLM call) or OpenTelemetry traces from the API to the LLM and the database, plus a timeout, retry with backoff and a fallback for when the LLM API is down; verify it in CI with a test that mocks a provider outage.
+- uk: Додати структуровані JSON-логи з request id і endpoint `/metrics` (Prometheus) з latency, кількістю токенів і вартістю кожного LLM-виклику; `curl /metrics` після одного запиту показує ненульові значення.
+  en: Add structured JSON logs with a request id and a Prometheus `/metrics` endpoint with latency, token counts and cost per LLM call; `curl /metrics` after one request shows non-zero values.
+- uk: Додати до LLM-виклику timeout 10 с, 3 retries з backoff і fallback-відповідь (503 з RFC 9457 тілом або закешований результат); тест у CI з `httpx.MockTransport`, що імітує збій провайдера, перевіряє кількість спроб і fallback.
+  en: Add a 10 s timeout, 3 retries with backoff and a fallback response (a 503 with an RFC 9457 body or a cached result) to the LLM call; a CI test with `httpx.MockTransport` simulating a provider outage checks the attempt count and the fallback.
 
 ### Project
 
@@ -3362,12 +3368,14 @@ en: How services talk when a synchronous REST call is not enough: commands versu
   en: Build a fan-out: an SNS topic `document-events` with two subscribed SQS queues (indexing and summarization), raw message delivery and a filter policy on the event type. Show that a third consumer is added without changing the producer.
 - uk: Створити FIFO-чергу з `MessageGroupId` = id документа і показати, що події одного документа обробляються по порядку, а різних документів — паралельно; перевірити content-based deduplication.
   en: Create a FIFO queue with `MessageGroupId` set to the document id and show that one document's events are processed in order while different documents run in parallel; check content-based deduplication.
-- uk: Обмежити concurrency consumer під rate limit LLM-провайдера: на 429 відкладати повідомлення через visibility timeout з backoff, а не падати. Вивести `ApproximateNumberOfMessagesVisible` і `ApproximateAgeOfOldestMessage` як метрики для autoscaling воркерів.
-  en: Limit the consumer's concurrency to the LLM provider's rate limit: on a 429, delay the message through the visibility timeout with backoff instead of failing. Expose `ApproximateNumberOfMessagesVisible` and `ApproximateAgeOfOldestMessage` as metrics for worker autoscaling.
-- uk: Запустити Kafka-сумісний Redpanda в Compose: topic з 3 партиціями, ключ — id документа, consumer group з двох consumers. Показати розподіл партицій і rebalance при зупинці одного consumer, а потім скинути offsets і перечитати події, щоб перебудувати пошуковий індекс.
-  en: Run the Kafka-compatible Redpanda in Compose: a topic with 3 partitions keyed by document id and a consumer group of two consumers. Show the partition assignment and the rebalance when one consumer stops, then reset the offsets and replay the events to rebuild the search index.
-- uk: (Опційно) Зробити той самий fan-out на RabbitMQ: topic exchange з routing keys, manual ack і `prefetch_count`; порівняти з SNS + SQS за гарантіями, операційними витратами і масштабуванням.
-  en: (Optional) Build the same fan-out on RabbitMQ: a topic exchange with routing keys, manual ack and `prefetch_count`; compare it with SNS + SQS on guarantees, operational cost and scaling.
+- uk: Підняти заглушку LLM, що повертає 429 понад 5 запитів/с, обмежити consumer до 5 одночасних обробок, а на 429 викликати `ChangeMessageVisibility` з backoff (10, 20, 40 с); після 100 повідомлень жодне не потрапило в DLQ, а `/metrics` показує `ApproximateNumberOfMessages` і `ApproximateNumberOfMessagesNotVisible` (з `GetQueueAttributes`).
+  en: Run an LLM stub that returns 429 above 5 requests/s, cap the consumer at 5 concurrent jobs, and on a 429 call `ChangeMessageVisibility` with backoff (10, 20, 40 s); after 100 messages none land in the DLQ, and `/metrics` exposes `ApproximateNumberOfMessages` and `ApproximateNumberOfMessagesNotVisible` (from `GetQueueAttributes`).
+- uk: Запустити Redpanda в Compose, topic `document-events` з 3 партиціями, ключ — id документа, consumer group з двох consumers; через `rpk group describe` показати розподіл партицій до і після зупинки одного consumer.
+  en: Run Redpanda in Compose with a `document-events` topic of 3 partitions keyed by document id and a two-consumer group; use `rpk group describe` to show partition assignment before and after one consumer stops.
+- uk: Скинути offsets групи на початок (`rpk group seek --to start`) і перечитати всі події, щоб з нуля перебудувати таблицю `document_index`; кількість рядків до і після збігається.
+  en: Reset the group's offsets to the start (`rpk group seek --to start`) and replay all events to rebuild the `document_index` table from scratch; the row count matches before and after.
+- uk: (Опційно) Зробити той самий fan-out на RabbitMQ (topic exchange, routing keys, manual ack, `prefetch_count=10`) і записати таблицю `broker | delivery_guarantee | ordering | ops_effort | scaling` для SNS + SQS і RabbitMQ.
+  en: (Optional) Build the same fan-out on RabbitMQ (topic exchange, routing keys, manual ack, `prefetch_count=10`) and record a table `broker | delivery_guarantee | ordering | ops_effort | scaling` for SNS + SQS and RabbitMQ.
 
 ### Project
 
@@ -3821,20 +3829,20 @@ en: Supervised and unsupervised learning, classification and regression, feature
 
 ### Tasks
 
-- uk: Завантажити датасет відгуків у Pandas і дослідити баланс класів, пропуски та розподіл довжини текстів.
-  en: Load a review dataset into Pandas and explore class balance, missing values and text length distribution.
-- uk: Розбити дані на train/validation/test через `train_test_split` зі `stratify` і фіксованим `random_state`.
-  en: Split the data into train/validation/test with `train_test_split`, `stratify` and a fixed `random_state`.
+- uk: Завантажити в Pandas 50 000 відгуків з Amazon Reviews 2023: `hf_hub_download` файлу `raw/review_categories/All_Beauty.jsonl` з датасету `McAuley-Lab/Amazon-Reviews-2023` і `pd.read_json(..., lines=True, nrows=50_000)` (loading script не підтримується в datasets 4.x); зробити мітку `negative` для rating ≤ 2 і `positive` для ≥ 4 і вивести частки класів, кількість пропусків по колонках і `describe()` довжини текстів.
+  en: Load 50,000 reviews from Amazon Reviews 2023 into Pandas: `hf_hub_download` of `raw/review_categories/All_Beauty.jsonl` from the `McAuley-Lab/Amazon-Reviews-2023` dataset and `pd.read_json(..., lines=True, nrows=50_000)` (its loading script is not supported in datasets 4.x); label rating ≤ 2 as `negative` and ≥ 4 as `positive`, and print class shares, missing values per column and `describe()` of text length.
+- uk: До розбиття очистити тексти (HTML-розмітка, порожні й коротші за 20 символів, дублікати) і вивести кількість видалених рядків за кожною причиною; після розбиття перевірити через `assert`, що перетин текстів train і test дорівнює 0.
+  en: Before splitting, clean the texts (HTML markup, empty or shorter than 20 characters, duplicates) and print how many rows were removed per reason; after splitting, `assert` that the overlap of train and test texts is 0.
+- uk: Розбити дані на train/validation/test 70/15/15 двома викликами `train_test_split` зі `stratify` і `random_state=42` та вивести частки класів у кожній частині (вони мають збігатися до ±1%).
+  en: Split the data 70/15/15 into train/validation/test with two `train_test_split` calls using `stratify` and `random_state=42`, and print class shares in each part (they should match within ±1%).
 - uk: Зібрати `Pipeline` з `TfidfVectorizer` і `LogisticRegression` та вивести `classification_report` і confusion matrix.
   en: Build a `Pipeline` of `TfidfVectorizer` and `LogisticRegression` and print the `classification_report` and confusion matrix.
-- uk: Порівняти модель із `DummyClassifier` і пояснити, чому accuracy оманлива на незбалансованих даних.
-  en: Compare the model with a `DummyClassifier` and explain why accuracy is misleading on imbalanced data.
+- uk: Навчити `DummyClassifier(strategy="most_frequent")` і вивести таблицю `model | accuracy | macro_f1 | recall_negative` для нього і для pipeline на validation set, плюс 2–3 речення, чому accuracy тут оманлива.
+  en: Train a `DummyClassifier(strategy="most_frequent")` and print a table `model | accuracy | macro_f1 | recall_negative` for it and the pipeline on the validation set, plus 2–3 sentences on why accuracy misleads here.
 - uk: Підібрати гіперпараметр `alpha` (сила регуляризації; у scikit-learn 1.10 він замінив застарілий `C`) через `GridSearchCV` на pipeline, не торкаючись test set.
   en: Tune the `alpha` hyperparameter (regularization strength; in scikit-learn 1.10 it replaced the deprecated `C`) with `GridSearchCV` on the pipeline without touching the test set.
-- uk: Реалізувати gradient descent для лінійної регресії на NumPy і побудувати графік loss для трьох значень learning rate.
-  en: Implement gradient descent for linear regression in NumPy and plot the loss for three learning rates.
-- uk: Очистити тексти (дублікати, порожні й надто короткі відгуки, HTML-розмітка) і перевірити, що однакові тексти не потрапили одночасно в train і test.
-  en: Clean the texts (duplicates, empty or very short reviews, HTML markup) and check that identical texts did not end up in both train and test.
+- uk: Згенерувати дані `y = 3x + 2 + шум` (200 точок), реалізувати gradient descent для лінійної регресії на NumPy і зберегти `loss.png` з кривими MSE для learning rate 0.001, 0.01 і 0.5 (один із них має розійтися); знайдені ваги близькі до 3 і 2.
+  en: Generate `y = 3x + 2 + noise` (200 points), implement gradient descent for linear regression in NumPy, and save `loss.png` with MSE curves for learning rates 0.001, 0.01 and 0.5 (one should diverge); the learned weights are close to 3 and 2.
 
 ### Project
 
@@ -4288,16 +4296,16 @@ en: NLP fundamentals, tokens and tokenization, word and sentence embeddings and 
 
 ### Tasks
 
-- uk: Токенізувати однаковий текст англійською та українською через `AutoTokenizer` і порівняти кількість токенів та розбиття рідкісних слів.
-  en: Tokenize the same text in English and Ukrainian with `AutoTokenizer` and compare token counts and how rare words are split.
+- uk: Взяти абзац ~100 слів англійською і його український переклад, токенізувати через `AutoTokenizer` для `gpt2` і `Qwen/Qwen2.5-0.5B` і вивести таблицю (tokenizer, мова, слів, токенів, токенів на слово) плюс розбиття 5 рідкісних слів на токени.
+  en: Take a ~100-word paragraph in English and its Ukrainian translation, tokenize both with `AutoTokenizer` for `gpt2` and `Qwen/Qwen2.5-0.5B`, and print a table (tokenizer, language, words, tokens, tokens per word) plus the token split of 5 rare words.
 - uk: Отримати embeddings для 20 речень через sentence-transformers, реалізувати cosine similarity на NumPy і знайти 3 найближчі речення для кожного.
   en: Get embeddings for 20 sentences with sentence-transformers, implement cosine similarity in NumPy, and find the 3 nearest sentences for each.
-- uk: Згенерувати текст малою відкритою моделлю через `pipeline("text-generation")` з різними `temperature` і `top_p` та записати, як змінюються відповіді.
-  en: Generate text with a small open model via `pipeline("text-generation")` at different `temperature` and `top_p` values and note how the outputs change.
-- uk: Порахувати токени довгого документа перед відправкою в модель і реалізувати обрізання або розбиття, щоб вкластися в context window.
-  en: Count the tokens of a long document before sending it to a model and implement truncation or splitting to fit the context window.
-- uk: Зібрати 5 прикладів hallucinations (вигадані факти чи посилання) і для кожного записати, який контекст у промпті їм запобіг би.
-  en: Collect 5 examples of hallucinations (made-up facts or citations) and note for each what context in the prompt would have prevented it.
+- uk: Через `pipeline("text-generation")` з `Qwen/Qwen2.5-0.5B-Instruct` згенерувати по 3 відповіді на один prompt для `do_sample=False` і для сітки `temperature` {0.2, 0.7, 1.2} × `top_p` {0.5, 1.0} і зберегти Markdown-таблицю (temperature, top_p, відповіді, скільки з 3 різні).
+  en: With `pipeline("text-generation")` and `Qwen/Qwen2.5-0.5B-Instruct`, generate 3 outputs for one prompt with `do_sample=False` and for a grid of `temperature` {0.2, 0.7, 1.2} × `top_p` {0.5, 1.0}, and save a Markdown table (temperature, top_p, outputs, how many of 3 are distinct).
+- uk: Взяти книгу з Project Gutenberg, порахувати токени через `tiktoken` (`o200k_base`) і написати `split_to_fit(text, max_tokens, overlap)`; pytest перевіряє, що кожен chunk ≤ `max_tokens` і що chunks без overlap відновлюють увесь текст.
+  en: Take a Project Gutenberg book, count its tokens with `tiktoken` (`o200k_base`) and write `split_to_fit(text, max_tokens, overlap)`; a pytest checks that every chunk is ≤ `max_tokens` and that the chunks without overlap rebuild the whole text.
+- uk: Поставити моделі з Task 3 (або будь-якому chat LLM) 10 питань про маловідомі факти чи посилання на статті, вибрати 5 вигаданих відповідей і для кожної записати в таблицю: питання, відповідь, правильний факт із джерелом, доданий у prompt фрагмент контексту і чи стала відповідь правильною після повтору.
+  en: Ask the model from Task 3 (or any chat LLM) 10 questions about obscure facts or paper citations, pick 5 made-up answers, and record for each in a table: question, answer, the true fact with its source, the context snippet you added to the prompt, and whether the re-run answer became correct.
 - uk: Реалізувати scaled dot-product attention на NumPy для 4 токенів (`softmax(Q @ K.T / sqrt(d)) @ V`) і перевірити, що ваги в кожному рядку в сумі дають 1.
   en: Implement scaled dot-product attention in NumPy for 4 tokens (`softmax(Q @ K.T / sqrt(d)) @ V`) and check that the weights in each row sum to 1.
 
@@ -4756,20 +4764,20 @@ en: Designing AI systems end to end: requirements and load estimates (requests, 
 
 ### Tasks
 
-- uk: Спроєктувати ChatGPT-подібний застосунок: діаграма компонентів, зберігання розмов, стрімінг через SSE, керування контекстом довгих розмов; оцінити запити й токени за хвилину та місячну вартість для 10 000 активних користувачів.
-  en: Design a ChatGPT-like application: a component diagram, conversation storage, SSE streaming and context management for long conversations; estimate requests and tokens per minute and the monthly cost for 10,000 active users.
-- uk: Спроєктувати enterprise RAG-платформу: ingestion з різних джерел, фільтрація за ACL під час retrieval, оновлення й видалення документів, відповіді з джерелами та eval якості; накреслити послідовність обробки одного запиту.
-  en: Design an enterprise RAG platform: ingestion from several sources, ACL filtering at retrieval time, document updates and deletion, answers with sources and quality evals; draw the sequence of handling one query.
-- uk: Для multi-tenant AI-сервісу порівняти спільний індекс з фільтром `tenant_id` і окремі індекси на tenant (ізоляція, вартість, видалення даних, квоти) та записати рішення як ADR.
-  en: For a multi-tenant AI service, compare a shared index with a `tenant_id` filter against a separate index per tenant (isolation, cost, data deletion, quotas) and record the decision as an ADR.
-- uk: Спроєктувати AI gateway: єдиний API для LLM-викликів з централізованими ключами, routing, quotas на tenant, fallback, логуванням і обліком вартості; описати, як він стрімить відповіді і що відбувається, коли падає сам gateway.
-  en: Design an AI gateway: one API for LLM calls with centralised keys, routing, per-tenant quotas, fallback, logging and cost tracking; describe how it streams responses and what happens when the gateway itself fails.
-- uk: Реалізувати прототип фонового ingestion pipeline з чергою в Redis: статуси задач, retries з backoff, dead-letter queue і idempotent обробка; перевірити, що kill воркера посеред документа не дає дублікатів chunks.
-  en: Build a prototype background ingestion pipeline with a Redis queue: job statuses, retries with backoff, a dead-letter queue and idempotent processing; check that killing a worker mid-document leaves no duplicate chunks.
-- uk: Спроєктувати model routing для однієї фічі (мала модель за замовчуванням, велика для складних запитів) і на eval-наборі порахувати економію та зміну якості.
-  en: Design model routing for one feature (a small model by default, a large one for hard requests) and measure the savings and the quality change on an eval set.
-- uk: Побудувати cost model однієї системи (вартість запиту з токенів і цін, розподіл за фічами) і запропонувати три оптимізації з оцінкою економії кожної.
-  en: Build a cost model for one system (cost per request from tokens and prices, split by feature) and propose three optimisations with the estimated savings of each.
+- uk: Написати design doc на 1–2 сторінки для ChatGPT-подібного застосунку: Mermaid-діаграма компонентів, схема таблиць розмов, потік SSE і стратегія для розмов, довших за context window; додати таблицю (запитів/хв, токенів/хв, $/місяць) для 10 000 DAU при 20 повідомленнях на день, 1 500 input і 300 output токенів і поточних цінах однієї названої моделі.
+  en: Write a 1–2 page design doc for a ChatGPT-like app: a Mermaid component diagram, the conversation table schema, the SSE flow and a strategy for conversations longer than the context window; add a table (requests/min, tokens/min, $/month) for 10,000 DAU at 20 messages a day, 1,500 input and 300 output tokens, and the current prices of one named model.
+- uk: Написати design doc enterprise RAG для двох джерел (wiki і Google Drive) з Mermaid sequence-діаграмою одного запиту від автентифікації через retrieval з ACL-фільтром до відповіді з джерелами і окремими розділами по пів сторінки: оновлення/видалення документів і eval якості.
+  en: Write an enterprise RAG design doc for two sources (a wiki and Google Drive) with a Mermaid sequence diagram of one query from auth through ACL-filtered retrieval to an answer with sources, plus half-page sections on document update/deletion and quality evals.
+- uk: Для сценарію «200 tenants, від 1k до 1M chunks кожен, GDPR-запити на видалення» написати ADR (context, options, decision, consequences) з таблицею порівняння спільного індексу з `tenant_id` і індексу на tenant за ізоляцією, вартістю, видаленням даних і квотами.
+  en: For the scenario "200 tenants, 1k to 1M chunks each, GDPR deletion requests", write an ADR (context, options, decision, consequences) with a table comparing a shared index with `tenant_id` against an index per tenant on isolation, cost, data deletion and quotas.
+- uk: Написати design doc AI gateway: Mermaid-діаграма, OpenAPI-фрагмент endpoint-а `/v1/chat`, таблиця «concern → рішення» для ключів, routing, quotas, fallback, логування, обліку вартості і стрімінгу та розділ «gateway впав» щонайменше з 3 сценаріями збою і реакцією клієнта.
+  en: Write an AI gateway design doc: a Mermaid diagram, an OpenAPI snippet for a `/v1/chat` endpoint, a "concern → decision" table for keys, routing, quotas, fallback, logging, cost tracking and streaming, and a "gateway is down" section with at least 3 failure scenarios and how the client reacts.
+- uk: На RQ або arq з Redis обробити 20 Markdown-сторінок документації FastAPI: воркер ріже їх на chunks і робить upsert у PostgreSQL `chunks` з unique `(document_id, chunk_index)`, з 3 retries з backoff і DLQ; скрипт робить `kill -9` воркеру посеред документа і перезапускає, а pytest перевіряє, що кількість chunks збігається з очікуваною і що завжди-падаючий job опинився в DLQ.
+  en: With RQ or arq on Redis, process 20 FastAPI docs Markdown pages: the worker splits them into chunks and upserts into PostgreSQL `chunks` with a unique `(document_id, chunk_index)`, with 3 retries with backoff and a DLQ; a script runs `kill -9` on the worker mid-document and restarts it, and a pytest checks that the chunk count matches the expected one and that an always-failing job ends up in the DLQ.
+- uk: Класифікувати 100 тікетів з `bitext/Bitext-customer-support-llm-chatbot-training-dataset` (Hugging Face) за intent трьома способами (лише мала модель, лише велика, правило routing за довжиною/ключовими словами) через платний API (~$1) і записати таблицю (стратегія, accuracy, вартість $, частка запитів на велику модель).
+  en: Classify 100 tickets from `bitext/Bitext-customer-support-llm-chatbot-training-dataset` (Hugging Face) by intent in three ways (small model only, large only, a length/keyword routing rule) through a paid API (~$1), and record a table (strategy, accuracy, cost $, share of requests sent to the large model).
+- uk: Для застосунку з Task 1 написати Python-скрипт або таблицю з колонками (фіча, запитів/день, input/output токенів, ціна, $/місяць) і для трьох оптимізацій (наприклад, prompt caching, менша модель для однієї фічі, обрізання історії) показати новий $/місяць і % економії.
+  en: For the app from Task 1, write a Python script or spreadsheet with columns (feature, requests/day, input/output tokens, price, $/month), and for three optimisations (for example prompt caching, a smaller model for one feature, history truncation) show the new $/month and the % saved.
 
 ### Project
 
@@ -5227,18 +5235,24 @@ en: Data structures and complexity: Big-O in time and memory, the cost of operat
 
 ### Tasks
 
-- uk: Розвʼязати по 4–5 задач на кожен із 14 патернів (two pointers, sliding window, hashing, BFS/DFS, binary search, heap, intervals, DP, stack/monotonic stack, linked lists, trees, prefix sums, backtracking, union-find/topological sort), щоб разом вийшло щонайменше 60, і для кожної записати складність за часом і памʼяттю в docstring.
-  en: Solve 4–5 problems for each of the 14 patterns (two pointers, sliding window, hashing, BFS/DFS, binary search, heap, intervals, DP, stack/monotonic stack, linked lists, trees, prefix sums, backtracking, union-find/topological sort) for at least 60 in total, and record the time and memory complexity of each in its docstring.
-- uk: Реалізувати cosine top-k для 100 000 векторів двома способами (сортування всіх scores і `heapq.nlargest`), виміряти час через `timeit` і пояснити різницю O(n log n) проти O(n log k).
-  en: Implement cosine top-k over 100,000 vectors in two ways (sorting all scores and `heapq.nlargest`), measure the time with `timeit` and explain the O(n log n) versus O(n log k) difference.
+- uk: Розвʼязати по 2 задачі з NeetCode 150 на патерни two pointers, sliding window, hashing і prefix sums (8 задач), кожну в окремому файлі з docstring складності за часом і памʼяттю; кожен розвʼязок прийнято на LeetCode.
+  en: Solve 2 NeetCode 150 problems for each of two pointers, sliding window, hashing and prefix sums (8 problems), each in its own file with a time and memory complexity docstring; each solution accepted on LeetCode.
+- uk: Розвʼязати по 2 задачі з NeetCode 150 на патерни stack, binary search і linked list (6 задач), кожну в окремому файлі з docstring складності за часом і памʼяттю; кожен розвʼязок прийнято на LeetCode.
+  en: Solve 2 NeetCode 150 problems for each of stack, binary search and linked list (6 problems), each in its own file with a time and memory complexity docstring; each solution accepted on LeetCode.
+- uk: Розвʼязати по 2 задачі з NeetCode 150 на патерни trees, heap/priority queue і backtracking (6 задач), кожну в окремому файлі з docstring складності за часом і памʼяттю; кожен розвʼязок прийнято на LeetCode.
+  en: Solve 2 NeetCode 150 problems for each of trees, heap/priority queue and backtracking (6 problems), each in its own file with a time and memory complexity docstring; each solution accepted on LeetCode.
+- uk: Розвʼязати по 2 задачі з NeetCode 150 на патерни graphs (BFS/DFS), intervals і 1-D dynamic programming (6 задач), кожну в окремому файлі з docstring складності за часом і памʼяттю; кожен розвʼязок прийнято на LeetCode.
+  en: Solve 2 NeetCode 150 problems for each of graphs (BFS/DFS), intervals and 1-D dynamic programming (6 problems), each in its own file with a time and memory complexity docstring; each solution accepted on LeetCode.
+- uk: Згенерувати `np.random.rand(100_000, 384)` і запит, порахувати cosine scores на NumPy, взяти top-10 через `sorted` і через `heapq.nlargest`, перевірити, що результати однакові, і вивести час `timeit` для k = 10 і k = 1000 з одним реченням про O(n log n) проти O(n log k).
+  en: Generate `np.random.rand(100_000, 384)` and a query, compute cosine scores in NumPy, take the top 10 with `sorted` and with `heapq.nlargest`, assert that the results match, and print `timeit` times for k = 10 and k = 1000 with one sentence on O(n log n) versus O(n log k).
 - uk: Реалізувати LRU cache з `get`/`put` за O(1) на `OrderedDict` і окремо на `dict` з двозвʼязним списком; покрити тестами витіснення та оновлення наявного ключа.
   en: Implement an LRU cache with O(1) `get`/`put` on `OrderedDict` and separately on a `dict` with a doubly linked list; cover eviction and updating an existing key with tests.
-- uk: Реалізувати rate limiter (sliding window log на `deque` і token bucket) з інжектованим годинником, щоб тести не залежали від реального часу.
-  en: Implement a rate limiter (a sliding window log on a `deque` and a token bucket) with an injected clock so that tests do not depend on real time.
-- uk: Написати генератор, що розбиває потік тексту на чанки до N токенів з overlap, не тримаючи весь документ у памʼяті; перевірити на файлі 1 GB, що памʼять не росте.
-  en: Write a generator that splits a stream of text into chunks of up to N tokens with overlap without holding the whole document in memory; check on a 1 GB file that memory does not grow.
-- uk: Провести 3 сесії з таймером на 45 хвилин з невідомою задачею, коментуючи рішення вголос англійською, і записати, де саме зайшли в глухий кут.
-  en: Run 3 timed 45-minute sessions on an unseen problem, narrating the solution aloud in English, and write down exactly where you got stuck.
+- uk: Реалізувати `allow() -> bool` для «N запитів за W секунд» як sliding window log на `deque` і як token bucket з інжектованим `clock`; pytest з fake clock перевіряє: N пропущено, N+1-й відхилено, після W секунд знову пропущено, а bucket поповнюється з правильною швидкістю.
+  en: Implement `allow() -> bool` for "N requests per W seconds" as a sliding window log on a `deque` and as a token bucket with an injected `clock`; a pytest with a fake clock checks that N are allowed, the N+1th is rejected, requests are allowed again after W seconds, and the bucket refills at the right rate.
+- uk: Написати генератор `chunks(file, n_tokens, overlap)` (токен = слово через `split()`), що читає файл рядками; згенерувати скриптом 1 GB текстовий файл і вивести peak памʼяті з `tracemalloc` для файлів 10 MB і 1 GB — вони мають відрізнятися менш ніж у 2 рази.
+  en: Write a generator `chunks(file, n_tokens, overlap)` (token = a word from `split()`) that reads the file line by line; generate a 1 GB text file with a script and print the `tracemalloc` peak memory for a 10 MB and a 1 GB file, which must differ by less than 2×.
+- uk: Тричі взяти випадкову нерозвʼязану задачу Medium з NeetCode 150, розвʼязати за 45 хвилин, коментуючи вголос англійською, і записати в `retro.md`: посилання, час до першого робочого рішення, пропущені edge cases, де застрягли.
+  en: Three times, take a random unsolved Medium from NeetCode 150, solve it in 45 minutes narrating aloud in English, and record in `retro.md`: the link, time to the first working solution, missed edge cases, and where you got stuck.
 
 ### Project
 
@@ -5686,14 +5700,14 @@ en: The typical AI Engineer interview loop: recruiter screen, live coding, LLM a
 
 - uk: Написати 6 STAR-історій з досвіду backend-розробки (складний інцидент, конфлікт, рішення з неповними даними, менторство, провал, вплив на бізнес) з цифрами й чітким «що зробив я».
   en: Write 6 STAR stories from your backend career (a hard incident, a conflict, a decision with incomplete data, mentoring, a failure, business impact) with numbers and a clear "what I did".
-- uk: Для кожного портфоліо-проєкту підготувати 2-хвилинний pitch і 15-хвилинний deep-dive: архітектура, ключові trade-offs, метрики eval, що зробили б інакше.
-  en: For each portfolio project, prepare a 2-minute pitch and a 15-minute deep-dive: architecture, key trade-offs, eval metrics, what you would do differently.
-- uk: Провести 3 mock-сесії AI system design по 45 хвилин з таймером і оцінити кожну за рубрикою: вимоги, baseline, eval, вартість, збої, rollout.
-  en: Run 3 timed 45-minute AI system design mocks and grade each against a rubric: requirements, baseline, eval, cost, failure modes, rollout.
-- uk: Виконати один take-home з публічного прикладу за суворий time box 4 години: README з trade-offs і обмеженнями, тести, інструкція запуску однією командою.
-  en: Do one take-home from a public example under a strict 4-hour time box: a README with trade-offs and limitations, tests, a one-command run.
-- uk: Записати відео mock-інтервʼю англійською (питання з основ LLM і розбір проєкту), переглянути й виписати місця з нечіткими або надто довгими відповідями.
-  en: Record a mock interview in English (LLM fundamentals and a project walkthrough), watch it back and list the answers that were unclear or too long.
+- uk: Для двох завершених L3-проєктів цього трекера написати pitch (~250 слів) і план deep-dive на 15 хвилин (діаграма, 3 trade-offs, eval-метрики, що зробили б інакше), записати pitch на диктофон і перевірити, що він ≤ 2:00.
+  en: For two finished L3 projects from this tracker, write a pitch (~250 words) and a 15-minute deep-dive outline (diagram, 3 trade-offs, eval metrics, what you would do differently), record the pitch and check that it is ≤ 2:00.
+- uk: Провести 3 mock-сесії по 45 хвилин на теми «RAG по документах компанії», «support-агент», «LLM gateway» і заповнити таблицю оцінок 1–5 за пунктами: вимоги, baseline, eval, вартість, збої, rollout.
+  en: Run 3 timed 45-minute mocks on "RAG over company documents", "a support agent" and "an LLM gateway", and fill a 1–5 score table for requirements, baseline, eval, cost, failure modes and rollout.
+- uk: До старту записати бриф take-home (наприклад, «FastAPI-сервіс, що відповідає на питання по 20 сторінках документації FastAPI з цитатами») з 3–5 acceptance criteria, виконати за 4 години і здати README з trade-offs і обмеженнями, тести та запуск однією командою (`docker compose up` або `make run`).
+  en: Before starting, write a take-home brief (for example "a FastAPI service that answers questions over 20 FastAPI docs pages with citations") with 3–5 acceptance criteria, do it in 4 hours, and deliver a README with trade-offs and limitations, tests and a one-command run (`docker compose up` or `make run`).
+- uk: Записати 30-хвилинне відео: відповіді на 8 питань з основ LLM (KV cache, temperature, tokenization тощо) і 5-хвилинний розбір проєкту; переглянути й заповнити таблицю (питання, тривалість, проблема: нечітко/задовго/помилка, краща відповідь у 2 реченнях).
+  en: Record a 30-minute video: answers to 8 LLM-fundamentals questions (KV cache, temperature, tokenization, etc.) and a 5-minute project walkthrough; watch it and fill a table (question, duration, issue: unclear/too long/wrong, a better answer in 2 sentences).
 - uk: Скласти список з 10 питань до роботодавця (eval, як міряють якість у production, доступ до даних, бюджет на inference) і таблицю для порівняння офферів.
   en: Compile 10 questions for the employer (eval, how quality is measured in production, data access, inference budget) and a table for comparing offers.
 
