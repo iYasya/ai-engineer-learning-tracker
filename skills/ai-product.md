@@ -58,18 +58,18 @@ en: Deciding whether a task needs AI at all or whether rules, search or a plain 
 
 ### Tasks
 
-- uk: Для 5 ідей з беклогу написати коротку оцінку «чи потрібен тут AI»: неAI-альтернатива (правила, пошук, форма), ціна помилки, наявність даних — і обґрунтовано відмовитися від AI хоча б для однієї.
-  en: For 5 backlog ideas write a short "does this need AI" assessment: the non-AI alternative (rules, search, a form), the cost of an error, data availability, and justify dropping AI for at least one of them.
-- uk: Для однієї фічі скласти матрицю помилок (false positive / false negative) з наслідками для користувача і на її основі вирішити, що оптимізувати — precision чи recall, і чи фіча пропонує, чи діє сама.
-  en: For one feature build an error matrix (false positive / false negative) with the consequences for the user, and use it to decide whether to optimise precision or recall and whether the feature suggests or acts on its own.
-- uk: Зібрати 50 реальних вхідних прикладів, розмітити очікуваний результат і за 2 дні провести feasibility spike: базовий prompt на двох моделях, pass rate і категорії провалів.
-  en: Collect 50 real input examples, label the expected result and run a 2-day feasibility spike: a baseline prompt on two models, the pass rate and failure categories.
+- uk: Для 5 ідей (з власної роботи або: автокатегоризація витрат, чернетки відповідей підтримки, пошук дублікатів tickets, нормалізація адрес, SQL з природної мови) заповнити таблицю: неAI-альтернатива, ціна помилки, наявність даних, вердикт; хоча б для однієї обґрунтовано відмовитися від AI.
+  en: For 5 ideas (your own, or: expense auto-categorisation, support reply drafts, duplicate ticket detection, address normalisation, SQL from natural language) fill a table: non-AI alternative, cost of an error, data availability, verdict; justify dropping AI for at least one.
+- uk: Для однієї ідеї з Task 1, лишеної з AI, скласти таблицю 2×2 (FP / FN з наслідками для користувача) і записати рішення одним абзацом: precision чи recall, і чи фіча пропонує, чи діє сама.
+  en: For one Task 1 idea kept with AI, build a 2×2 table (FP / FN with user consequences) and write a one-paragraph decision: precision or recall, and suggest or act.
+- uk: Для ідеї з Task 2 взяти 50 прикладів (власні дані або набір Bitext customer-support з Hugging Face), розмітити очікуваний результат і за 3–4 години прогнати базовий prompt на двох моделях (дешевій і сильній); вивести pass rate кожної і таблицю категорій провалів з кількістю.
+  en: For the Task 2 idea take 50 examples (your own data or the Bitext customer-support dataset on Hugging Face), label the expected result and in 3–4 hours run a baseline prompt on two models (cheap and strong); print each model's pass rate and a table of failure categories with counts.
 - uk: До початку розробки записати критерії успіху з числами (якість на розміченому наборі, p95 latency, стеля вартості задачі) і kill criteria — результат, за якого проєкт зупиняють або змінюють.
   en: Before building, write success criteria with numbers (quality on the labelled set, p95 latency, a ceiling on cost per task) and kill criteria: the result at which the project is stopped or reshaped.
-- uk: Провести Wizard-of-Oz тест: людина вручну готує «AI-результат» для 5 користувачів у їхньому реальному процесі, і зафіксувати, чи використали вони результат і що змінили.
-  en: Run a Wizard-of-Oz test: a person prepares the "AI output" by hand for 5 users in their real workflow, and record whether they used it and what they changed.
-- uk: Написати однесторінковий brief AI-фічі: проблема користувача, неAI-базова лінія, патерн взаємодії, ризики (шкода, приватність, injection), метрики запуску і план поступового rollout, і пройти з ним review.
-  en: Write a one-page AI feature brief: the user problem, the non-AI baseline, the interaction pattern, risks (harm, privacy, injection), launch metrics and a staged rollout plan, and take it through a review.
+- uk: Провести Wizard-of-Oz тест з 3–5 колегами чи знайомими: ти вручну готуєш «AI-результат» для фічі з Task 2 на їхніх реальних прикладах і записуєш таблицю: користувач, чи використав результат, що змінив, скільки часу заощадив за його словами.
+  en: Run a Wizard-of-Oz test with 3–5 colleagues or friends: you hand-prepare the "AI output" for the Task 2 feature on their real examples and record a table: user, used it or not, what they changed, time saved in their words.
+- uk: Написати однесторінковий brief фічі з Task 2 (проблема, неAI-базова лінія, патерн взаємодії, ризики, метрики запуску, план rollout), дати на review колезі або LLM з чеклистом цих 6 розділів і додати в кінець список зауважень і що змінено.
+  en: Write a one-page brief for the Task 2 feature (problem, non-AI baseline, interaction pattern, risks, launch metrics, rollout plan), get it reviewed by a colleague or an LLM with a checklist of these 6 sections, and append the comments and what changed.
 
 ### Project
 
@@ -529,14 +529,14 @@ en: Interaction patterns for probabilistic output: streaming and waiting states,
 
 - uk: Стрімити відповідь з backend у браузер через SSE (або `useChat` з AI SDK) з кнопкою Stop, яка справді перериває запит до провайдера, і показувати окремі стани: очікування, streaming, готово, зупинено, помилка.
   en: Stream the answer from the backend to the browser over SSE (or `useChat` from the AI SDK) with a Stop button that actually aborts the provider request, and show distinct states: waiting, streaming, done, stopped, error.
-- uk: Показати джерела в UI: клікабельні посилання-цитати, що відкривають фрагмент джерела з підсвіткою, а відповідь без джерел явно позначати.
-  en: Show sources in the UI: clickable citation chips that open the source passage highlighted, and label answers without sources explicitly.
+- uk: Backend повертає відповідь з масивом цитат (`doc_id`, `start`, `end`) по 5 тестових документах (можна фіксований JSON), чипи-цитати відкривають фрагмент з підсвіткою, відповідь з порожнім масивом позначається «без джерел». Готово, коли обидва випадки видно в браузері й покриті компонентним тестом.
+  en: The backend returns an answer with a citations array (`doc_id`, `start`, `end`) over 5 test documents (a fixed JSON is fine), chips open the highlighted passage, and an empty array is labelled "no sources". Done when both cases show in the browser and are covered by a component test.
 - uk: Для AI-дії над даними користувача (переписування розділу документа або масова категоризація) зробити preview змін у вигляді diff перед застосуванням і undo в один клік зі збереженого знімка.
   en: For an AI action on user data (rewriting a document section or bulk categorisation) add a diff preview of the changes before applying and one-click undo from a stored snapshot.
-- uk: Реалізувати стани помилок для 4 випадків: timeout провайдера, refusal, блокування guardrail і «немає відповіді», кожен зі зрозумілим текстом і наступним кроком (повторити, переформулювати, ручний шлях, звʼязок з людиною).
-  en: Implement failure states for 4 cases: a provider timeout, a refusal, a guardrail block and "no answer", each with clear copy and a next step (retry, rephrase, a manual path, contact a person).
-- uk: Написати текст empty state для AI-фічі: що вона вміє, чого не вміє, і 3 приклади запитів, які добре працюють; провести тест з 5 користувачами і записати, де їхні очікування розійшлися з реальністю.
-  en: Write the empty-state copy for an AI feature: what it can do, what it cannot, and 3 example requests that work well; test it with 5 users and record where their expectations diverged from reality.
+- uk: Реалізувати стани помилок для 4 випадків (timeout, refusal, guardrail, «немає відповіді») з текстом і кнопкою наступного кроку; кожен викликається тестовим прапорцем backend (`?simulate=timeout` тощо) і перевіряється e2e-тестом Playwright.
+  en: Implement failure states for 4 cases (timeout, refusal, guardrail, "no answer") with copy and a next-step button; each is triggered by a backend test flag (`?simulate=timeout` etc.) and checked by a Playwright e2e test.
+- uk: Написати empty state (що вміє, чого не вміє, 3 приклади запитів), показати 3–5 колегам чи знайомим, попросити кожного написати перший запит і записати таблицю: запит, чи система впоралась, яке очікування не справдилось.
+  en: Write the empty state (can do, cannot do, 3 example requests), show it to 3–5 colleagues or friends, have each write a first request, and record a table: request, handled or not, which expectation was not met.
 - uk: Додати потік виправлення: користувач обирає причину з категорій і редагує результат, а система зберігає diff між відповіддю AI і фінальним текстом разом із trace id.
   en: Add a correction flow: the user picks a reason from categories and edits the result, and the system stores the diff between the AI output and the final text along with the trace id.
 
@@ -978,7 +978,7 @@ why.en: A version switcher (1/3, 2/3) keeps the user in control and does not for
 
 uk: Продуктові метрики AI-фіч
 en: AI product metrics
-requires: ai-product-discovery, online-eval
+requires: ai-product-discovery, online-eval, ai-ux
 
 ### Description
 
@@ -997,16 +997,16 @@ en: The metric tree of an AI feature: outcome (task success, time saved), adopti
 
 - uk: Побудувати дерево метрик для однієї AI-фічі за HEART / Goals-Signals-Metrics: одна outcome-метрика, 2-3 метрики-драйвери і 3 guardrails, для кожної — точне визначення (чисельник, знаменник, вікно).
   en: Build a metric tree for one AI feature with HEART / Goals-Signals-Metrics: one outcome metric, 2-3 driver metrics and 3 guardrails, each with an exact definition (numerator, denominator, window).
-- uk: Описати й відправляти продуктові події `ai_suggestion_shown`, `ai_suggestion_accepted`, `ai_suggestion_edited`, `ai_suggestion_dismissed`, `task_completed` з trace id, назвою фічі та версіями prompt і моделі, і перевірити SQL-запитом, що події зʼєднуються з трасами.
-  en: Define and emit the product events `ai_suggestion_shown`, `ai_suggestion_accepted`, `ai_suggestion_edited`, `ai_suggestion_dismissed`, `task_completed` with the trace id, feature name and prompt and model versions, and check with a SQL query that the events join to traces.
-- uk: Порахувати acceptance rate і частку правок після прийняття (нормалізована edit distance між AI-текстом і збереженим фінальним) за фічею та сегментом користувачів.
-  en: Compute the acceptance rate and the post-acceptance edit share (normalised edit distance between the AI text and the final saved text) per feature and user segment.
-- uk: Побудувати в SQL воронку adoption (eligible користувачі → побачили точку входу → спробували → повернулися протягом 7 днів) і тижневу когортну retention користувачів фічі.
-  en: Build an adoption funnel in SQL (eligible users → saw the entry point → tried it → came back within 7 days) and weekly cohort retention of the feature's users.
-- uk: Порівняти час і частку завершення задач з AI і без нього двома способами — наївно (ті, хто сам увімкнув фічу) і на holdout-групі — і письмово пояснити різницю через self-selection.
-  en: Compare task time and completion rate with and without AI in two ways, naively (people who opted in) and on a holdout group, and explain the difference in writing through self-selection.
-- uk: Зробити щотижневий scorecard фічі: outcome, драйвери і guardrails (частка скарг, частка заблокованих guardrail відповідей, p95 latency, вартість задачі) з порогами, власниками і алертом при порушенні guardrail.
-  en: Build a weekly feature scorecard: outcome, drivers and guardrails (complaint rate, share of guardrail-blocked answers, p95 latency, cost per task) with thresholds, owners and an alert when a guardrail is breached.
+- uk: Емітити ці 5 подій з trace id, назвою фічі та версіями prompt і моделі в таблицю PostgreSQL `product_events` з фічі з ai-ux, traces — у таблицю `traces` (або Langfuse). Готово, коли після 20 згенерованих підказок SQL JOIN за trace id знаходить trace для 100% подій.
+  en: Emit the 5 events with trace id, feature name and prompt and model versions into a PostgreSQL `product_events` table from the ai-ux feature, with traces in a `traces` table (or Langfuse). Done when after 20 generated suggestions a SQL JOIN on trace id finds a trace for 100% of events.
+- uk: Згенерувати скриптом синтетичні події для 500 користувачів у сегментах `free` і `pro` за схемою з Task 2 і SQL-запитом вивести таблицю acceptance rate і середньої нормалізованої edit distance за фічею та сегментом.
+  en: Generate synthetic events for 500 users in `free` and `pro` segments with the Task 2 schema and output with SQL a table of acceptance rate and mean normalised edit distance per feature and segment.
+- uk: На синтетичних даних з Task 3 (дати за 8 тижнів) побудувати SQL-запитами воронку adoption з кількістю й конверсією на кожному кроці і таблицю тижневої когортної retention.
+  en: On the Task 3 synthetic data (8 weeks of dates), build with SQL the adoption funnel with counts and conversion per step, and a weekly cohort retention table.
+- uk: Згенерувати синтетичні дані, де досвідчені користувачі частіше вмикають AI і й так швидші, а справжній ефект AI — −10% часу; порахувати ефект наївно (opt-in vs решта) і на випадковій holdout-групі і пояснити в 3–5 реченнях, чому наївна оцінка завищена.
+  en: Generate synthetic data where experienced users opt in more and are faster anyway, and the true AI effect is −10% task time; compute the effect naively (opted in vs. the rest) and on a random holdout, and explain in 3–5 sentences why the naive estimate is inflated.
+- uk: Скрипт (або SQL view + Metabase) виводить щотижневий scorecard з синтетичних даних: outcome, драйвери, guardrails (частка скарг, частка заблокованих відповідей, p95 latency, вартість задачі) з порогом і власником; при порушенні порогу пише алерт (stdout або Slack webhook). Перевірити на тижні з навмисно завищеним p95.
+  en: A script (or a SQL view + Metabase) outputs a weekly scorecard from the synthetic data: outcome, drivers, guardrails (complaint rate, blocked share, p95 latency, cost per task), each with a threshold and owner; on a breach it emits an alert (stdout or a Slack webhook). Verify on a week with a deliberately inflated p95.
 
 ### Project
 
@@ -1442,7 +1442,7 @@ why.en: Edit share depends heavily on the window: within 30 seconds the person h
 
 uk: Unit economics AI-фіч
 en: AI unit economics
-requires: llm-cost-latency
+requires: llm-cost-latency, agent-architecture
 
 ### Description
 
@@ -1460,18 +1460,18 @@ en: Cost per task, per active user and per account including retries, tool loops
 
 ### Tasks
 
-- uk: Скласти модель вартості однієї задачі: кількість LLM-викликів з retries і tool loops, embeddings і retrieval, vector DB та compute, частка людського review — і визначити 2 головні драйвери вартості.
-  en: Build a cost model for one task: the number of LLM calls including retries and tool loops, embeddings and retrieval, the vector DB and compute, the share of human review, and identify the 2 main cost drivers.
-- uk: За логами викликів порахувати вартість успішної задачі (усі витрати / успішні задачі) поряд з вартістю виклику і пояснити, звідки різниця.
-  en: From call logs compute the cost per successful task (total spend / successful tasks) next to the cost per call and explain where the gap comes from.
-- uk: Побудувати розподіл місячних витрат на користувача для одного плану (p50, p90, p99, max) і порахувати частку витрат, яку створює топ 1% користувачів.
-  en: Plot the distribution of monthly cost per user for one plan (p50, p90, p99, max) and compute the share of spend generated by the top 1% of users.
-- uk: Порахувати gross margin за планами (дохід мінус змінні AI-витрати: inference, retrieval, review) і знайти рівень використання, з якого фіксований seat стає збитковим.
-  en: Compute gross margin per plan (revenue minus variable AI costs: inference, retrieval, review) and find the usage level at which a flat seat becomes unprofitable.
+- uk: Для support-агента з agent-architecture скласти таблицю (spreadsheet чи Python) вартості однієї задачі за поточними цінами провайдера: LLM-виклики з retries і tool loops, embeddings і retrieval, vector DB і compute, людський review (припущення: 10% задач по 3 хв); вивести вартість задачі і 2 головні драйвери з їхньою часткою.
+  en: For the agent-architecture support agent, build a cost table (spreadsheet or Python) at current provider prices: LLM calls with retries and tool loops, embeddings and retrieval, vector DB and compute, human review (assume 10% of tasks at 3 min); output cost per task and the 2 main drivers with their share.
+- uk: За логами eval-прогону агента (15 сценаріїв × 5 runs з agent-architecture, Task 6) порахувати вартість успішної задачі поряд з вартістю виклику і пояснити різницю 2–3 реченнями.
+  en: From the agent eval run logs (15 scenarios × 5 runs from agent-architecture Task 6), compute cost per successful task next to cost per call and explain the gap in 2–3 sentences.
+- uk: Згенерувати синтетичне місячне використання 1000 користувачів (lognormal кількість задач) з вартістю задачі з Task 1, побудувати гістограму, вивести p50, p90, p99, max і частку витрат топ 1%.
+  en: Generate synthetic monthly usage for 1000 users (lognormal task counts) with the Task 1 cost per task, plot a histogram, and print p50, p90, p99, max and the top-1% share of spend.
+- uk: Задати 2 плани ($20 і $50 seat на місяць), на даних з Task 3 порахувати gross margin кожного і вивести кількість задач на місяць, з якої користувач стає збитковим.
+  en: Define 2 plans ($20 and $50 monthly seat), compute each plan's gross margin on the Task 3 data, and print the monthly task count at which a user becomes unprofitable.
 - uk: Реалізувати на backend місячні бюджети на користувача: soft limit (попередження на 80%, перехід на меншу модель) і hard limit (блок з пропозицією апгрейду), з інтеграційними тестами.
   en: Implement monthly per-user budgets on the backend: a soft limit (a warning at 80%, a switch to a smaller model) and a hard limit (a block with an upgrade offer), with integration tests.
-- uk: Спроєктувати план на credits: перевести фічі в credits за виміряною вартістю, задати ціну credit під цільову маржу і відправляти використання в Stripe meters у test mode.
-  en: Design a credits-based plan: map features to credits from measured cost, set a credit price for a target margin and report usage to Stripe meters in test mode.
+- uk: Таблиця «фіча → credits» за виміряною вартістю, ціна credit під маржу 70%, використання відправляється в Stripe meters у test mode (потрібен безкоштовний акаунт Stripe). Готово, коли після 10 тестових задач meter event summary тестового клієнта збігається з очікуваною сумою.
+  en: A "feature → credits" table from measured cost, a credit price for a 70% margin, and usage reported to Stripe meters in test mode (a free Stripe account is needed). Done when after 10 test tasks the test customer's meter event summary matches the expected total.
 
 ### Project
 
