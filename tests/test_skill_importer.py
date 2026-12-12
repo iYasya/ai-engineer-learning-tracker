@@ -16,7 +16,7 @@ def test_import_loads_the_tree(db: str) -> None:
     assert count("skills") == 3
     assert count("direction_targets") == 3
     assert count("skill_prerequisites") == 3
-    assert count("skill_tasks") == 6
+    assert count("skill_tasks") == 7
     assert count("quiz_questions") == 24
     title = sql("SELECT title FROM skills WHERE slug = 'llm-basics'")[0][0]
     assert title == {"uk": "Основи LLM", "en": "LLM basics"}
@@ -45,8 +45,8 @@ def test_reimport_keeps_progress(db: str, tmp_path: Path) -> None:
     # Rewording one task drops only that task's state.
     path = _copy(tmp_path, ("core.md", "Перша задача python.", "Перша задача python, нова."))
     summary = run_in_db(lambda session: import_skills(session, path))
-    assert summary.tasks == 6 and summary.tasks_kept == 5
-    assert sql("SELECT count(*) FROM skill_tasks WHERE done")[0][0] == 5
+    assert summary.tasks == 7 and summary.tasks_kept == 6
+    assert sql("SELECT count(*) FROM skill_tasks WHERE done")[0][0] == 6
     assert count("quiz_attempts") == 1
     assert sql("SELECT project_url, explanation FROM skills WHERE slug = 'python'") == [
         ("https://github.com/x/y", "text")

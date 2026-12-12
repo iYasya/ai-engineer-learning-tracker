@@ -197,8 +197,14 @@ async def _evidence(session: AsyncSession, skills: list[m.Skill]) -> dict[int, t
         for s in skills
     }
     ids = list(evidence)
+    # Optional tasks do not count toward the tasks step.
+    required = ~m.SkillTask.text["en"].astext.startswith(sk.OPTIONAL_MARKER.en, autoescape=True)
     tasks = await session.execute(
-        select(m.SkillTask.skill_id, func.count(), func.count().filter(m.SkillTask.done))
+        select(
+            m.SkillTask.skill_id,
+            func.count().filter(required),
+            func.count().filter(required & m.SkillTask.done),
+        )
         .where(m.SkillTask.skill_id.in_(ids))
         .group_by(m.SkillTask.skill_id)
     )

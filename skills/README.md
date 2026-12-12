@@ -16,7 +16,7 @@ A skill level (0–4) is never set by hand; it follows from the evidence:
 | Level | Meaning | Evidence |
 | --- | --- | --- |
 | 1 | Understands the theory | `Quiz: basic` passed with ≥ 80% |
-| 2 | Can implement following the docs | level 1 + every task in `Tasks` checked |
+| 2 | Can implement following the docs | level 1 + every required task in `Tasks` checked |
 | 3 | Can implement independently | level 2 + the `Project` marked done with a link to the code |
 | 4 | Explains architecture, trade-offs and production limits | level 3 + `Quiz: advanced` passed with ≥ 80% + a written explanation |
 
@@ -63,6 +63,10 @@ en: ...
 - uk: Викликати Messages API з `system` prompt і порахувати token usage.
   en: Call the Messages API with a `system` prompt and record token usage.
 - Same text in both languages.
+- uk: (Опційно) Задача, без якої можна отримати рівень 2.
+  en: (Optional) A task that level 2 does not need.
+
+A task that starts with `(Опційно)` / `(Optional)` (in both languages) is optional: it is not counted toward level 2.
 
 ### Project
 
@@ -97,7 +101,7 @@ Rules the importer enforces:
 - A direction has `## Summary` and `## Targets`; `core.md` has neither summary nor targets.
 - Targets: `| skill-slug | Middle | Senior |` with `0 <= Middle <= Senior <= 4` and `Senior >= 1`. A target may name a skill from any file; every skill defined in a direction file must be in its targets. Middle 0 marks a Senior-only skill.
 - Skill slugs are unique across all files; `requires:` names skills from any file; no cycles.
-- Every skill has all six subsections, at least one source, at least 2 tasks, at least 5 basic and 3 advanced questions.
+- Every skill has all six subsections, at least one source, at least 2 required tasks, at least 5 basic and 3 advanced questions.
 
 A quiz is a pool: one attempt asks a random sample of 8 basic or 5 advanced questions (`QUIZ_SIZE` in `tracker/skills.py`), or the whole pool when it is smaller. Aim for a pool of 15 basic and 10 advanced questions, so attempts differ.
 - A question has 3–5 options and exactly one `[x]`.

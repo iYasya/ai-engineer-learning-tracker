@@ -22,7 +22,7 @@ MIN_QUESTIONS = {QUIZ_BASIC: 5, QUIZ_ADVANCED: 3}
 MAX_QUESTIONS = 50  # per quiz; the quiz API accepts at most this many answers
 # Questions drawn at random from the pool for one attempt; at most 10, so keys 1-9 and 0 reach them.
 QUIZ_SIZE = {QUIZ_BASIC: 8, QUIZ_ADVANCED: 5}
-MIN_TASKS = 2
+MIN_TASKS = 2  # required tasks, not counting optional ones
 MIN_OPTIONS, MAX_OPTIONS = 3, 5
 
 SLUG_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
@@ -48,6 +48,14 @@ class Text:
 
     def as_dict(self) -> dict[str, str]:
         return {"uk": self.uk, "en": self.en}
+
+
+# A task whose text starts with this marker does not count toward the tasks step.
+OPTIONAL_MARKER = Text("(Опційно)", "(Optional)")
+
+
+def is_optional(task: Text) -> bool:
+    return task.en.startswith(OPTIONAL_MARKER.en)
 
 
 @dataclass
@@ -412,8 +420,14 @@ def _check_tree(tree: SkillTree) -> None:
                 raise SkillFileError(f"{where}: requires unknown skill {required!r}")
             if required == skill.slug:
                 raise SkillFileError(f"{where}: a skill cannot require itself")
-        if len(skill.tasks) < MIN_TASKS:
-            raise SkillFileError(f"{where}: needs at least {MIN_TASKS} tasks")
+        for task in skill.tasks:
+            if task.uk.startswith(OPTIONAL_MARKER.uk) != is_optional(task):
+                raise SkillFileError(
+                    f"{where}: task {task.en[:40]!r} must start with {OPTIONAL_MARKER.uk!r} "
+                    f"and {OPTIONAL_MARKER.en!r} in both languages or neither"
+                )
+        if sum(not is_optional(task) for task in skill.tasks) < MIN_TASKS:
+            raise SkillFileError(f"{where}: needs at least {MIN_TASKS} required tasks")
         if not skill.sources:
             raise SkillFileError(f"{where}: needs at least one source")
         for kind, minimum in MIN_QUESTIONS.items():

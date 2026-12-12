@@ -95,6 +95,18 @@ def test_real_skill_tree_is_valid() -> None:
         ("core.md", "en: Python\n", "en: Python <!-- todo -->\n", "must start its own line"),
         ("core.md", "en: Python\n", "en: Python\n<!-- note --> uk: x\n", "text after `-->`"),
         ("core.md", "order: 0\n", "order: 0\n\n## Summary\n\nuk: С.\nen: S.\n", "no summary"),
+        (
+            "core.md",
+            "uk: (Опційно) Третя задача python.",
+            "uk: Третя задача python.",
+            "in both languages or neither",
+        ),
+        (
+            "core.md",
+            "- Second task python.\n",
+            "- uk: (Опційно) Д.\n  en: (Optional) S.\n",
+            "at least 2 required",
+        ),
     ],
 )
 def test_invalid_content_is_reported(name: str, old: str, new: str, error: str) -> None:

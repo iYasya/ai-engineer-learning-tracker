@@ -132,7 +132,10 @@ STRINGS: dict[str, dict[str, str]] = {
         "en": "Can explain architecture, trade-offs and production limitations",
     },
     "step.basic_quiz": {"uk": "Пройти базовий квіз", "en": "Pass the basic quiz"},
-    "step.tasks": {"uk": "Виконати всі практичні задачі", "en": "Complete every practice task"},
+    "step.tasks": {
+        "uk": "Виконати всі практичні задачі (опційні не обовʼязкові)",
+        "en": "Complete every practice task (optional ones are not required)",
+    },
     "step.project": {
         "uk": "Зробити проєкт і додати посилання на код",
         "en": "Build the project and link the code",

@@ -23,6 +23,8 @@ en: Description of python.
 - uk: Перша задача python.
   en: First task python.
 - Second task python.
+- uk: (Опційно) Третя задача python.
+  en: (Optional) Third task python.
 
 ### Project
 

@@ -183,9 +183,16 @@ def test_full_path_to_level_4(client: TestClient) -> None:
             "WHERE s.slug = 'python'"
         )
     ]
+    optional = sql(
+        "SELECT t.id FROM skill_tasks t JOIN skills s ON s.id = t.skill_id "
+        "WHERE s.slug = 'python' AND t.text->>'en' LIKE '(Optional)%'"
+    )
+    assert len(tasks) == 3 and len(optional) == 1
     state = None
     for task_id in tasks:
-        state = client.post("/api/skill-task", json={"id": task_id, "done": True}).json()
+        if task_id != optional[0][0]:
+            state = client.post("/api/skill-task", json={"id": task_id, "done": True}).json()
+    # The optional task stays unchecked and does not block level 2.
     assert state and state["level"] == 2 and state["tasks"] == [2, 2]
 
     bad = client.post(
