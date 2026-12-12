@@ -56,18 +56,18 @@ en: The Hugging Face ecosystem for open-weight models: the Hub and version pinni
 
 ### Tasks
 
-- uk: Завантажити instruct-модель на 0.5-1.5B через `AutoModelForCausalLM.from_pretrained` з `dtype=torch.bfloat16` і `device_map="auto"`, згенерувати відповідь через `generate` з власним `GenerationConfig` і порівняти його з `generation_config.json` моделі.
-  en: Load a 0.5-1.5B instruct model with `AutoModelForCausalLM.from_pretrained` using `dtype=torch.bfloat16` and `device_map="auto"`, generate a reply via `generate` with your own `GenerationConfig` and compare it with the model's `generation_config.json`.
+- uk: Завантажити `Qwen/Qwen2.5-0.5B-Instruct` через `AutoModelForCausalLM.from_pretrained` з `dtype=torch.bfloat16` і `device_map="auto"` (на Mac піде на `mps`), згенерувати відповідь з власним `GenerationConfig` і з `model.generation_config`, та вивести таблицю відмінних параметрів (temperature, top_p, max_new_tokens, eos_token_id) і обидві відповіді.
+  en: Load `Qwen/Qwen2.5-0.5B-Instruct` with `AutoModelForCausalLM.from_pretrained` using `dtype=torch.bfloat16` and `device_map="auto"` (on a Mac it goes to `mps`). Generate a reply with your own `GenerationConfig` and with `model.generation_config`, then print a table of the parameters that differ (temperature, top_p, max_new_tokens, eos_token_id) and both replies.
 - uk: Згенерувати відповіді одним batch для 8 prompts різної довжини з right і left padding та показати, чому decoder-only моделі потрібен left padding разом з `attention_mask`.
   en: Generate replies in one batch for 8 prompts of different lengths with right and left padding and show why a decoder-only model needs left padding together with `attention_mask`.
-- uk: Завантажити датасет через `datasets`, токенізувати його `map(batched=True, num_proc=4)`, відфільтрувати задовгі приклади і побудувати гістограму довжин у токенах.
-  en: Load a dataset with `datasets`, tokenize it with `map(batched=True, num_proc=4)`, filter out overly long examples and plot a histogram of lengths in tokens.
-- uk: Дотренувати невелику encoder-модель (наприклад, ModernBERT або DistilBERT) на класифікацію через `Trainer` з `eval_strategy`, `load_best_model_at_end` і `compute_metrics`, що рахує macro F1.
-  en: Fine-tune a small encoder model (for example, ModernBERT or DistilBERT) for classification with `Trainer` using `eval_strategy`, `load_best_model_at_end` and a `compute_metrics` that reports macro F1.
+- uk: Завантажити `HuggingFaceH4/ultrachat_200k` (split `train_sft`, перші 10k рядків), токенізувати tokenizer-ом з Task 1 через `map(batched=True, num_proc=4)`, відкинути приклади довші за 2048 токенів, надрукувати кількість до/після і зберегти PNG-гістограму довжин.
+  en: Load `HuggingFaceH4/ultrachat_200k` (split `train_sft`, first 10k rows), tokenize it with the Task 1 tokenizer using `map(batched=True, num_proc=4)`, drop examples longer than 2048 tokens, print the counts before and after, and save a PNG histogram of the lengths.
+- uk: Дотренувати `distilbert-base-uncased` на `ag_news` (5k train / 1k test, 2 епохи; MPS на Mac або безкоштовний Colab T4) через `Trainer` з `eval_strategy="epoch"`, `load_best_model_at_end` і `compute_metrics` з macro F1; надрукувати macro F1 на test.
+  en: Fine-tune `distilbert-base-uncased` on `ag_news` (5k train / 1k test, 2 epochs; MPS on a Mac or a free Colab T4) with `Trainer` using `eval_strategy="epoch"`, `load_best_model_at_end` and a macro F1 `compute_metrics`, and print the test macro F1.
 - uk: Зібрати batch через `DataCollatorForLanguageModeling(tokenizer, mlm=False)`, перевірити, що `labels` повторюють `input_ids`, а padding замінено на -100, і пояснити, що станеться з EOS, якщо `pad_token` дорівнює `eos_token`.
   en: Build a batch with `DataCollatorForLanguageModeling(tokenizer, mlm=False)`, check that `labels` repeat `input_ids` with padding replaced by -100, and explain what happens to EOS when `pad_token` equals `eos_token`.
-- uk: Опублікувати модель і tokenizer у приватний репозиторій на Hub з model card (дані, гіперпараметри, обмеження), а потім завантажити їх за конкретним commit hash через `revision`.
-  en: Publish the model and tokenizer to a private Hub repository with a model card (data, hyperparameters, limitations), then load them by a specific commit hash via `revision`.
+- uk: Опублікувати класифікатор з Task 4 і його tokenizer у приватний репозиторій на Hub (потрібен безкоштовний акаунт HF і write token) з model card (дані, гіперпараметри, macro F1, обмеження), потім завантажити їх за commit hash через `revision` і перевірити, що передбачення на 5 прикладах збігаються з локальними.
+  en: Publish the Task 4 classifier and its tokenizer to a private Hub repository (needs a free HF account and a write token) with a model card (data, hyperparameters, macro F1, limitations). Then load them by commit hash via `revision` and check that predictions on 5 examples match the local ones.
 
 ### Project
 
@@ -517,16 +517,16 @@ en: When fine-tuning makes sense compared with prompts and RAG, SFT data formats
 
 ### Tasks
 
-- uk: Зібрати з 300+ реальних або публічних діалогів JSONL у conversational форматі (`messages` з ролями) і валідувати його Pydantic-схемою: ролі чергуються, останнє повідомлення від `assistant`, порожніх текстів немає.
-  en: Build a conversational JSONL (`messages` with roles) from 300+ real or public dialogues and validate it with a Pydantic schema: roles alternate, the last message is from `assistant`, there are no empty texts.
-- uk: Відрендерити один діалог через `apply_chat_template(tokenize=False)` для двох сімейств моделей (наприклад, Qwen і Llama) з `add_generation_prompt` True і False та перевірити, що кожна відповідь асистента закінчується end-of-turn токеном.
-  en: Render one dialogue with `apply_chat_template(tokenize=False)` for two model families (for example, Qwen and Llama) with `add_generation_prompt` True and False, and check that every assistant reply ends with the end-of-turn token.
-- uk: Побудувати labels, де loss рахується лише на токенах асистента: вручну через маску -100 і через `assistant_only_loss=True` у TRL (chat template потребує `{% generation %}`; для частини сімейств TRL додає його сам), а потім вивести токени поруч із маскою і переконатися, що обидва варіанти збігаються.
-  en: Build labels where the loss covers only assistant tokens, by hand with a -100 mask and via `assistant_only_loss=True` in TRL (the chat template needs `{% generation %}`; TRL patches it in for some model families), then print the tokens next to the mask and confirm both variants match.
+- uk: Зібрати з 300+ діалогів `HuggingFaceH4/ultrachat_200k` (або власних логів підтримки) JSONL у conversational форматі (`messages` з ролями) і валідувати Pydantic-схемою (ролі чергуються, останнє від `assistant`, порожніх текстів немає); тест показує, що 3 навмисно зламані рядки відхиляються.
+  en: Build a conversational JSONL (`messages` with roles) from 300+ dialogues of `HuggingFaceH4/ultrachat_200k` (or your own support logs) and validate it with a Pydantic schema (roles alternate, the last message is from `assistant`, no empty texts). A test shows that 3 deliberately broken rows are rejected.
+- uk: Відрендерити один діалог з Task 1 через `apply_chat_template(tokenize=False)` для `Qwen/Qwen2.5-0.5B-Instruct` і `HuggingFaceTB/SmolLM2-360M-Instruct` (Llama теж підійде, але потребує запиту доступу на Hub) з `add_generation_prompt` True і False та assert-ом перевірити, що кожна відповідь асистента закінчується end-of-turn токеном.
+  en: Render one Task 1 dialogue with `apply_chat_template(tokenize=False)` for `Qwen/Qwen2.5-0.5B-Instruct` and `HuggingFaceTB/SmolLM2-360M-Instruct` (Llama also works but needs a Hub access request) with `add_generation_prompt` True and False, and assert that every assistant reply ends with the end-of-turn token.
+- uk: Побудувати labels з loss лише на токенах асистента: вручну через маску -100 і через `assistant_only_loss=True` у TRL `SFTTrainer` (chat template потребує `{% generation %}`; для частини сімейств TRL додає його сам), взяти `assistant_masks` з обробленого `trainer.train_dataset`, вивести токени поруч з обома масками і assert-ом перевірити, що вони збігаються.
+  en: Build labels with the loss on assistant tokens only, by hand with a -100 mask and via `assistant_only_loss=True` in TRL `SFTTrainer` (the chat template needs `{% generation %}`; TRL patches it in for some families). Take `assistant_masks` from the processed `trainer.train_dataset`, print the tokens next to both masks, and assert that they match.
 - uk: Побудувати розподіл довжин прикладів у токенах, обрати `max_length`, порахувати частку обрізаних прикладів і порівняти кількість padding-токенів на епоху з packing і без нього.
   en: Plot the distribution of example lengths in tokens, choose `max_length`, count the share of truncated examples and compare the number of padding tokens per epoch with and without packing.
-- uk: Знайти точні та майже-дублікати (MinHash через `datasketch`) і прибрати з train приклади, що перетинаються з eval-набором за 13-gram.
-  en: Find exact and near duplicates (MinHash with `datasketch`) and remove from train the examples that overlap the eval set by 13-grams.
+- uk: На датасеті з Task 1, розділеному 90/10 на train/eval, знайти точні дублікати (hash нормалізованого тексту) і майже-дублікати (MinHash LSH з `datasketch`, Jaccard ≥ 0.8) та прибрати з train приклади, що мають спільний 13-gram з eval; надрукувати кількість прибраних на кожному кроці.
+  en: On the Task 1 dataset split 90/10 into train/eval, find exact duplicates (hash of normalised text) and near duplicates (MinHash LSH with `datasketch`, Jaccard ≥ 0.8), and remove from train the examples that share a 13-gram with eval. Print the number removed at each step.
 - uk: Переглянути вручну 100 випадкових прикладів, розмітити типи проблем (хибна відповідь, обрізаний текст, PII, чужий стиль) і додати автоматичні фільтри для трьох найчастіших.
   en: Review 100 random examples by hand, label the problem types (wrong answer, truncated text, PII, off-style) and add automatic filters for the three most frequent ones.
 
@@ -968,7 +968,7 @@ why.en: A model works best on inputs that look like its training data. When exam
 
 uk: PEFT: LoRA і QLoRA
 en: PEFT: LoRA and QLoRA
-requires: hf-transformers, gpu-fundamentals
+requires: hf-transformers, gpu-fundamentals, fine-tuning-data
 
 ### Description
 
@@ -989,18 +989,18 @@ en: LoRA as a low-rank update `W + BA` to frozen weights: rank, `lora_alpha`, `t
 
 - uk: Обгорнути модель на 0.5-1.5B у `LoraConfig` з r 8, 16 і 64 для `target_modules` лише в attention та `"all-linear"`, вивести `print_trainable_parameters()` і звірити з ручним розрахунком для одного шару.
   en: Wrap a 0.5-1.5B model in `LoraConfig` with r 8, 16 and 64 for attention-only `target_modules` and for `"all-linear"`, print `print_trainable_parameters()` and check it against a hand calculation for one layer.
-- uk: Провести SFT через `SFTTrainer` з `peft_config` на датасеті з навички «Дані для fine-tuning», логувати train і val loss в experiment tracker і порівняти розмір файлів адаптера з розміром базової моделі.
-  en: Run SFT with `SFTTrainer` and a `peft_config` on the dataset from the "Fine-tuning data" skill, log train and val loss to an experiment tracker and compare the adapter's file size with the base model's.
-- uk: Запустити QLoRA для моделі на 7-8B на одному GPU 24 GB (`BitsAndBytesConfig` з `nf4`, double quantization, compute dtype bf16, gradient checkpointing), записати пікову памʼять і час кроку та порівняти з LoRA на bf16 базі або зафіксувати OOM.
-  en: Run QLoRA for a 7-8B model on a single 24 GB GPU (`BitsAndBytesConfig` with `nf4`, double quantization, bf16 compute dtype, gradient checkpointing), record peak memory and step time, and compare with LoRA on a bf16 base or record the OOM.
-- uk: Перебрати learning rate (наприклад, 2e-5, 2e-4 і 1e-3) і rank (8 і 64) та порівняти val loss і метрику задачі на held-out наборі.
-  en: Sweep the learning rate (for example, 2e-5, 2e-4 and 1e-3) and rank (8 and 64) and compare val loss and the task metric on a held-out set.
-- uk: Злити адаптер з bf16 версією базової моделі через `merge_and_unload()` і перевірити на 20 prompts, що logits злитої і незлитої моделі збігаються в межах допуску.
-  en: Merge the adapter into a bf16 copy of the base model with `merge_and_unload()` and check on 20 prompts that the merged and unmerged models' logits match within tolerance.
-- uk: Порівняти базову модель з few-shot prompt і дотреновану на held-out наборі задачі, а через lm-evaluation-harness (наприклад, IFEval або MMLU) виміряти, скільки загальних здібностей втрачено.
-  en: Compare the base model with a few-shot prompt and the tuned model on the task's held-out set, and use lm-evaluation-harness (for example, IFEval or MMLU) to measure how much general ability was lost.
-- uk: Повторити QLoRA-запуск через Unsloth (`FastLanguageModel`) з тими самими даними й гіперпараметрами і порівняти пікову памʼять, час кроку та val loss зі стандартним PEFT + TRL.
-  en: Repeat the QLoRA run with Unsloth (`FastLanguageModel`) on the same data and hyperparameters, and compare peak memory, step time and val loss with the standard PEFT + TRL setup.
+- uk: Провести SFT `Qwen/Qwen2.5-0.5B-Instruct` через `SFTTrainer` з `peft_config` (r 16) на датасеті з навички «Дані для fine-tuning» на безкоштовному Colab T4 (або MPS), логувати train і val loss у trackio або W&B і надрукувати розмір файлів адаптера та базової моделі в MB.
+  en: Run SFT of `Qwen/Qwen2.5-0.5B-Instruct` with `SFTTrainer` and a `peft_config` (r 16) on the dataset from the "Fine-tuning data" skill on a free Colab T4 (or MPS). Log train and val loss to trackio or W&B, and print the adapter and base model file sizes in MB.
+- uk: Орендувати GPU 24 GB (RunPod/Vast RTX 4090 або A5000, ≈$0.3-0.7/год), запустити 50 кроків QLoRA для `Qwen/Qwen2.5-7B-Instruct` (`BitsAndBytesConfig` з `nf4`, double quantization, compute dtype bf16, gradient checkpointing) і записати в таблицю пікову памʼять (`torch.cuda.max_memory_allocated`) і час кроку поруч з LoRA на bf16 базі (або OOM).
+  en: Rent a 24 GB GPU (RunPod/Vast RTX 4090 or A5000, ~$0.3-0.7/h) and run 50 QLoRA steps for `Qwen/Qwen2.5-7B-Instruct` (`BitsAndBytesConfig` with `nf4`, double quantization, bf16 compute dtype, gradient checkpointing). Record peak memory (`torch.cuda.max_memory_allocated`) and step time in a table next to LoRA on a bf16 base (or the OOM).
+- uk: На налаштуваннях з Task 2 перебрати learning rate 2e-5, 2e-4, 1e-3 і rank 8, 64 (6 запусків по 200 кроків) і заповнити таблицю `lr, r, val_loss, metric`, де metric — exact match (або ROUGE-L) на 100 held-out прикладах.
+  en: Using the Task 2 setup, sweep learning rate 2e-5, 2e-4, 1e-3 and rank 8, 64 (6 runs of 200 steps) and fill a table `lr, r, val_loss, metric`, where metric is exact match (or ROUGE-L) on 100 held-out examples.
+- uk: Злити адаптер з Task 2 з bf16 копією базової моделі через `merge_and_unload()` і перевірити на 20 prompts, що max abs різниця logits злитої і незлитої моделі < 1e-2 (надрукувати її).
+  en: Merge the Task 2 adapter into a bf16 copy of the base model with `merge_and_unload()` and check on 20 prompts that the max abs logit difference between merged and unmerged models is below 1e-2 (print it).
+- uk: Порахувати метрику Task 4 на 100 held-out прикладах для базової моделі з 3-shot prompt і для дотренованої, а через lm-evaluation-harness (`ifeval` або `mmlu` з `--limit 200`) виміряти обидві моделі; записати таблицю `model, task_metric, benchmark_score`.
+  en: Compute the Task 4 metric on 100 held-out examples for the base model with a 3-shot prompt and for the tuned model, and run both through lm-evaluation-harness (`ifeval` or `mmlu` with `--limit 200`). Record a table `model, task_metric, benchmark_score`.
+- uk: На тому ж орендованому GPU з Task 3 повторити 50 кроків QLoRA через Unsloth (`FastLanguageModel`) з тими самими даними й гіперпараметрами і додати рядок у таблицю Task 3: пікова памʼять, час кроку, val loss.
+  en: On the same rented GPU as Task 3, repeat the 50 QLoRA steps with Unsloth (`FastLanguageModel`) on the same data and hyperparameters, and add a row to the Task 3 table: peak memory, step time, val loss.
 
 ### Project
 
@@ -1454,18 +1454,18 @@ en: Training on "better / worse answer" pairs: the `prompt`, `chosen`, `rejected
 
 ### Tasks
 
-- uk: Завантажити `trl-lib/ultrafeedback_binarized`, розібрати формат `prompt`/`chosen`/`rejected` у conversational вигляді і перетворити власні дані в той самий формат з валідацією.
-  en: Load `trl-lib/ultrafeedback_binarized`, study the conversational `prompt`/`chosen`/`rejected` format and convert your own data into the same format with validation.
-- uk: Згенерувати 4 відповіді своєї SFT-моделі на кожен з 300 prompts, оцінити їх правилом або judge, скласти пари «найкраща / найгірша» і відкинути пари з нічиєю.
-  en: Generate 4 replies from your SFT model for each of 300 prompts, score them with a rule or a judge, build "best / worst" pairs and drop tied pairs.
-- uk: Навчити DPO з LoRA поверх SFT-моделі через `DPOTrainer` з `beta` 0.05, 0.1 і 0.5 та порівняти `rewards/margins`, `rewards/accuracies` і якість на held-out prompts.
-  en: Train DPO with LoRA on top of the SFT model via `DPOTrainer` with `beta` 0.05, 0.1 and 0.5, and compare `rewards/margins`, `rewards/accuracies` and quality on held-out prompts.
-- uk: Порахувати середню довжину відповідей до і після DPO та pairwise win rate проти SFT-моделі через judge з перестановкою позицій, а окремо — win rate на парах схожої довжини.
-  en: Measure the average reply length before and after DPO and the pairwise win rate against the SFT model with a position-swapped judge, and separately the win rate on pairs of similar length.
-- uk: Перетворити thumbs up/down з логів (або симульовані оцінки) у непарний формат, навчити KTO і порівняти результат з DPO на тих самих prompts.
-  en: Turn thumbs up/down from logs (or simulated ratings) into the unpaired format, train KTO and compare the result with DPO on the same prompts.
-- uk: Навчити малу модель через `GRPOTrainer` з reward-функцією, що перевіряє валідність JSON і правильність полів, і побудувати графіки середнього reward та частки валідних відповідей.
-  en: Train a small model with `GRPOTrainer` using a reward function that checks JSON validity and field correctness, and plot the mean reward and the share of valid replies.
+- uk: Завантажити `trl-lib/ultrafeedback_binarized` і надрукувати структуру одного прикладу (implicit prompt: `chosen`/`rejected` — повні списки повідомлень, prompt — перше повідомлення `user`). Написати Pydantic-схеми для цього формату і для explicit `prompt`/`chosen`/`rejected`, перетворити 1000 рядків в explicit формат і валідувати їх (0 помилок), а тестом показати, що рядок з однаковими `chosen` і `rejected` або без ролі `assistant` відхиляється; explicit-схему використати в Task 2.
+  en: Load `trl-lib/ultrafeedback_binarized` and print one example's structure (implicit prompt: `chosen`/`rejected` are full message lists, the prompt is the first `user` message). Write Pydantic schemas for this format and for explicit `prompt`/`chosen`/`rejected`, convert 1000 rows to the explicit format and validate them (0 errors), and show with a test that a row with identical `chosen` and `rejected`, or with no `assistant` role, is rejected. Use the explicit schema in Task 2.
+- uk: Згенерувати по 4 відповіді SFT-моделі з навички PEFT (Task 2) на 300 prompts з held-out частини датасету «Дані для fine-tuning» (Colab T4), оцінити їх judge з навички llm-as-judge (бали 1-10), скласти пари «найкраща / найгірша», відкинути нічиї і зберегти JSONL, валідний за схемою Task 1; надрукувати кількість пар і відкинутих.
+  en: Generate 4 replies from the SFT model from the PEFT skill (Task 2) for each of 300 prompts from the held-out part of the "Fine-tuning data" dataset (Colab T4). Score them with the judge from the llm-as-judge skill (1-10), build "best / worst" pairs, drop ties, and save a JSONL that passes the Task 1 schema. Print the number of pairs and of dropped ties.
+- uk: Навчити DPO з LoRA поверх SFT-моделі через `DPOTrainer` на парах з Task 2 з `beta` 0.05, 0.1 і 0.5 (по 1 епосі на Colab T4) і заповнити таблицю `beta, rewards/margins, rewards/accuracies, judge_score`, де judge_score — середній бал judge на 50 held-out prompts.
+  en: Train DPO with LoRA on top of the SFT model via `DPOTrainer` on the Task 2 pairs with `beta` 0.05, 0.1 and 0.5 (1 epoch each on a Colab T4) and fill a table `beta, rewards/margins, rewards/accuracies, judge_score`, where judge_score is the mean judge score on 50 held-out prompts.
+- uk: На 100 held-out prompts порахувати середню довжину відповідей (у токенах) SFT і найкращої DPO-моделі з Task 3, pairwise win rate DPO проти SFT через judge з перестановкою позицій, і окремо win rate лише на парах, де довжини відрізняються не більше ніж на 10%.
+  en: On 100 held-out prompts, compute the average reply length (in tokens) of SFT and of the best DPO model from Task 3, the pairwise win rate of DPO against SFT with a position-swapped judge, and separately the win rate only on pairs whose lengths differ by at most 10%.
+- uk: Перетворити оцінки judge з Task 2 у thumbs up (бал ≥ 7) / down (≤ 4) у непарному форматі `prompt`/`completion`/`label`, навчити KTO через `KTOTrainer` з тими ж LoRA-налаштуваннями і додати рядок KTO в таблицю Task 4 (win rate проти SFT і середня довжина).
+  en: Turn the Task 2 judge scores into thumbs up (score ≥ 7) / down (≤ 4) in the unpaired `prompt`/`completion`/`label` format, train KTO with `KTOTrainer` using the same LoRA settings, and add a KTO row to the Task 4 table (win rate against SFT and average length).
+- uk: Навчити `Qwen/Qwen2.5-0.5B-Instruct` через `GRPOTrainer` (200 кроків, Colab T4) на 200 синтетичних прикладах «текст → JSON з полями name, date, amount» з reward-функцією (+1 за валідний JSON, +1 за кожне правильне поле) і зберегти PNG-графіки середнього reward і частки валідного JSON по кроках.
+  en: Train `Qwen/Qwen2.5-0.5B-Instruct` with `GRPOTrainer` (200 steps, Colab T4) on 200 synthetic "text → JSON with name, date, amount" examples, using a reward function (+1 for valid JSON, +1 per correct field). Save PNG plots of the mean reward and the share of valid JSON over the steps.
 
 ### Project
 
