@@ -70,8 +70,8 @@ en: How sound becomes data: sample rate, bit depth, channels, the Nyquist theore
 
 ### Project
 
-uk: без змін.
-en: unchanged.
+uk: Бібліотека або CLI для підготовки аудіо до speech-пайплайна: (1) приймає будь-який формат, який читає `ffmpeg`, і видає PCM16 mono 16 kHz з коректним resampling; (2) VAD ділить запис на сегменти мовлення, таймкоди зберігаються в JSON; (3) streaming-режим приймає шматки довільного розміру і видає 20 ms frames без пропусків і дублікатів, що підтверджено тестами; (4) звіт по файлу містить тривалість, піковий рівень, частку clipped семплів і частку мовлення.
+en: A library or CLI that prepares audio for a speech pipeline: (1) it accepts any format `ffmpeg` can read and outputs PCM16 mono 16 kHz with correct resampling; (2) VAD splits the recording into speech segments whose timestamps are saved as JSON; (3) a streaming mode accepts pieces of any size and emits 20 ms frames with no gaps or duplicates, proven by tests; (4) a per-file report includes duration, peak level, share of clipped samples and share of speech.
 
 ### Quiz: basic
 
