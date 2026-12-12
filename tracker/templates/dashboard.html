@@ -90,8 +90,14 @@
     {% set next = tree.next_skills() %}
     {% if next %}
       <ul class="plain next-list">
-        {% for skill in next %}
-          <li data-next-skill="{{ skill.slug }}"><a href="/skill/{{ skill.slug }}">{{ tr(skill.title) }}</a> <span class="muted small">{{ tr(tree.owner(skill).title) }}</span></li>
+        {% for skill, step in next %}
+          {% set level = tree.level(skill) %}
+          <li data-next-skill="{{ skill.slug }}">
+            {{ g.level_badge(level) }} → L{{ level + 1 }}
+            <a href="{% if step == 'basic_quiz' %}/skill/{{ skill.slug }}/quiz/basic{% else %}/skill/{{ skill.slug }}{% endif %}">{{ tr(skill.title) }}</a>
+            <span class="muted small">{{ tr(tree.owner(skill).title) }}</span>
+            <div class="muted small">{{ t('step.' ~ step) }}{% if step == 'tasks' %} · {{ tree.evidence[skill.id].tasks_done }} / {{ tree.evidence[skill.id].tasks_total }}{% endif %}</div>
+          </li>
         {% endfor %}
       </ul>
     {% else %}<p class="muted">{{ t('dashboard.nothing') }}</p>{% endif %}

@@ -434,12 +434,16 @@ def test_dashboard_plans_around_the_main_direction(client: TestClient, tmp_path:
         ["python:project", "llm-basics:basic_quiz"],
     )
 
-    # A failed basic quiz keeps the skill on the list until it reaches L1.
+    # The skill stays on the list whatever its level: a failed quiz, then L1. demo is
+    # pinned as main, or passing the quiz would make extra the best-ranked direction.
+    assert client.post("/api/main-direction", json={"slug": "demo"}).status_code == 200
     extra = question_ids(slug="extra-apis")
     client.post("/api/skill/extra-apis/quiz/basic", json={"answers": {q: 1 for q in extra}})
     assert _dashboard(client)[1] == ["extra-apis"]
     client.post("/api/skill/extra-apis/quiz/basic", json={"answers": {q: 0 for q in extra}})
-    assert _dashboard(client)[1] == []
+    assert _dashboard(client)[:2] == ("demo", ["extra-apis"])
+    item = client.get("/").text.split('data-next-skill="extra-apis"')[1].split("</li>")[0]
+    assert "→ L2" in item
     sql(
         "DELETE FROM quiz_attempts "
         "WHERE skill_id = (SELECT id FROM skills WHERE slug = 'extra-apis')"
@@ -472,7 +476,7 @@ def test_next_skills_are_capped(client: TestClient) -> None:
     tree.directions = [d for d in tree.directions if d.is_core]
     # No direction at all: nothing is excluded, python is the one available skill.
     assert tree.main is None
-    assert [s.slug for s in tree.next_skills()] == ["python"]
+    assert [(s.slug, step) for s, step in tree.next_skills()] == [("python", "basic_quiz")]
     assert [s.slug for s in tree.next_skills(0)] == []
     assert tree.next_steps() == []
 

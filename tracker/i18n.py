@@ -31,10 +31,10 @@ STRINGS: dict[str, dict[str, str]] = {
     "dashboard.make_main": {"uk": "Зробити основним", "en": "Make main"},
     "dashboard.next_skills": {"uk": "За що взятись", "en": "What to take up next"},
     "dashboard.next_skills_hint": {
-        "uk": "Вміння поза основним напрямом, ще без рівня 1, "
-        "де всі пререквізити вже на рівні 2 або вище.",
-        "en": "Skills outside the main direction, not at level 1 yet, "
-        "whose prerequisites are all at level 2 or higher.",
+        "uk": "Вміння поза основним напрямом на будь-якому рівні: спершу ті, що в роботі, "
+        "потім нові, де всі пререквізити вже на рівні 2 або вище.",
+        "en": "Skills outside the main direction at any level: those in progress first, "
+        "then new ones whose prerequisites are all at level 2 or higher.",
     },
     "dashboard.next_steps": {"uk": "Що можна підтвердити", "en": "Evidence to add next"},
     "dashboard.next_steps_hint": {

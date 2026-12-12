@@ -145,15 +145,24 @@ class TreeView:
             if self.level(self.by_slug[r]) < t.AVAILABLE_FROM
         ]
 
-    def next_skills(self, count: int = NEXT_SKILLS) -> list[m.Skill]:
-        """Skills outside the main direction still at L0 (untouched, or a failed basic
-        quiz) whose prerequisites are covered, most useful first."""
+    def next_skills(self, count: int = NEXT_SKILLS) -> list[tuple[m.Skill, str]]:
+        """Skills outside the main direction that can be moved up right now, whatever
+        their level, with the step to take: started ones first (so finishing beats
+        starting), then the available untouched ones, most useful first. Locked and
+        finished skills are left out."""
         priority = self._priority()
         main = self.main_skill_ids()
-        result = [
-            s for s in self.skills if s.id not in main and self.level(s) == 0 and self.available(s)
-        ]
-        return sorted(result, key=lambda s: priority[s.id])[:count]
+        result = []
+        for s in self.skills:
+            evidence = self.evidence[s.id]
+            if s.id in main or not evidence.next_step:
+                continue
+            if evidence.started:
+                result.append((s, evidence.next_step))
+            elif self.available(s):
+                result.append((s, t.STEP_BASIC_QUIZ))
+        result.sort(key=lambda pair: (not self.evidence[pair[0].id].started, priority[pair[0].id]))
+        return result[:count]
 
     def next_steps(self) -> list[tuple[m.Skill, str]]:
         """The evidence that can be added right now to each target skill of the main
