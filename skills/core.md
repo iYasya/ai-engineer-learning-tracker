@@ -25,8 +25,8 @@ en: Python at production level: collections and comprehensions, functions, closu
 
 ### Tasks
 
-- uk: Створити проєкт через `uv init`, додати залежності через `uv add` (а `ruff` і `mypy` як dev-залежності), закомітити `uv.lock` і запускати код через `uv run`.
-  en: Create a project with `uv init`, add dependencies with `uv add` (`ruff` and `mypy` as dev dependencies), commit `uv.lock` and run the code with `uv run`.
+- uk: Створити проєкт через `uv init`, додати `ruff`, `mypy` і `pytest` як dev-залежності (`uv add --dev ruff mypy pytest`), закомітити `uv.lock` і запускати код і тести через `uv run`. Runtime-залежності для задач цього рівня не потрібні: усе робиться на stdlib.
+  en: Create a project with `uv init`, add `ruff`, `mypy` and `pytest` as dev dependencies (`uv add --dev ruff mypy pytest`), commit `uv.lock` and run the code and tests with `uv run`. The tasks at this level need no runtime dependencies: everything uses the standard library.
 - uk: Описати доменну модель через `@dataclass(frozen=True, slots=True)` з `field(default_factory=...)` і переконатися, що `mypy --strict` не знаходить помилок.
   en: Model a domain object with `@dataclass(frozen=True, slots=True)` and `field(default_factory=...)`, and make `mypy --strict` pass.
 - uk: Описати generic `Protocol` `Repository[T]` з `add`, `get`, `list`, написати дві реалізації без спільного базового класу (`InMemoryRepository` і `JsonFileRepository`) і один тест, параметризований обома; `mypy --strict` проходить.
