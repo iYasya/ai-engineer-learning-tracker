@@ -1,9 +1,12 @@
 import re
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
 
-from tests.conftest import sql
+from tests.conftest import FIXTURE_SKILLS, run_in_db, sql
+from tracker.skill_importer import import_skills
+from tracker.skill_repository import load_tree
 from tracker.skills import QUIZ_SIZE
 
 
@@ -367,29 +370,82 @@ def test_skill_progress_is_logged_with_level_changes(client: TestClient) -> None
     assert '<div class="tile-value">3 <small>' in journal
 
 
-def test_dashboard_suggests_next_skills_and_steps(client: TestClient) -> None:
+def _with_extra_direction(tmp_path: Path) -> None:
+    """Add direction `extra` (after demo): python, llm-basics and its own extra-apis,
+    which needs only python."""
+    for path in FIXTURE_SKILLS.glob("*.md"):
+        (tmp_path / path.name).write_text(path.read_text(encoding="utf-8"), encoding="utf-8")
+    extra = (FIXTURE_SKILLS / "demo.md").read_text(encoding="utf-8")
+    extra = extra.replace("requires: python, llm-basics", "requires: python")
+    extra = extra.replace("llm-apis", "extra-apis").replace("order: 1", "order: 2")
+    (tmp_path / "extra.md").write_text(extra, encoding="utf-8")
+    run_in_db(lambda session: import_skills(session, tmp_path))
+
+
+def _dashboard(client: TestClient) -> tuple[str, list[str], list[str]]:
     page = client.get("/").text
-    # Only python has no prerequisites: it is the one skill to take up.
-    assert re.findall(r'data-next-skill="([^"]+)"', page) == ["python"]
-    assert re.findall(r'data-next-step="([^"]+)"', page) == ["python:basic_quiz"]
+    main = re.search(r'data-main="([^"]+)"', page)
+    assert main
+    return (
+        main.group(1),
+        re.findall(r'data-next-skill="([^"]+)"', page),
+        re.findall(r'data-next-step="([^"]+)"', page),
+    )
+
+
+def test_dashboard_plans_around_the_main_direction(client: TestClient, tmp_path: Path) -> None:
+    _with_extra_direction(tmp_path)
+    # No choice yet: the best-ranked direction (a tie, so the first) is the main one.
+    # python is a target of demo; extra-apis needs python at L2.
+    assert _dashboard(client) == ("demo", [], ["python:basic_quiz"])
+    page = client.get("/").text
+    assert 'data-main-direction="extra"' in page and 'data-main-direction="demo"' not in page
 
     client.post("/api/skill/python/quiz/basic", json={"answers": {q: 0 for q in question_ids()}})
-    page = client.get("/").text
-    # python is started, llm-basics needs python at L2.
-    assert re.findall(r'data-next-skill="([^"]+)"', page) == []
-    assert re.findall(r'data-next-step="([^"]+)"', page) == ["python:tasks"]
+    assert _dashboard(client) == ("demo", [], ["python:tasks"])
 
     tasks = sql(
         "SELECT t.id FROM skill_tasks t JOIN skills s ON s.id = t.skill_id WHERE s.slug = 'python'"
     )
     for (task,) in tasks:
         client.post("/api/skill-task", json={"id": task, "done": True})
+    # extra-apis is outside demo: a skill to take up. llm-apis still needs llm-basics.
+    assert _dashboard(client) == (
+        "demo",
+        ["extra-apis"],
+        ["python:project", "llm-basics:basic_quiz"],
+    )
+
+    assert client.post("/api/main-direction", json={"slug": "extra"}).status_code == 200
+    assert sql(
+        "SELECT d.slug FROM preferences p JOIN directions d ON d.id = p.main_direction_id"
+    ) == [("extra",)]
+    # llm-apis is outside extra but locked; every target of extra gets a step, in tree order.
+    assert _dashboard(client) == (
+        "extra",
+        [],
+        ["python:project", "llm-basics:basic_quiz", "extra-apis:basic_quiz"],
+    )
     page = client.get("/").text
-    assert re.findall(r'data-next-skill="([^"]+)"', page) == ["llm-basics"]
-    assert re.findall(r'data-next-step="([^"]+)"', page) == [
-        "python:project",
-        "llm-basics:basic_quiz",
-    ]
+    assert 'data-main-direction="demo"' in page and 'data-main-direction="extra"' not in page
+
+    # The core trunk and unknown slugs cannot be the main direction.
+    for slug in ("core", "nope"):
+        assert client.post("/api/main-direction", json={"slug": slug}).status_code == 404
+    assert client.post("/api/main-direction", json={"slug": "demo"}).status_code == 200
+    assert _dashboard(client)[0] == "demo"
+
+
+def test_next_skills_are_capped(client: TestClient) -> None:
+    tree = run_in_db(load_tree)
+    assert tree.main is not None and tree.main.slug == "demo"
+    tree.main_direction_id = None
+    tree.directions = [d for d in tree.directions if d.is_core]
+    # No direction at all: nothing is excluded, python is the one available skill.
+    assert tree.main is None
+    assert [s.slug for s in tree.next_skills()] == ["python"]
+    assert [s.slug for s in tree.next_skills(0)] == []
+    assert tree.next_steps() == []
 
 
 def test_journal_notes(client: TestClient) -> None:

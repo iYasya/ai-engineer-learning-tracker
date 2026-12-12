@@ -110,6 +110,15 @@ main { max-width: 1200px; margin: 0 auto; padding: 24px; }
 .ranking { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
 .ranking li { display: grid; grid-template-columns: minmax(180px, 1fr) 2fr; gap: 16px; align-items: center; }
 .ranking-title { font-weight: 600; }
+.ranking.switchable li { grid-template-columns: minmax(180px, 1fr) 2fr 10em; }
+.ranking-action { text-align: right; }
+.ranking-action button { padding: 4px 10px; font-size: 0.85em; }
+.ranking li.is-main .ranking-title { color: var(--accent); }
+.main-badge { background: var(--accent-soft); color: var(--accent); }
+.main-direction { margin-bottom: 20px; }
+.main-direction-body { display: grid; grid-template-columns: minmax(180px, 1fr) 2fr; gap: 16px; align-items: center; }
+.main-direction a.tile-value { color: var(--text); }
+.main-direction .direction-readiness { max-width: none; }
 .readiness { display: grid; grid-template-columns: auto 1fr 3.2em; gap: 4px 10px; align-items: center; font-size: 0.85em; }
 .readiness-label { color: var(--muted); }
 .readiness-value { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
@@ -249,7 +258,8 @@ table.compact td, table.compact th { padding: 5px 8px; }
 @media (max-width: 900px) {
   .week-layout { grid-template-columns: 1fr; }
   .week-side { position: static; }
-  .ranking li { grid-template-columns: 1fr; gap: 4px; }
+  .ranking li, .ranking.switchable li, .main-direction-body { grid-template-columns: 1fr; gap: 4px; }
+  .ranking-action { text-align: left; }
   .topbar { flex-wrap: wrap; gap: 8px 16px; padding: 10px 16px; }
   main { padding: 16px; }
 }

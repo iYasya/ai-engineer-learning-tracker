@@ -124,6 +124,10 @@ class RepoUpdate(BaseModel):
     url: str = Field(default="", max_length=skills.MAX_URL)
 
 
+class MainDirectionUpdate(BaseModel):
+    slug: str = Field(max_length=80)
+
+
 class NoteBody(BaseModel):
     text: str = Field(max_length=jr.MAX_NOTE)
     skills: list[Annotated[str, Field(max_length=80)]] = Field(default=[], max_length=100)
@@ -341,6 +345,12 @@ def create_app(
         skill = await skills.save_explanation(session, slug, body.text)
         await session.commit()
         return await skill_state(session, skill)
+
+    @app.post("/api/main-direction")
+    async def api_main_direction(body: MainDirectionUpdate, session: Session) -> dict:
+        await skills.set_main_direction(session, body.slug)
+        await session.commit()
+        return {"ok": True}
 
     @app.post("/api/portfolio-item")
     async def api_portfolio_item(body: ItemUpdate, session: Session) -> dict:

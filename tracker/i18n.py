@@ -23,15 +23,25 @@ STRINGS: dict[str, dict[str, str]] = {
     "stat.portfolio": {"uk": "Портфоліо", "en": "Portfolio"},
     "stat.this_week": {"uk": "Цього тижня", "en": "This week"},
     "stat.last_week": {"uk": "минулого", "en": "last week"},
+    "dashboard.main": {"uk": "Основний напрям", "en": "Main direction"},
+    "dashboard.main_hint": {
+        "uk": "Змінити можна в списку напрямів нижче.",
+        "en": "Change it in the list of directions below.",
+    },
+    "dashboard.make_main": {"uk": "Зробити основним", "en": "Make main"},
     "dashboard.next_skills": {"uk": "За що взятись", "en": "What to take up next"},
     "dashboard.next_skills_hint": {
-        "uk": "Ще не початі вміння, де всі пререквізити вже на рівні 2 або вище.",
-        "en": "Skills not started yet whose prerequisites are all at level 2 or higher.",
+        "uk": "Ще не початі вміння поза основним напрямом, "
+        "де всі пререквізити вже на рівні 2 або вище.",
+        "en": "Skills outside the main direction, not started yet, "
+        "whose prerequisites are all at level 2 or higher.",
     },
     "dashboard.next_steps": {"uk": "Що можна підтвердити", "en": "Evidence to add next"},
     "dashboard.next_steps_hint": {
-        "uk": "Наступний крок у вміннях, які вже в роботі, або базовий квіз нового вміння.",
-        "en": "The next step of skills in progress, or the basic quiz of a new skill.",
+        "uk": "Вміння основного напряму: наступний крок у тих, що в роботі, "
+        "або базовий квіз доступного нового.",
+        "en": "Skills of the main direction: the next step of those in progress, "
+        "or the basic quiz of an available new one.",
     },
     "dashboard.nothing": {"uk": "Поки нічого.", "en": "Nothing yet."},
     "dashboard.recent": {"uk": "Останнє в журналі", "en": "Latest in the journal"},

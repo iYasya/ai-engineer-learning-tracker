@@ -32,6 +32,18 @@
   </a>
 </section>
 
+{% set main = tree.main %}
+{% if main %}
+  <section class="tile main-direction" data-main="{{ main.slug }}">
+    <div class="tile-label">{{ t('dashboard.main') }}</div>
+    <div class="main-direction-body">
+      <a class="tile-value" href="/tree/{{ main.slug }}">{{ tr(main.title) }}</a>
+      <div class="direction-readiness">{{ g.readiness_bars(tree.readiness(main)) }}</div>
+    </div>
+    <div class="tile-note">{{ t('dashboard.main_hint') }}</div>
+  </section>
+{% endif %}
+
 <div class="columns">
   <section class="panel">
     <h2>{{ t('dashboard.next_skills') }}</h2>
@@ -67,7 +79,7 @@
 <section class="panel">
   <h2 class="section-title"><span>{{ t('tree.ranking') }}</span><a class="small" href="/tree">{{ t('tree.title') }} →</a></h2>
   <p class="muted small">{{ t('tree.ranking_hint') }}</p>
-  {% if tree.skills %}{{ g.ranking(tree) }}{% else %}<p>{{ t('tree.empty') | inline }}</p>{% endif %}
+  {% if tree.skills %}{{ g.ranking(tree, switchable=true) }}{% else %}<p>{{ t('tree.empty') | inline }}</p>{% endif %}
 </section>
 
 <section class="panel">

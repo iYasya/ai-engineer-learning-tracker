@@ -3,8 +3,8 @@
 Content (directions, skills, targets, skill tasks, quiz questions, portfolio
 projects and their checklists) is loaded from skills/*.md and portfolio.md.
 Progress (task and checklist state, quiz attempts, skill projects and
-explanations, repository links), the activity log and journal notes are
-written by the app and survive re-imports.
+explanations, repository links, the main direction), the activity log and
+journal notes are written by the app and survive re-imports.
 """
 
 from __future__ import annotations
@@ -194,6 +194,18 @@ class QuizAttempt(Base):
     correct: Mapped[int] = mapped_column(SmallInteger)
     total: Mapped[int] = mapped_column(SmallInteger)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class Preferences(Base):
+    """The one row of user choices; main_direction_id is NULL until a direction is picked."""
+
+    __tablename__ = "preferences"
+    __table_args__ = (CheckConstraint("id = 1", name="single_row"),)
+
+    id: Mapped[int] = mapped_column(SmallInteger, primary_key=True)
+    main_direction_id: Mapped[int | None] = mapped_column(
+        ForeignKey("directions.id", ondelete="SET NULL")
+    )
 
 
 # --- portfolio ---------------------------------------------------------------------

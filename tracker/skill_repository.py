@@ -18,6 +18,7 @@ from tracker import tree as t
 from tracker.errors import InvalidInput, NotFound
 
 GRAPH_ROW = 5  # nodes per graph row: fits the page width without scrolling
+NEXT_SKILLS = 5  # how many skills outside the main direction the dashboard suggests
 MAX_URL = 500
 MAX_EXPLANATION = 20_000
 
@@ -30,6 +31,7 @@ class TreeView:
     skills: list[m.Skill]
     evidence: dict[int, t.Evidence]
     requires: dict[str, list[str]]  # skill slug -> prerequisite slugs
+    main_direction_id: int | None = None  # the chosen main direction, None until picked
     by_slug: dict[str, m.Skill] = field(init=False)
     by_id: dict[int, m.Skill] = field(init=False)
 
@@ -66,6 +68,23 @@ class TreeView:
         result = [(d, self.readiness(d)) for d in self.directions if not d.is_core]
         result.sort(key=lambda pair: (-pair[1].middle, -pair[1].senior, pair[0].position))
         return result
+
+    @property
+    def main(self) -> m.Direction | None:
+        """The chosen main direction, or the best-ranked one until a choice is made."""
+        chosen = next(
+            (d for d in self.directions if d.id == self.main_direction_id and not d.is_core),
+            None,
+        )
+        if chosen is not None:
+            return chosen
+        ranked = self.ranked()
+        return ranked[0][0] if ranked else None
+
+    def main_skill_ids(self) -> set[int]:
+        """The target skills of the main direction."""
+        main = self.main
+        return {x.skill_id for x in main.targets} if main else set()
 
     def targets_by_slug(self, direction: m.Direction) -> dict[str, m.DirectionTarget]:
         slug_of = {s.id: s.slug for s in self.skills}
@@ -126,27 +145,34 @@ class TreeView:
             if self.level(self.by_slug[r]) < t.AVAILABLE_FROM
         ]
 
-    def next_skills(self, count: int = 3) -> list[m.Skill]:
-        """Untouched skills whose prerequisites are covered, most useful first."""
+    def next_skills(self, count: int = NEXT_SKILLS) -> list[m.Skill]:
+        """Untouched skills outside the main direction whose prerequisites are covered,
+        most useful first."""
         priority = self._priority()
-        result = [s for s in self.skills if not self.evidence[s.id].started and self.available(s)]
+        main = self.main_skill_ids()
+        result = [
+            s
+            for s in self.skills
+            if s.id not in main and not self.evidence[s.id].started and self.available(s)
+        ]
         return sorted(result, key=lambda s: priority[s.id])[:count]
 
-    def next_steps(self, count: int = 3) -> list[tuple[m.Skill, str]]:
-        """The next step of skills already in progress, then the basic quiz of the next
-        skills to take up: the evidence that can be added right now."""
-        priority = self._priority()
-        started = sorted(
-            (
-                s
-                for s in self.skills
-                if self.evidence[s.id].started and self.evidence[s.id].next_step
-            ),
-            key=lambda s: priority[s.id],
-        )
-        steps = [(s, self.evidence[s.id].next_step) for s in started]
-        steps += [(s, t.STEP_BASIC_QUIZ) for s in self.next_skills(count)]
-        return [(s, step) for s, step in steps[:count] if step]
+    def next_steps(self) -> list[tuple[m.Skill, str]]:
+        """The evidence that can be added right now to each target skill of the main
+        direction, in tree order: the next step of a started skill, the basic quiz of an
+        untouched one whose prerequisites are covered. Locked and finished skills are left
+        out."""
+        main = self.main_skill_ids()
+        steps = []
+        for s in self.skills:
+            evidence = self.evidence[s.id]
+            if s.id not in main or not evidence.next_step:
+                continue
+            if evidence.started:
+                steps.append((s, evidence.next_step))
+            elif self.available(s):
+                steps.append((s, t.STEP_BASIC_QUIZ))
+        return steps
 
     def direction_graph(self, direction: m.Direction) -> t.Layout:
         """The direction's target skills plus everything they require."""
@@ -184,7 +210,8 @@ async def load_tree(session: AsyncSession) -> TreeView:
         requires[slug_of[skill_id]].append(slug_of[requires_id])
 
     evidence = await _evidence(session, skills)
-    return TreeView(directions, skills, evidence, dict(requires))
+    main = await session.scalar(select(m.Preferences.main_direction_id))
+    return TreeView(directions, skills, evidence, dict(requires), main)
 
 
 async def _evidence(session: AsyncSession, skills: list[m.Skill]) -> dict[int, t.Evidence]:
@@ -285,6 +312,20 @@ async def load_attempts(session: AsyncSession, skill: m.Skill) -> list[m.QuizAtt
 
 
 # --- updates -----------------------------------------------------------------
+
+
+async def set_main_direction(session: AsyncSession, slug: str) -> m.Direction:
+    direction = await session.scalar(
+        select(m.Direction).where(m.Direction.slug == slug, ~m.Direction.is_core)
+    )
+    if direction is None:
+        raise NotFound(f"direction {slug!r} does not exist")
+    preferences = await session.get(m.Preferences, 1)
+    if preferences is None:
+        session.add(m.Preferences(id=1, main_direction_id=direction.id))
+    else:
+        preferences.main_direction_id = direction.id
+    return direction
 
 
 async def skill_by_slug(session: AsyncSession, slug: str) -> m.Skill:

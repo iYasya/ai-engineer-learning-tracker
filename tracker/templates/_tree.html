@@ -17,12 +17,20 @@
   </div>
 {%- endmacro %}
 
-{% macro ranking(tree) -%}
-  <ol class="ranking">
+{# switchable: mark the main direction and offer to make another one main #}
+{% macro ranking(tree, switchable=false) -%}
+  {% set main = tree.main if switchable else none %}
+  <ol class="ranking{% if switchable %} switchable{% endif %}">
     {% for direction, r in tree.ranked() %}
-      <li>
+      <li{% if main and direction.id == main.id %} class="is-main"{% endif %}>
         <a class="ranking-title" href="/tree/{{ direction.slug }}">{{ tr(direction.title) }}</a>
         {{ readiness_bars(r) }}
+        {% if switchable %}
+          <span class="ranking-action">
+            {% if main and direction.id == main.id %}<span class="badge main-badge">{{ t('dashboard.main') }}</span>
+            {% else %}<button type="button" class="secondary small" data-main-direction="{{ direction.slug }}">{{ t('dashboard.make_main') }}</button>{% endif %}
+          </span>
+        {% endif %}
       </li>
     {% endfor %}
   </ol>

@@ -245,6 +245,17 @@ document.addEventListener("submit", async (event) => {
 document.addEventListener("click", async (event) => {
   const el = event.target.closest("button");
   if (!el) return;
+  if (el.matches("[data-main-direction]")) {
+    el.disabled = true;
+    try {
+      await api("/api/main-direction", { slug: el.dataset.mainDirection });
+      location.reload();
+    } catch (error) {
+      el.disabled = false;
+      fail(error);
+    }
+    return;
+  }
   const quiz = el.closest("form[data-quiz]");
   if (quiz && el.matches("[data-goto]")) {
     quizGo(quiz, Number(el.dataset.goto));
