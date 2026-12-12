@@ -416,6 +416,17 @@ def test_dashboard_plans_around_the_main_direction(client: TestClient, tmp_path:
         ["python:project", "llm-basics:basic_quiz"],
     )
 
+    # A failed basic quiz keeps the skill on the list until it reaches L1.
+    extra = question_ids(slug="extra-apis")
+    client.post("/api/skill/extra-apis/quiz/basic", json={"answers": {q: 1 for q in extra}})
+    assert _dashboard(client)[1] == ["extra-apis"]
+    client.post("/api/skill/extra-apis/quiz/basic", json={"answers": {q: 0 for q in extra}})
+    assert _dashboard(client)[1] == []
+    sql(
+        "DELETE FROM quiz_attempts "
+        "WHERE skill_id = (SELECT id FROM skills WHERE slug = 'extra-apis')"
+    )
+
     assert client.post("/api/main-direction", json={"slug": "extra"}).status_code == 200
     assert sql(
         "SELECT d.slug FROM preferences p JOIN directions d ON d.id = p.main_direction_id"

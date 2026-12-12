@@ -146,14 +146,12 @@ class TreeView:
         ]
 
     def next_skills(self, count: int = NEXT_SKILLS) -> list[m.Skill]:
-        """Untouched skills outside the main direction whose prerequisites are covered,
-        most useful first."""
+        """Skills outside the main direction still at L0 (untouched, or a failed basic
+        quiz) whose prerequisites are covered, most useful first."""
         priority = self._priority()
         main = self.main_skill_ids()
         result = [
-            s
-            for s in self.skills
-            if s.id not in main and not self.evidence[s.id].started and self.available(s)
+            s for s in self.skills if s.id not in main and self.level(s) == 0 and self.available(s)
         ]
         return sorted(result, key=lambda s: priority[s.id])[:count]
 
