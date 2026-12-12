@@ -55,18 +55,18 @@ en: Tensors, autograd and `nn.Module`, `Dataset` and `DataLoader`, a hand-writte
 
 ### Tasks
 
-- uk: Реалізувати логістичну регресію на тензорах з `requires_grad=True`, викликати `backward()` і звірити градієнт з аналітичною формулою.
-  en: Implement logistic regression on tensors with `requires_grad=True`, call `backward()` and check the gradient against the analytic formula.
-- uk: Написати власний `Dataset` для табличного CSV і `DataLoader` з `batch_size` та `shuffle`; заміряти час епохи при `num_workers` 0 і 4.
-  en: Write a custom `Dataset` for a tabular CSV and a `DataLoader` with `batch_size` and `shuffle`; measure epoch time with `num_workers` 0 and 4.
+- uk: На даних з `make_classification(n_samples=500, n_features=5)` реалізувати логістичну регресію на тензорах з `requires_grad=True`, викликати `backward()` і перевірити `torch.allclose` градієнта з аналітичною формулою `X.T @ (sigmoid(Xw) - y) / n`.
+  en: On `make_classification(n_samples=500, n_features=5)` data implement logistic regression on tensors with `requires_grad=True`, call `backward()` and check with `torch.allclose` that the gradient matches the analytic `X.T @ (sigmoid(Xw) - y) / n`.
+- uk: Зберегти California Housing (`fetch_california_housing`) у CSV, написати для нього `Dataset` і `DataLoader` з `batch_size=64`, `shuffle=True` і записати час епохи при `num_workers` 0 і 4.
+  en: Save California Housing (`fetch_california_housing`) to CSV, write a `Dataset` and a `DataLoader` for it with `batch_size=64`, `shuffle=True`, and record epoch time with `num_workers` 0 and 4.
 - uk: Описати MLP як `nn.Module` і написати training loop з `model.train()`/`model.eval()`, валідацією під `torch.no_grad()` та early stopping за validation loss.
   en: Define an MLP as an `nn.Module` and write a training loop with `model.train()`/`model.eval()`, validation under `torch.no_grad()` and early stopping on validation loss.
-- uk: Перед повним навчанням перенавчити модель на одному batch майже до нульового loss і записати, які баги ловить така перевірка.
-  en: Before full training, overfit the model on a single batch to near-zero loss and write down which bugs this check catches.
+- uk: Перенавчити MLP із задачі 3 на одному batch до loss < 0.01, потім по черзі внести 2 баги (без `optimizer.zero_grad()`, перемішані labels) і записати для кожного, чи перевірка його ловить.
+  en: Overfit the MLP from Task 3 on one batch to loss < 0.01, then inject 2 bugs one at a time (no `optimizer.zero_grad()`, shuffled labels) and record for each whether the check catches it.
 - uk: Зберігати checkpoint (`state_dict` моделі й optimizer, епоха) і показати, що відновлене навчання з фіксованими seeds дає ту саму криву loss, що й безперервне.
   en: Save a checkpoint (model and optimizer `state_dict`, epoch) and show that resumed training with fixed seeds gives the same loss curve as an uninterrupted run.
-- uk: Увімкнути AMP на GPU (`torch.autocast` з bf16 або fp16 з `GradScaler`) і порівняти час епохи, `torch.cuda.max_memory_allocated()` та фінальну метрику.
-  en: Enable AMP on a GPU (`torch.autocast` with bf16, or fp16 with `GradScaler`) and compare epoch time, `torch.cuda.max_memory_allocated()` and the final metric.
+- uk: На безкоштовному Colab T4 навчити ResNet-18 з `torchvision` на CIFAR-10 одну епоху в fp32 і з `torch.autocast(dtype=torch.float16)` + `GradScaler` і записати таблицю: час епохи, `torch.cuda.max_memory_allocated()`, test accuracy.
+  en: On a free Colab T4 train `torchvision` ResNet-18 on CIFAR-10 for one epoch in fp32 and with `torch.autocast(dtype=torch.float16)` + `GradScaler`, and record a table: epoch time, `torch.cuda.max_memory_allocated()`, test accuracy.
 
 ### Project
 
@@ -520,18 +520,18 @@ en: Feature preprocessing with `ColumnTransformer`, gradient boosting (`HistGrad
 
 ### Tasks
 
-- uk: Зібрати `ColumnTransformer` з гілками для числових (imputer, scaler) і категоріальних ознак (`OneHotEncoder(handle_unknown="ignore")`) і перевірити, що нова категорія на inference не ламає модель.
-  en: Build a `ColumnTransformer` with numeric (imputer, scaler) and categorical (`OneHotEncoder(handle_unknown="ignore")`) branches and check that an unseen category at inference does not break the model.
-- uk: Навчити `HistGradientBoostingClassifier` і LightGBM або XGBoost з early stopping на validation і порівняти метрику та час навчання з логістичною регресією.
-  en: Train `HistGradientBoostingClassifier` and LightGBM or XGBoost with early stopping on validation and compare the metric and training time with logistic regression.
-- uk: На даних, де один клієнт має багато рядків, порівняти оцінки `KFold` і `GroupKFold` за `customer_id` і пояснити різницю.
-  en: On data where one customer has many rows, compare `KFold` and `GroupKFold` by `customer_id` scores and explain the difference.
-- uk: Закодувати ознаку з високою кардинальністю наївним середнім таргету на всьому train і через `TargetEncoder` у pipeline; порівняти CV-оцінки з оцінкою на holdout.
-  en: Encode a high-cardinality feature with a naive target mean over the whole train set and with `TargetEncoder` inside the pipeline; compare CV scores with the holdout score.
-- uk: Побудувати calibration curve через `CalibrationDisplay` до і після `CalibratedClassifierCV` та порахувати Brier score.
-  en: Plot a calibration curve with `CalibrationDisplay` before and after `CalibratedClassifierCV` and compute the Brier score.
-- uk: Порахувати permutation importance на validation і порівняти з вбудованою impurity importance; пояснити розбіжність для ознаки, схожої на ID.
-  en: Compute permutation importance on validation and compare it with the built-in impurity importance; explain the mismatch for an ID-like feature.
+- uk: На `fetch_openml("adult", version=2)` зібрати `ColumnTransformer` (числові: imputer + scaler; категоріальні: `OneHotEncoder(handle_unknown="ignore")`) у `Pipeline` з логістичною регресією і перевірити, що `predict` на рядку з `native-country="Atlantis"` повертає прогноз без помилки.
+  en: On `fetch_openml("adult", version=2)` build a `ColumnTransformer` (numeric: imputer + scaler; categorical: `OneHotEncoder(handle_unknown="ignore")`) in a `Pipeline` with logistic regression, and check that `predict` on a row with `native-country="Atlantis"` returns without error.
+- uk: На adult навчити `HistGradientBoostingClassifier` і LightGBM з early stopping на validation і записати таблицю ROC AUC на test і час навчання разом з логістичною регресією із задачі 1.
+  en: On adult train `HistGradientBoostingClassifier` and LightGBM with early stopping on validation and record a table of test ROC AUC and training time alongside the logistic regression from Task 1.
+- uk: Згенерувати скриптом 500 клієнтів × 20 рядків із сильним ефектом клієнта, порівняти AUC з `KFold` і `GroupKFold` за `customer_id` з AUC на holdout з нових клієнтів і записати три числа та одне речення, чому `KFold` завищує.
+  en: Generate 500 customers × 20 rows with a strong per-customer effect, compare `KFold` and `GroupKFold` (by `customer_id`) AUC with the AUC on a holdout of new customers, and record the three numbers plus one sentence on why `KFold` is optimistic.
+- uk: Додати до adult шумову колонку з 2000 випадкових категорій, закодувати її наївним target mean на всьому train і через `TargetEncoder` у pipeline і записати таблицю CV AUC / holdout AUC для обох.
+  en: Add a noise column with 2,000 random categories to adult, encode it with a naive target mean over the whole train set and with `TargetEncoder` in the pipeline, and record a CV AUC / holdout AUC table for both.
+- uk: Для LightGBM із задачі 2 побудувати `CalibrationDisplay` до і після `CalibratedClassifierCV(method="isotonic")` на test і записати Brier score обох.
+  en: For the LightGBM from Task 2 plot `CalibrationDisplay` before and after `CalibratedClassifierCV(method="isotonic")` on test and record both Brier scores.
+- uk: Додати до adult колонку `row_id`, навчити `RandomForestClassifier`, записати топ-10 за `feature_importances_` і за permutation importance на validation і одним реченням пояснити, чому `row_id` високо лише в першому.
+  en: Add a `row_id` column to adult, train a `RandomForestClassifier`, record the top-10 by `feature_importances_` and by permutation importance on validation, and explain in one sentence why `row_id` ranks high only in the former.
 
 ### Project
 
@@ -989,10 +989,10 @@ en: Logging parameters, metrics, artifacts and the code version of every run in 
 
 ### Tasks
 
-- uk: Підняти MLflow tracking server з PostgreSQL як backend store і окремим artifact store; залогувати параметри, метрики по епохах і графік як артефакт.
-  en: Run an MLflow tracking server with PostgreSQL as the backend store and a separate artifact store; log parameters, per-epoch metrics and a plot as an artifact.
-- uk: Увімкнути `mlflow.autolog()` для sklearn-моделі, порівняти з ручним логуванням і додати тегами git commit та хеш датасету.
-  en: Turn on `mlflow.autolog()` for an sklearn model, compare it with manual logging and add the git commit and dataset hash as tags.
+- uk: Підняти в docker compose MLflow server з PostgreSQL (backend store) і MinIO (artifact store) і залогувати навчання LightGBM з classical-ml: параметри, AUC по ітераціях і PNG calibration plot; перевірити все в UI.
+  en: Run an MLflow server in docker compose with PostgreSQL (backend store) and MinIO (artifact store) and log the LightGBM training from classical-ml: params, AUC per iteration and a calibration-plot PNG; check it all in the UI.
+- uk: Залогувати ту саму sklearn-модель через `mlflow.autolog()` і вручну, записати список того, що autolog додав понад ручне логування, і додати теги `git_commit` та `data_sha256` (sha256 файлу даних).
+  en: Log the same sklearn model via `mlflow.autolog()` and manually, write down what autolog added beyond manual logging, and add the `git_commit` and `data_sha256` (sha256 of the data file) tags.
 - uk: Запустити Optuna study на 50 trials з `MedianPruner`, логувати кожен trial як nested run і відтворити найкращий trial із залогованих параметрів.
   en: Run an Optuna study of 50 trials with a `MedianPruner`, log each trial as a nested run and reproduce the best trial from its logged parameters.
 - uk: Версіонувати датасет через DVC (`dvc add`, remote), змінити дані і показати, що `git checkout` разом із `dvc checkout` повертає точну стару версію.
@@ -1001,8 +1001,8 @@ en: Logging parameters, metrics, artifacts and the code version of every run in 
   en: Register a model with a signature and an input example, assign the `champion` alias and load it in a separate script via `models:/<name>@champion`.
 - uk: Написати скрипт на `MlflowClient`, який порівнює метрики кандидата з поточним `champion` і переносить alias лише при перевазі понад заданий поріг.
   en: Write an `MlflowClient` script that compares a candidate's metrics with the current `champion` and moves the alias only if it wins by more than a set margin.
-- uk: Залогувати той самий експеримент паралельно в MLflow і Weights & Biases (`wandb.init`, `wandb.log`, артефакти), запустити W&B sweep на 20 runs і порівняти зручність аналізу, self-hosting і вартість для команди.
-  en: Log the same experiment to both MLflow and Weights & Biases (`wandb.init`, `wandb.log`, artifacts), run a W&B sweep of 20 runs, and compare ease of analysis, self-hosting and cost for a team.
+- uk: Створити безкоштовний акаунт W&B, залогувати той самий експеримент паралельно в MLflow і W&B, запустити W&B sweep на 20 runs і заповнити таблицю MLflow vs W&B: аналіз sweep, self-hosting, ціна для команди з 5 осіб.
+  en: Create a free W&B account, log the same experiment to both MLflow and W&B, run a W&B sweep of 20 runs, and fill in an MLflow vs W&B table: sweep analysis, self-hosting, price for a 5-person team.
 
 ### Project
 
@@ -1460,18 +1460,18 @@ en: A training pipeline as a DAG of steps (ingest, validate, features, train, ev
 
 ### Tasks
 
-- uk: Описати pipeline у `dvc.yaml` зі стадіями prepare, train, evaluate (deps, outs, params, metrics) і показати, що `dvc repro` перезапускає лише змінені стадії.
-  en: Describe a pipeline in `dvc.yaml` with prepare, train and evaluate stages (deps, outs, params, metrics) and show that `dvc repro` reruns only the changed stages.
-- uk: Переписати той самий pipeline як Prefect flow з tasks, retries на кроці ingest і параметром діапазону дат; запустити за розкладом.
-  en: Rewrite the same pipeline as a Prefect flow with tasks, retries on the ingest step and a date-range parameter; run it on a schedule.
-- uk: Додати крок evaluation gate: реєструвати модель, лише якщо вона краща за champion на фіксованому eval-наборі і жоден сегмент не просів більше ніж на заданий поріг.
-  en: Add an evaluation gate step: register the model only if it beats the champion on a fixed eval set and no segment drops by more than a set threshold.
+- uk: Описати pipeline для LightGBM-моделі на adult з classical-ml у `dvc.yaml` зі стадіями prepare, train, evaluate (deps, outs, params, metrics) і показати, що `dvc repro` перезапускає лише змінені стадії.
+  en: Describe a pipeline for the adult LightGBM model from classical-ml in `dvc.yaml` with prepare, train and evaluate stages (deps, outs, params, metrics) and show that `dvc repro` reruns only the changed stages.
+- uk: Переписати pipeline із задачі 1 як Prefect flow, додавши task ingest, що читає рядки adult, завантажені в PostgreSQL із синтетичною датою `ingested_at`, за параметром діапазону дат, з `retries=3` (перевірити штучним випадковим збоєм), і запустити через `flow.serve(cron=...)` так, щоб у Prefect UI було 2 успішні запуски за розкладом.
+  en: Rewrite the pipeline from Task 1 as a Prefect flow, adding an ingest task that reads adult rows, loaded into PostgreSQL with a synthetic `ingested_at` date, by a date-range parameter, with `retries=3` (test it with an injected random failure), and run it via `flow.serve(cron=...)` until the Prefect UI shows 2 successful scheduled runs.
+- uk: Додати крок evaluation gate: реєструвати модель, лише якщо вона краща за champion на фіксованому eval-наборі і жоден сегмент колонки `sex` (або іншої категорії) не просів більше ніж на 2 п.п.; показати два запуски: кращу модель зареєстровано, гіршу заблоковано зі звітом про причину.
+  en: Add an evaluation gate step: register the model only if it beats the champion on a fixed eval set and no segment of the `sex` column (or another category) drops by more than 2 pp; show two runs: the better model gets registered, the worse one is blocked with a report of the reason.
 - uk: Зібрати Docker-образ batch scoring job, що завантажує модель за alias, оцінює таблицю в PostgreSQL і пише прогнози з `model_version` через upsert, щоб повторний запуск за ту саму дату не дублював рядки.
   en: Build a Docker image for a batch scoring job that loads the model by alias, scores a PostgreSQL table and writes predictions with `model_version` via upsert, so a rerun for the same date creates no duplicate rows.
 - uk: Обгорнути модель у FastAPI endpoint, що використовує той самий код препроцесингу, що й навчання, і написати тест: online і batch прогнози для тих самих 100 рядків збігаються.
   en: Wrap the model in a FastAPI endpoint that reuses the exact preprocessing code from training, and write a test that online and batch predictions for the same 100 rows match.
-- uk: Зібрати навчальний набір через point-in-time join ознак за часом події (Feast або SQL) і показати, як наївний join з останнім значенням ознаки протікає з майбутнього.
-  en: Build a training set with a point-in-time join of features by event time (Feast or SQL) and show how a naive join on the latest feature value leaks the future.
+- uk: Згенерувати скриптом таблиці `features(customer_id, ts, value)` і `events(customer_id, event_ts, label)`, де label залежить від майбутнього значення ознаки, зібрати навчальний набір SQL-ом з `ts <= event_ts` і наївним join з останнім значенням і записати AUC моделі для обох (наївний неправдоподібно вищий).
+  en: Generate `features(customer_id, ts, value)` and `events(customer_id, event_ts, label)` tables where the label depends on a future feature value, build training sets with an SQL `ts <= event_ts` join and with a naive latest-value join, and record the model AUC for both (the naive one is implausibly higher).
 
 ### Project
 
@@ -1929,18 +1929,18 @@ en: Logging predictions and features to PostgreSQL with the model version and jo
 
 ### Tasks
 
-- uk: Спроєктувати таблиці `predictions` (request_id, model_version, features JSONB, score, created_at) і `labels` у PostgreSQL та написати SQL, що рахує щотижневі precision і recall для кожної версії моделі після надходження labels.
-  en: Design `predictions` (request_id, model_version, features JSONB, score, created_at) and `labels` tables in PostgreSQL and write SQL that computes weekly precision and recall per model version once labels arrive.
-- uk: Реалізувати PSI для числової ознаки (біни за квантилями reference) і для категоріальної та порахувати його для reference проти останнього тижня.
-  en: Implement PSI for a numeric feature (bins from reference quantiles) and for a categorical one, and compute it for reference versus the last week.
+- uk: Спроєктувати таблиці `predictions` (request_id, model_version, features JSONB, score, created_at) і `labels` у PostgreSQL, заповнити їх скриптом 10k прогнозів двох версій за 8 тижнів з labels для 80% і написати SQL, що виводить week, model_version, precision, recall при порозі score 0.5.
+  en: Design `predictions` (request_id, model_version, features JSONB, score, created_at) and `labels` tables in PostgreSQL, fill them with a script of 10k predictions from two versions over 8 weeks with labels for 80%, and write SQL that outputs week, model_version, precision, recall at a 0.5 score threshold.
+- uk: Реалізувати PSI для числової ознаки (біни за квантилями reference) і для категоріальної, порахувати його для reference проти останнього тижня і тестами перевірити: PSI ≈ 0 для двох вибірок з одного розподілу, PSI > 0.25 при зсуві на 1 std, нульовий бін не дає ділення на нуль.
+  en: Implement PSI for a numeric feature (bins from reference quantiles) and for a categorical one, compute it for reference versus the last week, and verify with tests: PSI ≈ 0 for two samples from the same distribution, PSI > 0.25 for a 1-std shift, and an empty bin does not divide by zero.
 - uk: Зсунути ознаку на 0,05 std і запустити `ks_2samp` на 1 тис. і на 1 млн рядків; показати, що на великій вибірці p-value мізерний навіть для неістотного зсуву.
   en: Shift a feature by 0.05 std and run `ks_2samp` on 1k and on 1M rows; show that on the large sample the p-value is tiny even for a negligible shift.
 - uk: Описати схему Pandera (null rate, діапазони, допустимі категорії) і поставити її як перевірку перед batch scoring, що зупиняє job на зламаних даних.
   en: Define a Pandera schema (null rate, ranges, allowed categories) and put it in front of batch scoring as a check that stops the job on broken data.
 - uk: Змоделювати concept drift (змінити правило таргету при незмінному розподілі ознак) і показати, що детектор drift входів його не бачить, а метрика на розміченій вибірці — бачить.
   en: Simulate concept drift (change the target rule while the feature distribution stays the same) and show that an input-drift detector misses it while a metric on a labelled sample catches it.
-- uk: Налаштувати щоденний job, що пише метрики drift у PostgreSQL, і правило алерту (наприклад, PSI > 0,25 для однієї з топ-5 ознак три дні поспіль) з відправкою у webhook.
-  en: Set up a daily job that writes drift metrics to PostgreSQL and an alert rule (for example, PSI > 0.25 for one of the top-5 features three days in a row) sent to a webhook.
+- uk: Налаштувати щоденний job, що пише метрики drift у PostgreSQL, і правило алерту (наприклад, PSI > 0,25 для однієї з топ-5 ознак три дні поспіль) з відправкою у webhook; на 5 днях синтетичних даних з дрейфом починаючи з 3-го дня показати, що webhook (наприклад, локальний echo-сервер) отримав рівно один алерт.
+  en: Set up a daily job that writes drift metrics to PostgreSQL and an alert rule (for example, PSI > 0.25 for one of the top-5 features three days in a row) sent to a webhook; on 5 days of synthetic data with drift from day 3, show that the webhook (e.g. a local echo server) received exactly one alert.
 
 ### Project
 
