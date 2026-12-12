@@ -1,7 +1,7 @@
 """Database schema.
 
 Content (directions, skills, targets, skill tasks, quiz questions, portfolio
-projects and their checklists) is loaded from skills/*.md and portfolio.md.
+projects and their checklists) is loaded from skills/*.md and portfolio/*.md.
 Progress (task and checklist state, quiz attempts, skill projects and
 explanations, repository links, the main direction), the activity log and
 journal notes are written by the app and survive re-imports.

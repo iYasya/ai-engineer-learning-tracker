@@ -43,7 +43,7 @@ Readiness for a direction is the share of its Middle and Senior target levels co
 
 ## Portfolio
 
-[`portfolio.md`](portfolio.md) lists the portfolio projects, the requirements every project shares (README, architecture diagram, Docker Compose, tests, …) and the job search checklist (CV, GitHub profile, mock interviews, applications). A project is complete when every item of its checklist is done and its repository is linked. The format is described at the top of [`tracker/portfolio.py`](tracker/portfolio.py); `uv run tracker check-skills` validates it together with the skill tree.
+[`portfolio/`](portfolio) holds one file per portfolio project, plus `common.md` with the requirements every project shares (README, architecture diagram, Docker Compose, tests, …) and the job search checklist (CV, GitHub profile, mock interviews, applications). A project is complete when every item of its checklist is done and its repository is linked. The format is described in [`portfolio/README.md`](portfolio/README.md); `uv run tracker check-skills` validates it together with the skill tree.
 
 Ready for a Middle position means the Middle targets of the chosen direction are met and 2–3 portfolio projects that fit the direction are complete. Not every project is needed; pick from the ones that fit:
 
@@ -90,7 +90,7 @@ Requires PostgreSQL and [uv](https://docs.astral.sh/uv/).
 createdb ai_learning_tracker
 uv sync
 uv run tracker migrate   # apply Alembic migrations
-uv run tracker import    # load the skill tree from skills/ and portfolio.md
+uv run tracker import    # load the skill tree from skills/ and portfolio/
 uv run tracker serve     # http://127.0.0.1:8000
 ```
 
@@ -105,7 +105,7 @@ Configuration:
 
 ### Where the data lives
 
-All data is in PostgreSQL. The `skills/` Markdown and `portfolio.md` are only the source of the content:
+All data is in PostgreSQL. The `skills/` and `portfolio/` Markdown are only the source of the content:
 
 - **Content** (directions, skills, targets, skill tasks, quiz questions, portfolio projects and their checklists) is loaded by `tracker import`.
 - **Progress** (skill task state, quiz attempts, skill projects and explanations, portfolio checklist state and repository links, the activity log and journal notes) is written by the app.

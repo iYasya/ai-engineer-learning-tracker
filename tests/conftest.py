@@ -21,7 +21,7 @@ from tracker.portfolio_repository import import_portfolio
 from tracker.skill_importer import import_skills
 
 FIXTURE_SKILLS = Path(__file__).parent / "fixtures" / "skills"
-FIXTURE_PORTFOLIO = Path(__file__).parent / "fixtures" / "portfolio.md"
+FIXTURE_PORTFOLIO = Path(__file__).parent / "fixtures" / "portfolio"
 
 TEST_DATABASE_URL = database_url(
     os.environ.get(

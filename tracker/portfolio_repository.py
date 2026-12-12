@@ -1,4 +1,4 @@
-"""Portfolio: import from portfolio.md, queries and progress updates.
+"""Portfolio: import from the portfolio/ folder, queries and progress updates.
 
 The import is idempotent like the skill import: content is replaced, progress is
 kept. A project keeps its repository link while its slug stays; a checklist item

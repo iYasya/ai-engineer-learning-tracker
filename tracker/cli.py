@@ -9,7 +9,7 @@ from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_SKILLS = PROJECT_ROOT / "skills"
-DEFAULT_PORTFOLIO = PROJECT_ROOT / "portfolio.md"
+DEFAULT_PORTFOLIO = PROJECT_ROOT / "portfolio"
 
 
 def check_content(skills: Path, portfolio: Path) -> None:
@@ -94,7 +94,9 @@ def main() -> None:
     load = commands.add_parser("import", help="load or refresh the skill tree and the portfolio")
     for sub in (check, load):
         sub.add_argument("--skills", type=Path, default=DEFAULT_SKILLS, help="skill tree folder")
-        sub.add_argument("--portfolio", type=Path, default=DEFAULT_PORTFOLIO, help="portfolio file")
+        sub.add_argument(
+            "--portfolio", type=Path, default=DEFAULT_PORTFOLIO, help="portfolio folder"
+        )
     args = parser.parse_args()
 
     if args.command == "migrate":

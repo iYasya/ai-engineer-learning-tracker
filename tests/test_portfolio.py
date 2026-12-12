@@ -8,12 +8,16 @@ from tracker.portfolio import load_portfolio, parse_portfolio
 from tracker.portfolio_repository import import_portfolio
 from tracker.skills import SkillFileError, load_tree
 
-FIXTURE = FIXTURE_PORTFOLIO.read_text(encoding="utf-8")
+FIXTURE = {p.name: p.read_text(encoding="utf-8") for p in FIXTURE_PORTFOLIO.glob("*.md")}
 
 
-def parse_with(old: str, new: str, known: set[str] | None = None) -> None:
-    assert old in FIXTURE, old
-    parse_portfolio(FIXTURE.replace(old, new, 1), "portfolio.md", known)
+def files_with(name: str, old: str, new: str) -> dict[str, str]:
+    assert old in FIXTURE[name], old
+    return {**FIXTURE, name: FIXTURE[name].replace(old, new, 1)}
+
+
+def parse_with(name: str, old: str, new: str, known: set[str] | None = None) -> None:
+    parse_portfolio(files_with(name, old, new), known)
 
 
 def test_fixture_portfolio_parses() -> None:
@@ -21,6 +25,7 @@ def test_fixture_portfolio_parses() -> None:
     assert [p.slug for p in portfolio.projects] == ["alpha", "beta"]
     alpha = portfolio.projects[0]
     assert alpha.title.en == "Alpha" and alpha.skills == ["python", "llm-apis"]
+    assert alpha.order == 1 and alpha.file == "alpha.md"
     assert alpha.description.uk == "Опис альфи."
     assert [r.en for r in alpha.requirements] == [
         "First alpha requirement.",
@@ -32,6 +37,11 @@ def test_fixture_portfolio_parses() -> None:
     assert [j.en for j in portfolio.job] == ["Update the CV."]
 
 
+def test_projects_follow_order_not_file_name() -> None:
+    files = files_with("alpha.md", "order: 1", "order: 3")
+    assert [p.slug for p in parse_portfolio(files).projects] == ["beta", "alpha"]
+
+
 def test_real_portfolio_parses_against_the_real_tree() -> None:
     tree = load_tree(DEFAULT_SKILLS)
     portfolio = load_portfolio(DEFAULT_PORTFOLIO, tree.skills)
@@ -39,51 +49,57 @@ def test_real_portfolio_parses_against_the_real_tree() -> None:
 
 
 @pytest.mark.parametrize(
-    ("old", "new", "message"),
+    ("name", "old", "new", "message"),
     [
-        ("# Portfolio", "# Projects", "exactly one heading `# Portfolio`"),
-        ("## Job search", "## Jobs", "unknown section 'Jobs'"),
-        ("## Project: beta", "## Project: Beta!", "invalid project slug"),
-        ("skills: python, llm-apis", "skills: python, python", "listed twice"),
-        ("skills: python, llm-apis", "skills: Python", "invalid skill slug"),
-        ("### Requirements\n\n- Single", "### Needs\n\n- Single", "unknown project subsection"),
-        ("- Single beta requirement.\n", "", "the list is empty"),
-        ("- uk: Оновити CV.\n  en: Update the CV.\n", "", "the list is empty"),
-        ("uk: Бета\nen: Beta\n", "uk: Бета\nen: Beta\nowner: me\n", "owner"),
-        ("## Project: alpha", "## Common requirements", "Common requirements"),
+        ("common.md", "## Job search", "## Jobs", "unknown section 'Jobs'"),
+        ("common.md", "- uk: Оновити CV.\n  en: Update the CV.\n", "", "the list is empty"),
+        ("common.md", "\n## Job search", "\n# Jobs", "exactly one `# ` heading"),
+        ("common.md", "## Common requirements", "## Job search", "duplicate section"),
+        ("alpha.md", "skills: python, llm-apis", "skills: python, python", "listed twice"),
+        ("alpha.md", "skills: python, llm-apis", "skills: Python", "invalid skill slug"),
+        ("alpha.md", "order: 1\n", "", "missing `order: <number>`"),
+        ("beta.md", "order: 2", "order: 1", "also used by alpha.md"),
+        ("beta.md", "## Requirements\n\n- Single", "## Needs\n\n- Single", "unknown section"),
+        ("beta.md", "- Single beta requirement.\n", "", "the list is empty"),
+        ("beta.md", "uk: Бета\nen: Beta\n", "uk: Бета\nen: Beta\nowner: me\n", "owner"),
+        ("beta.md", "## Description", "### Description", "skips a level"),
     ],
 )
-def test_parser_errors(old: str, new: str, message: str) -> None:
-    with pytest.raises(SkillFileError, match="portfolio.md:") as error:
-        parse_with(old, new)
+def test_parser_errors(name: str, old: str, new: str, message: str) -> None:
+    with pytest.raises(SkillFileError) as error:
+        parse_with(name, old, new)
     assert message in str(error.value)
+    assert str(error.value).startswith(f"{name}:")
 
 
-def test_missing_description_and_no_projects() -> None:
-    no_description = FIXTURE.replace(
-        "### Description\n\nuk: Опис бети.\nen: Description of beta.\n\n", ""
+def test_missing_description_common_and_projects() -> None:
+    files = files_with(
+        "beta.md", "## Description\n\nuk: Опис бети.\nen: Description of beta.\n\n", ""
     )
-    with pytest.raises(SkillFileError, match="has no `### Description`"):
-        parse_portfolio(no_description, "portfolio.md")
-    head = FIXTURE.split("## Project: alpha")[0]
-    with pytest.raises(SkillFileError, match="no `## Project: <slug>` section"):
-        parse_portfolio(head, "portfolio.md")
+    with pytest.raises(SkillFileError, match="has no `## Description`"):
+        parse_portfolio(files)
+    with pytest.raises(SkillFileError, match="no common.md"):
+        parse_portfolio({k: v for k, v in FIXTURE.items() if k != "common.md"})
+    with pytest.raises(SkillFileError, match="no project files"):
+        parse_portfolio({"common.md": FIXTURE["common.md"]})
+    with pytest.raises(SkillFileError, match="must be a slug"):
+        parse_portfolio({**FIXTURE, "Bad_Name.md": FIXTURE["beta.md"]})
 
 
 def test_unknown_skill_is_rejected_only_with_known_skills() -> None:
-    parse_with("llm-apis", "rag")
-    with pytest.raises(SkillFileError, match="unknown skill 'rag'"):
-        parse_with("llm-apis", "rag", known={"python", "llm-apis"})
+    parse_with("alpha.md", "llm-apis", "rag")
+    with pytest.raises(SkillFileError, match="alpha.md: unknown skill 'rag'"):
+        parse_with("alpha.md", "llm-apis", "rag", known={"python", "llm-apis"})
 
 
-def test_missing_file() -> None:
+def test_missing_folder() -> None:
     with pytest.raises(SkillFileError, match="does not exist"):
-        load_portfolio(Path("/nonexistent/portfolio.md"))
+        load_portfolio(Path("/nonexistent/portfolio"))
 
 
-def reimport(text: str) -> list[str]:
+def reimport(files: dict[str, str]) -> list[str]:
     async def go(session):  # type: ignore[no-untyped-def]
-        summary = await import_portfolio(session, parse_portfolio(text, "portfolio.md"))
+        summary = await import_portfolio(session, parse_portfolio(files))
         return summary.warnings
 
     return run_in_db(go)
@@ -94,9 +110,8 @@ def test_reimport_keeps_progress(db: str) -> None:
     sql(
         "UPDATE portfolio_projects SET repo_url = 'https://github.com/a/alpha' WHERE slug = 'alpha'"
     )
-    edited = FIXTURE.replace("- uk: Друга вимога альфи.", "- uk: Нова вимога альфи.").replace(
-        "Description of alpha.", "New description."
-    )
+    alpha = FIXTURE["alpha.md"].replace("- uk: Друга вимога альфи.", "- uk: Нова вимога альфи.")
+    edited = {**FIXTURE, "alpha.md": alpha.replace("Description of alpha.", "New description.")}
     assert reimport(edited) == []
     assert sql(
         "SELECT repo_url, description->>'en' FROM portfolio_projects WHERE slug = 'alpha'"
@@ -114,7 +129,7 @@ def test_reimport_keeps_progress(db: str) -> None:
 
 def test_removing_a_project_with_progress_warns(db: str) -> None:
     sql("UPDATE portfolio_projects SET repo_url = 'https://github.com/a/beta' WHERE slug = 'beta'")
-    without_beta = FIXTURE.split("## Project: beta")[0]
+    without_beta = {k: v for k, v in FIXTURE.items() if k != "beta.md"}
     warnings = reimport(without_beta)
     assert warnings == ["portfolio project 'beta' was removed together with its progress"]
     assert sql("SELECT slug FROM portfolio_projects") == [("alpha",)]
