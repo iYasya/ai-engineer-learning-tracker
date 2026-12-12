@@ -62,12 +62,12 @@ en: Production-level TypeScript for a developer coming from Python: structural t
   en: Create a project with pnpm with a `tsconfig` that enables `strict` and `noUncheckedIndexedAccess`, ES modules, and scripts for `tsc --noEmit`, ESLint and Vitest.
 - uk: Описати події streaming-відповіді моделі як discriminated union (`text-delta`, `tool-call`, `error`, `finish`) і написати обробник зі `switch`, де гілка `default` перевіряє `never`, тож новий тип події без обробки дає помилку компіляції.
   en: Model the events of a streaming model response as a discriminated union (`text-delta`, `tool-call`, `error`, `finish`) and write a handler with a `switch` whose `default` branch checks `never`, so a new event type without handling fails to compile.
-- uk: Описати відповідь API схемою Zod, вивести тип через `z.infer`, перевіряти відповідь `fetch` у runtime і покрити тестами невалідні payloads.
-  en: Describe an API response with a Zod schema, derive the type with `z.infer`, validate the `fetch` response at runtime and cover invalid payloads with tests.
-- uk: Викликати TypeScript SDK Anthropic або OpenAI зі streaming, друкувати текст по мірі надходження та скасовувати запит через `AbortController`.
-  en: Call the Anthropic or OpenAI TypeScript SDK with streaming, print text as it arrives and cancel the request with an `AbortController`.
-- uk: Прочитати SSE-потік з FastAPI-ендпоінта через `fetch`, `ReadableStream` і `TextDecoder`, коректно збираючи події, розрізані між chunks.
-  en: Read an SSE stream from a FastAPI endpoint with `fetch`, `ReadableStream` and `TextDecoder`, correctly reassembling events split across chunks.
+- uk: Описати схемою Zod відповідь `GET https://api.github.com/repos/{owner}/{repo}` (5-6 полів), вивести тип через `z.infer`, перевіряти відповідь `fetch` через `safeParse` у runtime і покрити Vitest-тестами 3 невалідні payloads (пропущене поле, неправильний тип, `null`).
+  en: Describe the response of `GET https://api.github.com/repos/{owner}/{repo}` (5-6 fields) with a Zod schema, derive the type with `z.infer`, validate the `fetch` response at runtime with `safeParse`, and cover 3 invalid payloads (missing field, wrong type, `null`) with Vitest tests.
+- uk: Викликати TypeScript SDK Anthropic або OpenAI (потрібен платний API-ключ, центи) зі streaming довгої відповіді, друкувати текст по мірі надходження та скасовувати запит через `AbortController` через 2 секунди, друкуючи `aborted` і кількість отриманих символів.
+  en: Call the Anthropic or OpenAI TypeScript SDK (needs a paid API key, a few cents) streaming a long answer, print text as it arrives, and cancel the request with an `AbortController` after 2 seconds, printing `aborted` and the number of characters received.
+- uk: Написати мінімальний FastAPI-endpoint, що стрімить 20 SSE-подій `data: {"i": n}`, і прочитати його через `fetch`, `ReadableStream` і `TextDecoder`; Vitest-тест подає потік, розрізаний посередині події й посередині UTF-8 символу, і перевіряє, що розібрано рівно 20 подій.
+  en: Write a minimal FastAPI endpoint that streams 20 SSE events `data: {"i": n}` and read it with `fetch`, `ReadableStream` and `TextDecoder`. A Vitest test feeds a stream split mid-event and mid-UTF-8-character and checks that exactly 20 events are parsed.
 - uk: Виконати 20 запитів до моделі з обмеженням у 3 паралельні, retry з exponential backoff на 429 і `Promise.allSettled`, перевіривши поведінку тестами Vitest з замоканим `fetch`.
   en: Run 20 model requests with at most 3 in parallel, retry with exponential backoff on 429 and `Promise.allSettled`, and check the behaviour with Vitest tests over a mocked `fetch`.
 
@@ -526,20 +526,20 @@ en: Next.js as a framework for AI applications: the App Router with layouts and 
 
 ### Tasks
 
-- uk: Написати клієнтський компонент `ChatInput` з controlled input і `useState`: список повідомлень рендерити через `map` зі стабільним `key` (id, а не індекс), показати в консолі, коли компонент рендериться повторно, і прибрати зайвий `useEffect`, що лише копіює один стан в інший.
-  en: Write a `ChatInput` client component with a controlled input and `useState`: render the message list with `map` using a stable `key` (an id, not the index), log in the console when the component re-renders, and remove a needless `useEffect` that only copies one state into another.
 - uk: Створити застосунок через `create-next-app` з TypeScript і App Router: спільний layout з навігацією, дві сторінки та динамічний route `app/chats/[id]/page.tsx`.
   en: Create an app with `create-next-app` using TypeScript and the App Router: a shared layout with navigation, two pages and a dynamic route `app/chats/[id]/page.tsx`.
-- uk: Завантажити список розмов з PostgreSQL у Server Component, додати `loading.tsx` і `error.tsx` та переконатися, що драйвер бази не потрапив у клієнтський bundle.
-  en: Load the list of conversations from PostgreSQL in a Server Component, add `loading.tsx` and `error.tsx`, and make sure the database driver did not end up in the client bundle.
-- uk: Написати Server Action, що створює розмову: перевіряє сесію, валідує вхід через Zod і оновлює список через `revalidatePath`.
-  en: Write a Server Action that creates a conversation: it checks the session, validates input with Zod and refreshes the list with `revalidatePath`.
+- uk: У застосунку з Task 1 написати клієнтський компонент `ChatInput` з controlled input і `useState`, рендерити список повідомлень через `map` з `key={message.id}`, спершу додати `useEffect`, що копіює `messages` у стан `filteredMessages`, потім замінити його обчисленим значенням і показати в консолі, що кількість рендерів на одне повідомлення зменшилась.
+  en: In the Task 1 app, write a `ChatInput` client component with a controlled input and `useState`, and render the message list with `map` using `key={message.id}`. First add a `useEffect` that copies `messages` into a `filteredMessages` state, then replace it with a derived value, and show in the console that the render count per message dropped.
+- uk: Створити в PostgreSQL таблицю `conversations(id, title, created_at)` з 10 рядками, завантажити список у Server Component через `pg` у файлі з `import 'server-only'`, додати `loading.tsx` і `error.tsx` (перевірити, вимкнувши базу) і після `next build` переконатися через `grep -rE "pg-protocol|pg-pool|pg-connection-string" .next/static`, що драйвера немає (вивід порожній).
+  en: Create a PostgreSQL table `conversations(id, title, created_at)` with 10 rows, load the list in a Server Component via `pg` in a file with `import 'server-only'`, and add `loading.tsx` and `error.tsx` (test the latter by stopping the database). After `next build`, confirm with `grep -rE "pg-protocol|pg-pool|pg-connection-string" .next/static` that the driver isn't there (no output expected).
+- uk: Написати Server Action, що створює розмову: читає сесію через функцію-заглушку `getSession()` (справжня auth — у Task 6) і повертає помилку без неї, валідує `title` через Zod (1-100 символів, помилка показується у формі) і оновлює список через `revalidatePath('/chats')`.
+  en: Write a Server Action that creates a conversation. It reads the session through a stub `getSession()` (real auth comes in Task 6) and returns an error without one, validates `title` with Zod (1-100 chars, with the error shown in the form), and refreshes the list with `revalidatePath('/chats')`.
 - uk: Написати Route Handler `app/api/chat/route.ts`, що стрімить відповідь моделі через `ReadableStream`, і перевірити пошуком у `.next/static`, що API-ключа немає в браузерних файлах.
   en: Write a Route Handler `app/api/chat/route.ts` that streams a model response through a `ReadableStream`, and check by searching `.next/static` that the API key is not in the browser files.
-- uk: Захистити сторінки, Server Actions і Route Handlers автентифікацією (Auth.js або інша бібліотека) так, щоб доступ перевірявся в самій дії чи handler, а не лише в proxy (`proxy.ts`, до Next.js 16 — middleware).
-  en: Protect pages, Server Actions and Route Handlers with authentication (Auth.js or another library) so that access is checked inside the action or handler itself, not only in the proxy (`proxy.ts`, called middleware before Next.js 16).
-- uk: Зібрати Docker-образ з `output: 'standalone'`, порівняти його розмір з наївним образом і передавати секрети через змінні середовища під час запуску.
-  en: Build a Docker image with `output: 'standalone'`, compare its size with a naive image and pass secrets as environment variables at run time.
+- uk: Підключити Auth.js (GitHub або credentials provider), замінити `getSession()` з Task 4 на справжню сесію і перевіряти її в кожній сторінці, Server Action і Route Handler; з вимкненим `proxy.ts` запит `curl` без cookie до `/api/chat` повертає 401, а виклик action — помилку.
+  en: Add Auth.js (GitHub or a credentials provider), replace the Task 4 `getSession()` with the real session, and check it in every page, Server Action and Route Handler. With `proxy.ts` disabled, a `curl` to `/api/chat` without a cookie returns 401 and calling the action returns an error.
+- uk: Зібрати два образи: наївний (`node:22`, `COPY . .`, `pnpm install`, `next build`, `next start`) і multi-stage з `output: 'standalone'` на `node:22-alpine`; записати розміри з `docker images` і запустити standalone-образ з `-e DATABASE_URL -e ANTHROPIC_API_KEY`, переконавшись, що секретів немає в `docker history`.
+  en: Build two images: a naive one (`node:22`, `COPY . .`, `pnpm install`, `next build`, `next start`) and a multi-stage `output: 'standalone'` one on `node:22-alpine`. Record both sizes from `docker images`, then run the standalone image with `-e DATABASE_URL -e ANTHROPIC_API_KEY` and confirm the secrets are not in `docker history`.
 
 ### Project
 
@@ -999,16 +999,16 @@ en: The AI SDK as a provider layer in TypeScript. AI SDK Core: `generateText` an
 
 - uk: Зробити базовий чат: Route Handler зі `streamText`, `useChat` на клієнті з рендером кожного типу `parts`, кнопкою зупинки та показом помилки.
   en: Build a basic chat: a Route Handler with `streamText`, `useChat` on the client rendering every kind of `parts`, a stop button and an error display.
-- uk: Додати серверний tool пошуку в документах з Zod `inputSchema`, обмежити tool loop через `stopWhen` до 5 кроків і показувати в UI стан кожного tool call.
-  en: Add a server-side document search tool with a Zod `inputSchema`, cap the tool loop at 5 steps with `stopWhen`, and show the state of every tool call in the UI.
-- uk: Generative UI: результат tool `showOrders` рендерити як таблицю-компонент замість JSON, зі skeleton, поки вхід tool ще стрімиться.
-  en: Generative UI: render the result of a `showOrders` tool as a table component instead of JSON, with a skeleton while the tool input is still streaming.
+- uk: Додати серверний tool `searchDocs` з Zod `inputSchema` `{ query }`, що шукає за ключовими словами в масиві з 20 сторінок документації FastAPI (Markdown), скопійованих у репозиторій, обмежити tool loop `stopWhen: isStepCount(5)` і показувати в UI стан кожного tool call; перевірити на питанні, що потребує двох пошуків.
+  en: Add a server-side `searchDocs` tool with a Zod `inputSchema` `{ query }` that does keyword search over an array of 20 FastAPI docs pages (Markdown) copied into the repo, cap the tool loop with `stopWhen: isStepCount(5)`, and show the state of every tool call in the UI. Test it on a question that needs two searches.
+- uk: Generative UI: tool `showOrders` повертає 15 замовлень, експортованих з бази CRM Assistant з проєкту tool-calling (або з JSON-фікстури з тими самими колонками: id, клієнт, сума, статус), результат рендерити компонентом-таблицею замість JSON, а поки вхід tool стрімиться (`input-streaming`) показувати skeleton.
+  en: Generative UI: a `showOrders` tool returns 15 orders exported from the tool-calling project's CRM Assistant database (or from a JSON fixture with the same columns: id, customer, amount, status). Render its result as a table component instead of JSON, and show a skeleton while the tool input is streaming (`input-streaming`).
 - uk: Додати tool з підтвердженням (наприклад, надіслати лист): модель пропонує дію, користувач підтверджує чи відхиляє в UI, і результат повертається моделі.
   en: Add a tool that needs confirmation (for example, sending an email): the model proposes the action, the user approves or declines in the UI, and the result goes back to the model.
 - uk: Зберігати розмову в PostgreSQL після завершення відповіді, відновлювати чат за `id` і реалізувати regenerate останньої відповіді.
   en: Save the conversation to PostgreSQL when an answer finishes, restore a chat by `id` and implement regenerating the last answer.
-- uk: Перемикати провайдера (Anthropic або OpenAI) через конфіг без змін у UI-коді й записувати token usage та вартість кожного повідомлення.
-  en: Switch the provider (Anthropic or OpenAI) through config without changes to UI code, and record token usage and cost for every message.
+- uk: Обирати провайдера (Anthropic або OpenAI) змінною середовища без змін у UI-коді, а в `onFinish` записувати в таблицю PostgreSQL `message_usage` input/output токени і вартість за цінами з конфіг-файлу; перевірити, що після перемикання провайдера рядки пишуться з новою моделлю.
+  en: Choose the provider (Anthropic or OpenAI) with an environment variable and no UI code changes. In `onFinish`, write input/output tokens and cost (using prices from a config file) to a PostgreSQL `message_usage` table, and check that rows carry the new model after switching providers.
 
 ### Project
 
@@ -1471,8 +1471,8 @@ en: How to join a Next.js frontend with a Python AI backend. Where the LLM logic
   en: Generate TypeScript types from the FastAPI OpenAPI schema with `openapi-typescript` and add a CI check that fails on drift.
 - uk: Передавати з Next.js у FastAPI короткоживучий підписаний JWT з користувачем, tenant і audience; тестами перевірити, що запит без токена чи з чужим tenant відхиляється.
   en: Pass a short-lived signed JWT with the user, tenant and audience from Next.js to FastAPI; check with tests that a request without a token or with another tenant is rejected.
-- uk: Реалізувати завантаження файлу з браузера напряму в S3-сумісне сховище через presigned URL, запуск індексації на бекенді й показ прогресу в UI.
-  en: Implement uploading a file from the browser straight to S3-compatible storage with a presigned URL, starting indexing on the backend and showing progress in the UI.
+- uk: Запустити MinIO у Docker, видавати з FastAPI presigned PUT URL, завантажувати PDF з браузера напряму в MinIO, після чого FastAPI запускає фонову задачу індексації (chunker фіксованого розміру або pipeline з chunking-ingestion, якщо його зроблено) і оновлює `status`/`progress` у таблиці, а UI опитує `GET /documents/{id}` раз на секунду і показує прогрес-бар до 100%.
+  en: Run MinIO in Docker, have FastAPI issue a presigned PUT URL, and upload a PDF from the browser straight to MinIO. FastAPI then starts a background indexing job (a fixed-size chunker, or the chunking-ingestion pipeline if done) that updates `status`/`progress` in a table, and the UI polls `GET /documents/{id}` once a second and shows a progress bar up to 100%.
 - uk: Протягнути скасування: «Зупинити» в UI перериває `fetch`, Route Handler перериває запит до FastAPI, а FastAPI помічає відключення й зупиняє виклик моделі; підтвердити логами.
   en: Wire cancellation through: "Stop" in the UI aborts the `fetch`, the Route Handler aborts the request to FastAPI, and FastAPI notices the disconnect and stops the model call; confirm it with logs.
 - uk: Передати один trace id з браузера через Next.js і FastAPI до виклику моделі (OpenTelemetry або Langfuse) і побачити запит як один trace.
