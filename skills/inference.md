@@ -58,18 +58,18 @@ en: How a GPU looks from the inference point of view: HBM and on-chip memory, pe
 
 ### Tasks
 
-- uk: Зібрати паспорт доступного GPU (локального або хмарного) через `nvidia-smi` і `torch.cuda.get_device_properties`: обсяг VRAM, compute capability, кількість SM, а з datasheet — пікові bf16 TFLOPS і memory bandwidth.
-  en: Build a spec sheet of an available GPU (local or cloud) with `nvidia-smi` and `torch.cuda.get_device_properties`: VRAM, compute capability, SM count, and from the datasheet the peak bf16 TFLOPS and memory bandwidth.
-- uk: Порахувати памʼять під ваги моделі на 7-8B параметрів у fp32, bf16, int8 та int4, а потім завантажити її в bf16 і порівняти розрахунок із `torch.cuda.memory_allocated()`.
-  en: Compute the weight memory of a 7-8B model in fp32, bf16, int8 and int4, then load it in bf16 and compare the estimate with `torch.cuda.memory_allocated()`.
-- uk: Виміряти час множення bf16-матриць розміром від 256 до 8192 через `torch.cuda.Event`, порахувати досягнуті TFLOPS і побудувати графік відносно пікових.
-  en: Time bf16 matrix multiplications from 256 to 8192 in size with `torch.cuda.Event`, compute the achieved TFLOPS and plot them against the peak.
+- uk: Відкрити ноутбук з безкоштовним GPU (Google Colab T4 або Kaggle T4/P100) і зібрати паспорт GPU через `nvidia-smi` і `torch.cuda.get_device_properties`: обсяг VRAM, compute capability, кількість SM, а з datasheet — пікові fp16/bf16 TFLOPS і memory bandwidth; записати таблицю в README.
+  en: Open a notebook with a free GPU (Google Colab T4 or Kaggle T4/P100) and build a GPU spec sheet with `nvidia-smi` and `torch.cuda.get_device_properties`: VRAM, compute capability, SM count, and from the datasheet the peak fp16/bf16 TFLOPS and memory bandwidth. Write the table into a README.
+- uk: Порахувати памʼять під ваги `Qwen/Qwen2.5-7B-Instruct` у fp32, bf16, int8 та int4, а потім на Colab T4 завантажити в fp16 `Qwen/Qwen2.5-3B-Instruct` і порівняти розрахунок для неї з `torch.cuda.memory_allocated()` (таблиця: модель, dtype, розрахунок GB, факт GB).
+  en: Compute the weight memory of `Qwen/Qwen2.5-7B-Instruct` in fp32, bf16, int8 and int4, then on a Colab T4 load `Qwen/Qwen2.5-3B-Instruct` in fp16 and compare its estimate with `torch.cuda.memory_allocated()` (table: model, dtype, estimated GB, measured GB).
+- uk: Виміряти час множення квадратних матриць 256…8192 (fp16 на T4, bf16 на GPU з compute capability ≥ 8.0) через `torch.cuda.Event` з прогрівом, порахувати досягнуті TFLOPS і зберегти PNG-графік з горизонтальною лінією пікових TFLOPS з Task 1.
+  en: Time square matmuls from 256 to 8192 (fp16 on a T4, bf16 on a GPU with compute capability ≥ 8.0) with `torch.cuda.Event` after a warm-up, compute the achieved TFLOPS, and save a PNG plot with a horizontal line at the peak TFLOPS from Task 1.
 - uk: Виміряти фактичну memory bandwidth на поелементному додаванні великих тензорів, порахувати arithmetic intensity цієї операції та matmul і розмістити обидві на roofline-графіку свого GPU.
   en: Measure the real memory bandwidth with an elementwise add of large tensors, compute the arithmetic intensity of that op and of a matmul, and place both on a roofline plot of your GPU.
 - uk: За `config.json` моделі (кількість шарів, `num_key_value_heads`, `head_dim`, dtype) порахувати розмір KV cache на один токен і скільки послідовностей по 8k токенів вміститься на GPU 24 GB і 80 GB після ваг.
   en: From a model's `config.json` (layer count, `num_key_value_heads`, `head_dim`, dtype) compute the KV cache size per token and how many 8k-token sequences fit on a 24 GB and an 80 GB GPU after the weights.
-- uk: Записати memory snapshot через `torch.cuda.memory._record_memory_history` під час генерації і за ним пояснити, з чого складається пікове використання памʼяті.
-  en: Record a memory snapshot with `torch.cuda.memory._record_memory_history` during generation and use it to explain what the peak memory usage consists of.
+- uk: Записати memory snapshot через `torch.cuda.memory._record_memory_history` під час генерації 512 токенів моделлю з Task 2, відкрити його в `pytorch.org/memory_viz` і записати в README таблицю складових пікової памʼяті (ваги, KV cache, activations/workspace, інше) у MB.
+  en: Record a memory snapshot with `torch.cuda.memory._record_memory_history` while the Task 2 model generates 512 tokens, open it in `pytorch.org/memory_viz`, and write to the README a table of what makes up the peak memory (weights, KV cache, activations/workspace, other) in MB.
 
 ### Project
 
@@ -515,20 +515,22 @@ en: Running open-weight models in the vLLM and SGLang inference servers (TGI is 
 
 ### Tasks
 
-- uk: Запустити малу instruct-модель через `vllm serve` у Docker з `--gpus all` і викликати її офіційним клієнтом `openai` зі зміненим `base_url` у streaming і звичайному режимі.
-  en: Run a small instruct model with `vllm serve` in Docker with `--gpus all` and call it with the official `openai` client and a changed `base_url`, both streaming and non-streaming.
-- uk: Запустити сервер з різними `--max-model-len` і `--gpu-memory-utilization`, знайти в логах старту розмір KV cache та максимальну concurrency і пояснити, як вони змінюються.
-  en: Start the server with different `--max-model-len` and `--gpu-memory-utilization` values, find the KV cache size and maximum concurrency in the startup logs and explain how they change.
+- uk: Орендувати GPU-VM з Docker (RunPod/Vast/Lambda, L4 або RTX 4090, ≈$0.3-0.8/год), запустити `Qwen/Qwen2.5-1.5B-Instruct` через `vllm serve` у Docker з `--gpus all` і викликати її клієнтом `openai` зі зміненим `base_url` у streaming і звичайному режимі (скрипт друкує обидві відповіді).
+  en: Rent a GPU VM with Docker (RunPod/Vast/Lambda, L4 or RTX 4090, ~$0.3-0.8/h), run `Qwen/Qwen2.5-1.5B-Instruct` with `vllm serve` in Docker with `--gpus all`, and call it with the `openai` client and a changed `base_url` in streaming and non-streaming mode (the script prints both replies).
+- uk: Запустити сервер з 4 комбінаціями `--max-model-len` (4096, 16384) і `--gpu-memory-utilization` (0.5, 0.9), знайти в логах старту розмір KV cache у токенах і maximum concurrency та записати таблицю з однорядковим поясненням кожної зміни.
+  en: Start the server with 4 combinations of `--max-model-len` (4096, 16384) and `--gpu-memory-utilization` (0.5, 0.9), find the KV cache size in tokens and the maximum concurrency in the startup logs, and record a table with a one-line explanation of each change.
 - uk: Надіслати одну розмову через `/v1/chat/completions` і через `/v1/completions` з prompt, зібраним `tokenizer.apply_chat_template`, переконатися, що `usage.prompt_tokens` збігаються, і показати, що ламається з неправильним template.
   en: Send one conversation through `/v1/chat/completions` and through `/v1/completions` with a prompt built by `tokenizer.apply_chat_template`, confirm that `usage.prompt_tokens` match, and show what breaks with a wrong template.
 - uk: Додати в docker compose volume для кешу ваг і healthcheck на `/health`, виміряти холодний старт із завантаженням ваг і теплий старт з кешу.
   en: Add a weight-cache volume and a healthcheck on `/health` to docker compose, then measure a cold start that downloads the weights and a warm start from the cache.
-- uk: Під навантаженням зібрати з `/metrics` значення `vllm:num_requests_running`, `vllm:num_requests_waiting` і `vllm:kv_cache_usage_perc` та побудувати їхні графіки в Grafana.
-  en: Under load, scrape `vllm:num_requests_running`, `vllm:num_requests_waiting` and `vllm:kv_cache_usage_perc` from `/metrics` and chart them in Grafana.
-- uk: Запустити ту саму модель у SGLang і переключити на неї клієнтський код, змінивши лише конфіг, а потім порівняти відповіді та tokens/s на однакових запитах.
-  en: Run the same model in SGLang and switch the client code to it by changing config only, then compare answers and tokens/s on identical requests.
-- uk: Для open-weight MoE-моделі порахувати памʼять під ваги за загальними й за активними параметрами, запустити її на доступних GPU (можна орендований) з tensor parallelism, а за підтримки вашою версією vLLM ще й з expert parallelism, і порівняти памʼять та throughput; письмово пояснити, коли обрали б pipeline або data parallelism.
-  en: For an open-weight MoE model, compute the weight memory from total and from active parameters, run it on available GPUs (a rented one is fine) with tensor parallelism, and with expert parallelism too if your vLLM version supports it, then compare memory and throughput; explain in writing when you would pick pipeline or data parallelism.
+- uk: Додати в docker compose Prometheus (scrape `/metrics` кожні 5 с) і Grafana, дати навантаження `vllm bench serve` (або скриптом з 64 паралельними запитами) протягом 5 хв і зберегти скриншот дашборда з графіками `vllm:num_requests_running`, `vllm:num_requests_waiting` і `vllm:kv_cache_usage_perc`.
+  en: Add Prometheus (scraping `/metrics` every 5 s) and Grafana to docker compose, generate load with `vllm bench serve` (or a script with 64 concurrent requests) for 5 minutes, and save a dashboard screenshot with charts of `vllm:num_requests_running`, `vllm:num_requests_waiting` and `vllm:kv_cache_usage_perc`.
+- uk: Запустити ту саму модель у SGLang, переключити клієнт Task 1 лише через `base_url` у конфігу, прогнати 20 однакових запитів з `temperature=0` на обох серверах і записати таблицю: сервер, кількість ідентичних відповідей, середні output tokens/s.
+  en: Run the same model in SGLang, switch the Task 1 client by changing only `base_url` in config, send 20 identical `temperature=0` requests to both servers, and record a table: server, number of identical answers, mean output tokens/s.
+- uk: Для `Qwen/Qwen3-30B-A3B` порахувати памʼять під ваги в bf16 за загальними й активними параметрами і письмово пояснити, коли обрали б pipeline або data parallelism.
+  en: For `Qwen/Qwen3-30B-A3B`, compute the bf16 weight memory from total and from active parameters, and explain in writing when you would pick pipeline or data parallelism.
+- uk: На орендованих 2×L40S або 2×A100 (≈$2-4/год) запустити її у vLLM з `--tensor-parallel-size 2`, а за підтримки — з `--enable-expert-parallel`, і записати таблицю: режим, памʼять на GPU, output tokens/s з `vllm bench serve`.
+  en: On rented 2×L40S or 2×A100 (~$2-4/h), run it in vLLM with `--tensor-parallel-size 2` and, if supported, `--enable-expert-parallel`, and record a table: mode, memory per GPU, output tokens/s from `vllm bench serve`.
 
 ### Project
 
@@ -986,20 +988,20 @@ en: Weight-only quantization (W8A16, W4A16) versus quantizing weights and activa
 
 ### Tasks
 
-- uk: Завантажити ту саму модель на 7-8B у bf16, 8-bit і 4-bit NF4 через `BitsAndBytesConfig` і записати для кожного варіанта памʼять GPU та tokens/s генерації.
-  en: Load the same 7-8B model in bf16, 8-bit and 4-bit NF4 via `BitsAndBytesConfig` and record GPU memory and generation tokens/s for each variant.
-- uk: Квантизувати модель у W4A16 через LLM Compressor (GPTQ або AWQ) на 256-512 calibration-прикладах зі свого домену і запустити результат у vLLM.
-  en: Quantize a model to W4A16 with LLM Compressor (GPTQ or AWQ) using 256-512 calibration samples from your domain and serve the result in vLLM.
-- uk: Порахувати perplexity на WikiText-2 або на текстах свого домену для bf16, int8 та int4 версій з однаковою довжиною контексту і stride.
-  en: Compute perplexity on WikiText-2 or your own domain texts for bf16, int8 and int4 versions with the same context length and stride.
-- uk: Прогнати bf16 і int4 версії через задачу з lm-evaluation-harness (наприклад, GSM8K) і через 100 власних прикладів, виписати випадки, де відповіді розійшлися.
-  en: Run the bf16 and int4 versions through an lm-evaluation-harness task (for example, GSM8K) and through 100 of your own examples, and list the cases where answers diverge.
-- uk: Конвертувати модель у GGUF, квантизувати в Q8_0 і Q4_K_M через llama.cpp та порівняти розмір файлу й tokens/s на CPU.
-  en: Convert a model to GGUF, quantize it to Q8_0 and Q4_K_M with llama.cpp and compare file size and CPU tokens/s.
-- uk: Увімкнути у vLLM `--kv-cache-dtype fp8` на GPU, що це підтримує, і порівняти максимальну concurrency з логів старту та якість на своєму eval.
-  en: Turn on `--kv-cache-dtype fp8` in vLLM on a GPU that supports it and compare the maximum concurrency from the startup logs and the quality on your eval.
-- uk: Порівняти FP8- або FP4-чекпойнт (MXFP4 чи NVFP4) з int4 AWQ або GPTQ тієї ж моделі за якістю на своєму eval і throughput у vLLM, наскільки дозволяє наявне залізо (можна орендований GPU), а в нотатках вказати, чи кернели були нативними для цього GPU.
-  en: Compare an FP8 or FP4 checkpoint (MXFP4 or NVFP4) with an int4 AWQ or GPTQ one of the same model on quality on your eval and throughput in vLLM, as far as the available hardware allows (a rented GPU is fine), and note whether the kernels were native for that GPU.
+- uk: Завантажити `Qwen/Qwen2.5-7B-Instruct` у bf16, 8-bit і 4-bit NF4 через `BitsAndBytesConfig` на орендованому GPU з 24 GB (L4/A10, ~$0.5–0.8/год) і записати таблицю: variant, `torch.cuda.max_memory_allocated()` (GB), tokens/s при генерації 256 токенів.
+  en: Load `Qwen/Qwen2.5-7B-Instruct` in bf16, 8-bit and 4-bit NF4 via `BitsAndBytesConfig` on a rented 24 GB GPU (L4/A10, ~$0.5–0.8/h) and record a table: variant, `torch.cuda.max_memory_allocated()` (GB), tokens/s for a 256-token generation.
+- uk: Квантизувати `Qwen/Qwen2.5-7B-Instruct` у W4A16 через LLM Compressor (GPTQ або AWQ) на 512 прикладах з train-частини `ag_news` як calibration data, запустити результат у `vllm serve` і записати розмір чекпойнта та відповідь на тестовий запит.
+  en: Quantize `Qwen/Qwen2.5-7B-Instruct` to W4A16 with LLM Compressor (GPTQ or AWQ) using 512 `ag_news` train samples as calibration data, serve it with `vllm serve`, and record the checkpoint size and the reply to a test request.
+- uk: Порахувати perplexity на test-частині WikiText-2 (`max_length=2048`, `stride=512`) для bf16, 8-bit і NF4 варіантів із задачі 1 і записати таблицю variant / perplexity.
+  en: Compute perplexity on the WikiText-2 test split (`max_length=2048`, `stride=512`) for the bf16, 8-bit and NF4 variants from Task 1 and record a variant / perplexity table.
+- uk: Прогнати bf16 і W4A16 (із задачі 2) через `lm_eval --tasks gsm8k --limit 200` і через 100 прикладів `ag_news` test з промптом-класифікатором на 4 класи (збережіть як `my_eval.jsonl`). Записати accuracy обох і файл із прикладами, де відповіді розійшлися.
+  en: Run bf16 and W4A16 (from Task 2) through `lm_eval --tasks gsm8k --limit 200` and through 100 `ag_news` test items with a 4-class classification prompt (save them as `my_eval.jsonl`). Record both accuracies and a file listing the items where the answers diverge.
+- uk: Конвертувати `Qwen/Qwen2.5-1.5B-Instruct` у GGUF через `convert_hf_to_gguf.py`, квантизувати в Q8_0 і Q4_K_M через `llama-quantize` і записати таблицю: формат, розмір файлу, tokens/s з `llama-bench -ngl 0` (тільки CPU).
+  en: Convert `Qwen/Qwen2.5-1.5B-Instruct` to GGUF with `convert_hf_to_gguf.py`, quantize to Q8_0 and Q4_K_M with `llama-quantize`, and record a table: format, file size, tokens/s from `llama-bench -ngl 0` (CPU only).
+- uk: На орендованому L4 (~$0.8/год) запустити `vllm serve` тієї ж моделі без і з `--kv-cache-dtype fp8`, записати рядок "Maximum concurrency" з логів старту та accuracy на `my_eval.jsonl` для обох запусків.
+  en: On a rented L4 (~$0.8/h) run `vllm serve` for the same model with and without `--kv-cache-dtype fp8`, and record the "Maximum concurrency" line from the startup logs and the accuracy on `my_eval.jsonl` for both runs.
+- uk: На орендованому H100 (~$2–3/год) порівняти FP8-чекпойнт і AWQ int4-чекпойнт тієї самої моделі (наприклад, `Qwen2.5-7B-Instruct`) у vLLM: таблиця — checkpoint, accuracy на `my_eval.jsonl`, output throughput з `vllm bench serve`, чи кернел нативний для GPU (так/ні). FP4 — опційно, лише якщо є Blackwell.
+  en: On a rented H100 (~$2–3/h) compare an FP8 checkpoint and an AWQ int4 checkpoint of the same model (e.g. `Qwen2.5-7B-Instruct`) in vLLM: a table of checkpoint, accuracy on `my_eval.jsonl`, output throughput from `vllm bench serve`, and native kernel for the GPU (yes/no). FP4 is optional and only if a Blackwell GPU is available.
 
 ### Project
 
@@ -1445,18 +1447,18 @@ en: Prefill and decode, the KV cache and PagedAttention, prefix caching, chunked
 
 ### Tasks
 
-- uk: Виміряти окремо вартість prefill і decode: змінювати довжину input від 512 до 16k токенів з output в 1 токен, а потім output від 1 до 512 при фіксованому input, і вивести час на токен для кожної фази.
-  en: Measure prefill and decode cost separately: vary input length from 512 to 16k tokens with a 1-token output, then output from 1 to 512 at a fixed input, and derive the per-token time for each phase.
+- uk: Через `vllm bench serve --dataset-name random` виміряти TTFT для input 512/1k/2k/4k/8k/16k токенів з output 1, потім загальну latency для output 1/64/256/512 при input 1k. Записати дві таблиці і порахувати мс на токен prefill і мс на токен decode.
+  en: Using `vllm bench serve --dataset-name random`, measure TTFT for inputs of 512/1k/2k/4k/8k/16k tokens with a 1-token output, then total latency for outputs of 1/64/256/512 at a 1k input. Record two tables and derive ms per prefill token and ms per decode token.
 - uk: Через `vllm bench serve` на датасеті з реалістичними довжинами (наприклад, ShareGPT) виміряти TTFT, TPOT та output throughput при кількох `--request-rate` і побудувати криву latency проти throughput.
   en: With `vllm bench serve` on a dataset with realistic lengths (for example, ShareGPT) measure TTFT, TPOT and output throughput at several `--request-rate` values and plot latency against throughput.
 - uk: Надіслати 200 запитів зі спільним system prompt на 2k токенів з увімкненим і вимкненим prefix caching і порівняти TTFT та hit rate за `vllm:prefix_cache_hits` і `vllm:prefix_cache_queries`.
   en: Send 200 requests sharing a 2k-token system prompt with prefix caching on and off, and compare TTFT and the hit rate from `vllm:prefix_cache_hits` and `vllm:prefix_cache_queries`.
-- uk: Налаштувати speculative decoding через `--speculative-config` (n-gram або draft model) і виміряти acceptance rate та ITL при concurrency 1 і 32.
-  en: Configure speculative decoding with `--speculative-config` (n-gram or a draft model) and measure the acceptance rate and ITL at concurrency 1 and 32.
-- uk: Перебрати `--max-num-seqs` і `--max-num-batched-tokens` та знайти конфіг із максимальним goodput, тобто throughput запитів, що вкладаються в SLO на p95 TTFT і ITL.
-  en: Sweep `--max-num-seqs` and `--max-num-batched-tokens` and find the config with the highest goodput, meaning the throughput of requests that meet the p95 TTFT and ITL SLO.
-- uk: Профілювати генерацію моделі з Hugging Face через `torch.profiler` і визначити топ CUDA kernels та їхню частку часу окремо для prefill і decode.
-  en: Profile generation of a Hugging Face model with `torch.profiler` and identify the top CUDA kernels and their share of time separately for prefill and decode.
+- uk: Увімкнути n-gram speculative decoding через `--speculative-config` і на задачі, де відповідь копіює вхід (наприклад, "виправ граматику" для 200 абзаців з WikiText), записати acceptance rate з `/metrics` (`vllm:spec_decode_*`) та p50 ITL при concurrency 1 і 32 — з і без speculation.
+  en: Enable n-gram speculative decoding via `--speculative-config` and, on a task where the output copies the input (e.g. "fix the grammar" for 200 WikiText paragraphs), record the acceptance rate from `/metrics` (`vllm:spec_decode_*`) and p50 ITL at concurrency 1 and 32, with and without speculation.
+- uk: Перебрати сітку `--max-num-seqs` {64,128,256} × `--max-num-batched-tokens` {2048,8192} при фіксованому `--request-rate` на ShareGPT і для кожної комбінації записати goodput з `vllm bench serve --goodput ttft:2000 tpot:100`. Таблиця + конфіг-переможець.
+  en: Sweep `--max-num-seqs` {64,128,256} × `--max-num-batched-tokens` {2048,8192} at a fixed `--request-rate` on ShareGPT and record goodput from `vllm bench serve --goodput ttft:2000 tpot:100` for each combination. A table plus the winning config.
+- uk: На безкоштовному Colab T4 профілювати `model.generate` для `Qwen/Qwen2.5-0.5B-Instruct` через `torch.profiler`, обгорнувши перший forward і решту кроків у `record_function("prefill")` / `record_function("decode")`, і записати топ-5 CUDA kernels з % часу для кожної фази.
+  en: On a free Colab T4, profile `model.generate` for `Qwen/Qwen2.5-0.5B-Instruct` with `torch.profiler`, wrapping the first forward and the remaining steps in `record_function("prefill")` / `record_function("decode")`, and record the top-5 CUDA kernels with % time per phase.
 
 ### Project
 
