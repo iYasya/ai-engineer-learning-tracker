@@ -76,8 +76,8 @@ en: Traces, spans and metrics for LLM services with OpenTelemetry: the SDK, the 
   en: Configure tail sampling in the Collector: keep every trace with an error or a duration above 10 seconds, plus 5% of the rest. Generate 1,000 traces with a script, 50 with errors and 20 longer than 10 s, and record how many of each type reach the backend: expected 50, 20 and ~47 of the rest.
 - uk: Налаштувати структуровані JSON-логи з `trace_id` і `span_id` у кожному записі, щоб із запису логу можна було перейти до trace у backend.
   en: Set up structured JSON logs with `trace_id` and `span_id` on every record, so a log line leads straight to its trace in the backend.
-- uk: Агента з `create_agent` (`langchain.agents`) з 2 tools відправити в LangSmith (безкоштовний Developer tier) і через OpenTelemetry у self-hosted Langfuse. Заповнити таблицю: рядки — кроки графа, tool calls, токени, вартість, ціна для команди з 5 осіб, self-hosting, експорт даних; колонки — LangSmith, Langfuse.
-  en: Send traces of a `create_agent` (`langchain.agents`) agent with 2 tools to LangSmith (free Developer tier) and through OpenTelemetry to self-hosted Langfuse. Fill in a table with rows for graph steps, tool calls, tokens, cost, price for a 5-person team, self-hosting and data export, and columns for LangSmith and Langfuse.
+- uk: Агента з `create_agent` (`langchain.agents`) з 2 tools відправити в LangSmith (безкоштовний Developer tier) і через OpenTelemetry у self-hosted Langfuse. Заповнити таблицю: рядки — кроки графа, tool calls, токени, вартість, ціна для команди з 5 осіб, self-hosting, експорт даних; колонки — LangSmith, Langfuse. (Безкоштовний тариф LangSmith; виклики моделі агента коштують кілька центів на платному API.)
+  en: Send traces of a `create_agent` (`langchain.agents`) agent with 2 tools to LangSmith (free Developer tier) and through OpenTelemetry to self-hosted Langfuse. Fill in a table with rows for graph steps, tool calls, tokens, cost, price for a 5-person team, self-hosting and data export, and columns for LangSmith and Langfuse. (Free LangSmith tier; the agent's model calls cost a few cents on a paid API.)
 
 ### Project
 
