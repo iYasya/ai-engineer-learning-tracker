@@ -3,8 +3,10 @@ from pathlib import Path
 import pytest
 
 from tests.conftest import FIXTURE_PORTFOLIO, run_in_db, sql
+from tracker import models as m
+from tracker import portfolio_repository as pf
 from tracker.cli import DEFAULT_PORTFOLIO, DEFAULT_SKILLS
-from tracker.portfolio import load_portfolio, parse_portfolio
+from tracker.portfolio import SkillNeed, load_portfolio, parse_portfolio
 from tracker.portfolio_repository import import_portfolio
 from tracker.skills import SkillFileError, load_tree
 
@@ -24,7 +26,8 @@ def test_fixture_portfolio_parses() -> None:
     portfolio = load_portfolio(FIXTURE_PORTFOLIO)
     assert [p.slug for p in portfolio.projects] == ["alpha", "beta"]
     alpha = portfolio.projects[0]
-    assert alpha.title.en == "Alpha" and alpha.skills == ["python", "llm-apis"]
+    assert alpha.title.en == "Alpha"
+    assert alpha.skills == [SkillNeed("python", 2), SkillNeed("llm-apis", 1)]
     assert alpha.order == 1 and alpha.file == "alpha.md"
     assert alpha.description.uk == "Опис альфи."
     assert [r.en for r in alpha.requirements] == [
@@ -55,8 +58,16 @@ def test_real_portfolio_parses_against_the_real_tree() -> None:
         ("common.md", "- uk: Оновити CV.\n  en: Update the CV.\n", "", "the list is empty"),
         ("common.md", "\n## Job search", "\n# Jobs", "exactly one `# ` heading"),
         ("common.md", "## Common requirements", "## Job search", "duplicate section"),
-        ("alpha.md", "skills: python, llm-apis", "skills: python, python", "listed twice"),
-        ("alpha.md", "skills: python, llm-apis", "skills: Python", "invalid skill slug"),
+        ("alpha.md", "skills: python 2, llm-apis 1", "skills: python 2, python 1", "listed twice"),
+        (
+            "alpha.md",
+            "skills: python 2, llm-apis 1",
+            "skills: Python 2",
+            "expected `<skill-slug> <level>`",
+        ),
+        ("alpha.md", "skills: python 2, llm-apis 1", "skills: python", "expected `<skill-slug>"),
+        ("alpha.md", "skills: python 2, llm-apis 1", "skills: python 5", "level must be 1–4"),
+        ("alpha.md", "skills: python 2, llm-apis 1", "skills: python 0", "level must be 1–4"),
         ("alpha.md", "order: 1\n", "", "missing `order: <number>`"),
         ("beta.md", "order: 2", "order: 1", "also used by alpha.md"),
         ("beta.md", "## Requirements\n\n- Single", "## Needs\n\n- Single", "unknown section"),
@@ -87,9 +98,9 @@ def test_missing_description_common_and_projects() -> None:
 
 
 def test_unknown_skill_is_rejected_only_with_known_skills() -> None:
-    parse_with("alpha.md", "llm-apis", "rag")
+    parse_with("alpha.md", "llm-apis 1", "rag 1")
     with pytest.raises(SkillFileError, match="alpha.md: unknown skill 'rag'"):
-        parse_with("alpha.md", "llm-apis", "rag", known={"python", "llm-apis"})
+        parse_with("alpha.md", "llm-apis 1", "rag 1", known={"python", "llm-apis"})
 
 
 def test_missing_folder() -> None:
@@ -134,3 +145,41 @@ def test_removing_a_project_with_progress_warns(db: str) -> None:
     assert warnings == ["portfolio project 'beta' was removed together with its progress"]
     assert sql("SELECT slug FROM portfolio_projects") == [("alpha",)]
     assert sql("SELECT count(*) FROM portfolio_items") == [(5,)]
+
+
+def project_view(levels: dict[str, int], done: int = 0, repo: str | None = None) -> pf.ProjectView:
+    needs = {"python": 2, "llm-apis": 1}
+    project = m.PortfolioProject(slug="alpha", repo_url=repo)
+    items = [m.PortfolioItem(done=i < done) for i in range(2)]
+    gaps = [pf.SkillGap(slug, needed, levels.get(slug, 0)) for slug, needed in needs.items()]
+    return pf.ProjectView(project, items, [], gaps)
+
+
+@pytest.mark.parametrize(
+    ("levels", "done", "repo", "status"),
+    [
+        ({}, 0, None, pf.BLOCKED),
+        ({"python": 1, "llm-apis": 4}, 0, None, pf.BLOCKED),
+        ({"python": 2, "llm-apis": 1}, 0, None, pf.UNLOCKED),
+        ({"python": 3, "llm-apis": 2}, 0, None, pf.UNLOCKED),
+        # Started work is in progress even while a skill is below its level.
+        ({}, 1, None, pf.IN_PROGRESS),
+        ({}, 0, "https://github.com/a/alpha", pf.IN_PROGRESS),
+        ({}, 2, None, pf.IN_PROGRESS),
+        ({}, 2, "https://github.com/a/alpha", pf.DONE),
+    ],
+)
+def test_project_status(levels: dict[str, int], done: int, repo: str | None, status: str) -> None:
+    assert project_view(levels, done, repo).status == status
+
+
+def test_missing_skills() -> None:
+    view = project_view({"python": 1, "llm-apis": 1})
+    assert view.skills_met == 1
+    assert [(g.slug, g.level, g.needed) for g in view.missing] == [("python", 1, 2)]
+
+
+def test_reimport_stores_skill_levels(db: str) -> None:
+    assert sql("SELECT skills FROM portfolio_projects WHERE slug = 'alpha'") == [
+        ([{"slug": "python", "level": 2}, {"slug": "llm-apis", "level": 1}],)
+    ]

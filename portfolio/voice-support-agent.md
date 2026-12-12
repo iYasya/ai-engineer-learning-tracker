@@ -3,7 +3,7 @@
 uk: Voice Support Agent
 en: Voice Support Agent
 order: 8
-skills: realtime-voice, speech-to-text, text-to-speech, audio-basics, tool-calling, llm-cost-latency, eval-design, llm-data-privacy, async-python, backend-api, docker-ci
+skills: realtime-voice 2, speech-to-text 2, text-to-speech 2, audio-basics 1, tool-calling 2, llm-cost-latency 1, eval-design 1, llm-data-privacy 1, async-python 2, backend-api 2, docker-ci 1
 
 ## Description
 

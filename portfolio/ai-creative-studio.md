@@ -3,7 +3,7 @@
 uk: AI Creative Studio
 en: AI Creative Studio
 order: 5
-skills: image-generation, video-generation, vision-language-models, model-serving, eval-design, llm-cost-latency, backend-api, docker-ci
+skills: image-generation 2, video-generation 2, vision-language-models 1, model-serving 2, eval-design 1, llm-cost-latency 1, backend-api 2, docker-ci 1
 
 ## Description
 

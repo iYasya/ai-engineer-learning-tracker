@@ -3,7 +3,7 @@
 uk: Document Intelligence Pipeline
 en: Document Intelligence Pipeline
 order: 4
-skills: document-parsing, vision-language-models, structured-output, peft-lora, fine-tuning-data, model-serving, quantization, eval-design, data-quality
+skills: document-parsing 2, vision-language-models 2, structured-output 2, peft-lora 2, fine-tuning-data 2, model-serving 2, quantization 1, eval-design 2, data-quality 1
 
 ## Description
 

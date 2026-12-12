@@ -37,6 +37,15 @@ function applyProgress(progress) {
   }
 }
 
+function applyStatuses(statuses) {
+  for (const [slug, status] of Object.entries(statuses || {})) {
+    document.querySelectorAll(`[data-project-status="${slug}"]`).forEach((el) => {
+      el.className = el.className.replace(/\bstatus-\S+/, `status-${status}`);
+      el.textContent = el.dataset[`label${status.replace(/(^|_)(\w)/g, (_, __, c) => c.toUpperCase())}`];
+    });
+  }
+}
+
 // A checkbox in a .task row: toggle at once, undo when saving fails.
 async function toggleTask(el, save) {
   const item = el.closest(".task");
@@ -66,6 +75,7 @@ document.addEventListener("change", async (event) => {
       await toggleTask(el, async () => {
         const data = await api("/api/portfolio-item", { id: Number(el.dataset.portfolioItem), done: el.checked });
         applyProgress(data.progress);
+        applyStatuses(data.statuses);
       });
     } else if (el.matches("input[data-skill-task]")) {
       await toggleTask(el, async () => {

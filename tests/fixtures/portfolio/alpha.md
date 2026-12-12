@@ -3,7 +3,7 @@
 uk: Альфа
 en: Alpha
 order: 1
-skills: python, llm-apis
+skills: python 2, llm-apis 1
 
 ## Description
 

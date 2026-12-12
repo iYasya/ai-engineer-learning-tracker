@@ -3,7 +3,7 @@
 uk: Enterprise Knowledge Assistant
 en: Enterprise Knowledge Assistant
 order: 1
-skills: rag-pipelines, retrieval-quality, eval-pipelines, llm-observability, backend-api, docker-ci, messaging-event-driven
+skills: rag-pipelines 2, retrieval-quality 2, eval-pipelines 1, llm-observability 1, backend-api 2, docker-ci 1, messaging-event-driven 2
 
 ## Description
 

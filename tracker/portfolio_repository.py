@@ -58,7 +58,7 @@ async def import_portfolio(session: AsyncSession, portfolio: Portfolio) -> Portf
             session.add(project)
         project.title = parsed.title.as_dict()
         project.description = parsed.description.as_dict()
-        project.skills = parsed.skills
+        project.skills = [{"slug": s.slug, "level": s.level} for s in parsed.skills]
         project.position = position
     wanted = {p.slug for p in portfolio.projects}
     for slug in sorted(set(projects) - wanted):
@@ -103,12 +103,47 @@ async def import_portfolio(session: AsyncSession, portfolio: Portfolio) -> Portf
 
 # --- queries ------------------------------------------------------------------------
 
+BLOCKED = "blocked"  # a skill is below the level the project needs
+UNLOCKED = "unlocked"  # every skill is at its level, work not started
+IN_PROGRESS = "in_progress"  # a checklist item is done or the repository is linked
+DONE = "done"
+STATUSES = (BLOCKED, UNLOCKED, IN_PROGRESS, DONE)
+
+
+@dataclass
+class SkillGap:
+    slug: str
+    needed: int
+    level: int  # current level; 0 for a skill no longer in the tree
+
+    @property
+    def met(self) -> bool:
+        return self.level >= self.needed
+
 
 @dataclass
 class ProjectView:
     project: m.PortfolioProject
     requirements: list[m.PortfolioItem]
     common: list[m.PortfolioItem]
+    skills: list[SkillGap]
+
+    @property
+    def skills_met(self) -> int:
+        return sum(s.met for s in self.skills)
+
+    @property
+    def missing(self) -> list[SkillGap]:
+        return [s for s in self.skills if not s.met]
+
+    @property
+    def status(self) -> str:
+        """Started work counts as in progress even while a skill is still below its level."""
+        if self.complete:
+            return DONE
+        if self.done or self.project.repo_url:
+            return IN_PROGRESS
+        return BLOCKED if self.missing else UNLOCKED
 
     @property
     def items(self) -> list[m.PortfolioItem]:
@@ -141,8 +176,16 @@ class PortfolioView:
     def complete(self) -> int:
         return sum(p.complete for p in self.projects)
 
+    def with_status(self, status: str) -> list[ProjectView]:
+        return [p for p in self.projects if p.status == status]
 
-async def load_portfolio(session: AsyncSession) -> PortfolioView:
+    def closest_blocked(self) -> list[ProjectView]:
+        """Blocked projects, fewest missing skills first."""
+        return sorted(self.with_status(BLOCKED), key=lambda p: len(p.missing))
+
+
+async def load_portfolio(session: AsyncSession, levels: dict[str, int]) -> PortfolioView:
+    """levels maps a skill slug to its current level."""
     projects = (
         await session.scalars(select(m.PortfolioProject).order_by(m.PortfolioProject.position))
     ).all()
@@ -157,6 +200,7 @@ async def load_portfolio(session: AsyncSession) -> PortfolioView:
                 project,
                 [i for i in own if i.kind == m.ITEM_REQUIREMENT],
                 [i for i in own if i.kind == m.ITEM_COMMON],
+                [SkillGap(s["slug"], s["level"], levels.get(s["slug"], 0)) for s in project.skills],
             )
         )
     return PortfolioView(views, [i for i in items if i.kind == m.ITEM_JOB])

@@ -3,7 +3,7 @@
 uk: Rails AI Features
 en: Rails AI Features
 order: 7
-skills: llm-apis, structured-output, tool-calling, embeddings, rag-pipelines, llm-reliability, llm-cost-latency, eval-pipelines, prompt-injection, sql-postgres, docker-ci
+skills: llm-apis 2, structured-output 2, tool-calling 2, embeddings 2, rag-pipelines 1, llm-reliability 2, llm-cost-latency 1, eval-pipelines 1, prompt-injection 1, sql-postgres 2, docker-ci 1
 
 ## Description
 

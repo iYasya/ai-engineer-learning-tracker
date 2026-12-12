@@ -14,17 +14,15 @@
     <details>
     <summary>
       <h2 class="section-title">
-        <span>{{ tr(p.title) }}{% if view.complete %} <span class="badge status-done">✓ {{ t('portfolio.complete') }}</span>{% endif %}</span>
+        <span>{{ tr(p.title) }} {{ m.project_status(view) }}{% if view.skills %} <span class="muted small">{{ t('portfolio.skills') }} {{ view.skills_met }} / {{ view.skills | length }}</span>{% endif %}</span>
         {{ m.counter('project-' ~ p.slug, view.done, view.items | length) }}
       </h2>
       {{ m.bar('project-' ~ p.slug, view.done, view.items | length) }}
     </summary>
     <p>{{ tr(p.description) | inline }}</p>
-    {% if p.skills %}
+    {% if view.skills %}
       <p class="note-skills"><span class="muted small">{{ t('portfolio.skills') }}:</span>
-        {% for slug in p.skills %}{% set s = tree.by_slug.get(slug) %}
-          <a class="chip" href="/skill/{{ slug }}">{{ tr(s.title) if s else slug }}{% if s %} {{ g.level_badge(tree.level(s)) }}{% endif %}</a>
-        {% endfor %}
+        {% for gap in view.skills %}{{ m.skill_need(gap, tree) }}{% endfor %}
       </p>
     {% endif %}
     <form class="repo-form" data-repo="{{ p.slug }}">

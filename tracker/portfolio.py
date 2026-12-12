@@ -10,7 +10,16 @@ from collections.abc import Collection
 from dataclasses import dataclass
 from pathlib import Path
 
-from tracker.skills import SLUG_RE, SkillFileError, Text, _children, _is_number, _Node, _Reader
+from tracker.skills import (
+    MAX_LEVEL,
+    SLUG_RE,
+    SkillFileError,
+    Text,
+    _children,
+    _is_number,
+    _Node,
+    _Reader,
+)
 
 COMMON_FILE = "common.md"
 COMMON = "Common requirements"
@@ -18,11 +27,19 @@ JOB = "Job search"
 
 
 @dataclass
+class SkillNeed:
+    """A skill the project uses and the level it needs before the project is unlocked."""
+
+    slug: str
+    level: int
+
+
+@dataclass
 class Project:
     slug: str
     title: Text
     order: int
-    skills: list[str]
+    skills: list[SkillNeed]
     description: Text
     requirements: list[Text]
     file: str
@@ -77,14 +94,18 @@ def parse_project(text: str, file: str, slug: str) -> Project:
     title = reader.text(values, top.line, "title")
     if "order" not in values or not _is_number(values["order"][1]):
         raise reader.error(top.line, "missing `order: <number>`")
-    skills: list[str] = []
+    skills: list[SkillNeed] = []
     if "skills" in values:
-        skills = [s.strip() for s in values["skills"][1].split(",") if s.strip()]
-        for skill in skills:
-            if not SLUG_RE.match(skill):
-                raise reader.error(values["skills"][0], f"invalid skill slug {skill!r}")
-        if len(set(skills)) != len(skills):
-            raise reader.error(values["skills"][0], "a skill is listed twice")
+        line, value = values["skills"]
+        for entry in (e.strip() for e in value.split(",")):
+            slug_part, _, level = entry.rpartition(" ")
+            if not SLUG_RE.match(slug_part):
+                raise reader.error(line, f"expected `<skill-slug> <level>`, got {entry!r}")
+            if not _is_number(level) or not 1 <= int(level) <= MAX_LEVEL:
+                raise reader.error(line, f"{slug_part}: the level must be 1–{MAX_LEVEL}")
+            skills.append(SkillNeed(slug_part, int(level)))
+        if len({s.slug for s in skills}) != len(skills):
+            raise reader.error(line, "a skill is listed twice")
     parts = _children(reader, top)
     for child in top.children:
         if child.title not in ("Description", "Requirements"):
@@ -127,9 +148,9 @@ def parse_portfolio(
             raise SkillFileError(f"{name}: the file name must be a slug like `my-project.md`")
         project = parse_project(text, name, slug)
         if known_skills is not None:
-            for skill in project.skills:
-                if skill not in known_skills:
-                    raise SkillFileError(f"{name}: unknown skill {skill!r}")
+            for need in project.skills:
+                if need.slug not in known_skills:
+                    raise SkillFileError(f"{name}: unknown skill {need.slug!r}")
         projects.append(project)
     if not projects:
         raise SkillFileError("no project files")

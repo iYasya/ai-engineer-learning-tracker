@@ -3,7 +3,7 @@
 uk: LLM Platform Gateway
 en: LLM Platform Gateway
 order: 3
-skills: llm-gateway, guardrails, prompt-injection, llm-data-privacy, eval-pipelines, llm-observability, llm-release-management, llm-cost-latency, docker-ci, api-design
+skills: llm-gateway 2, guardrails 1, prompt-injection 2, llm-data-privacy 2, eval-pipelines 2, llm-observability 1, llm-release-management 1, llm-cost-latency 1, docker-ci 1, api-design 2
 
 ## Description
 

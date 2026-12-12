@@ -19,6 +19,18 @@
   </ul>
 {%- endmacro %}
 
+{# A portfolio project's status badge; app.js swaps the label when the status changes. #}
+{% macro project_status(view) -%}
+  <span class="badge project-status status-{{ view.status }}" data-project-status="{{ view.project.slug }}"
+    {% for s in ('blocked', 'unlocked', 'in_progress', 'done') %}data-label-{{ s | replace('_', '-') }}="{{ t('portfolio.status.' ~ s) }}" {% endfor %}>{{ t('portfolio.status.' ~ view.status) }}</span>
+{%- endmacro %}
+
+{# A skill a project needs: current level / needed level, marked when below. #}
+{% macro skill_need(gap, tree) -%}
+  {% set s = tree.by_slug.get(gap.slug) %}
+  <a class="chip{% if not gap.met %} chip-missing{% endif %}" href="/skill/{{ gap.slug }}" title="{{ t('portfolio.need_hint') }}">{{ tr(s.title) if s else gap.slug }} <span class="need">L{{ gap.level }} / {{ gap.needed }}</span></a>
+{%- endmacro %}
+
 {# One journal feed entry: an activity log row or a note. #}
 {% macro feed_item(item, tree, editable=false) -%}
   {% set a = item.activity %}

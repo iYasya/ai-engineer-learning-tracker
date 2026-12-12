@@ -44,17 +44,35 @@ STRINGS: dict[str, dict[str, str]] = {
         "or the basic quiz of an available new one.",
     },
     "dashboard.nothing": {"uk": "Поки нічого.", "en": "Nothing yet."},
+    "dashboard.projects": {"uk": "Проєкти портфоліо", "en": "Portfolio projects"},
+    "dashboard.projects_unlocked": {"uk": "Можна брати в роботу", "en": "Ready to start"},
+    "dashboard.projects_none_unlocked": {
+        "uk": "Поки жоден: підніми навички, яких бракує.",
+        "en": "None yet: raise the missing skills.",
+    },
+    "dashboard.projects_closest": {
+        "uk": "Найближчі до розблокування",
+        "en": "Closest to unlocking",
+    },
     "dashboard.recent": {"uk": "Останнє в журналі", "en": "Latest in the journal"},
     "portfolio.title": {"uk": "Портфоліо", "en": "Portfolio"},
     "portfolio.hint": {
-        "uk": "Проєкт завершено, коли виконано всі вимоги й додано посилання на репозиторій.",
-        "en": "A project is complete when every requirement is done and the repository is linked.",
+        "uk": "Проєкт розблоковано, коли кожна його навичка досягла потрібного рівня. "
+        "Він у роботі з першої виконаної вимоги або доданого репозиторію і завершений, "
+        "коли виконано всі вимоги й додано посилання на репозиторій.",
+        "en": "A project is unlocked when each of its skills reaches the level it needs. "
+        "It is in progress from the first requirement done or the repository linked, and "
+        "complete when every requirement is done and the repository is linked.",
     },
+    "portfolio.status.blocked": {"uk": "Заблоковано", "en": "Locked"},
+    "portfolio.status.unlocked": {"uk": "Розблоковано", "en": "Unlocked"},
+    "portfolio.status.in_progress": {"uk": "В роботі", "en": "In progress"},
+    "portfolio.status.done": {"uk": "Завершено", "en": "Complete"},
+    "portfolio.need_hint": {"uk": "Поточний рівень / потрібний", "en": "Current level / needed"},
     "portfolio.requirements": {"uk": "Вимоги", "en": "Requirements"},
     "portfolio.common": {"uk": "Спільні вимоги", "en": "Common requirements"},
     "portfolio.skills": {"uk": "Вміння", "en": "Skills"},
     "portfolio.repo": {"uk": "Репозиторій", "en": "Repository"},
-    "portfolio.complete": {"uk": "Завершено", "en": "Complete"},
     "portfolio.job": {"uk": "Пошук роботи", "en": "Job search"},
     "portfolio.projects_done": {"uk": "проєктів завершено", "en": "projects complete"},
     "portfolio.empty": {

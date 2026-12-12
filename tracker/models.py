@@ -218,7 +218,8 @@ class PortfolioProject(Base):
     slug: Mapped[str] = mapped_column(Text, unique=True)
     title: Mapped[I18n] = mapped_column(JSONB)
     description: Mapped[I18n] = mapped_column(JSONB)
-    skills: Mapped[list[str]] = mapped_column(JSONB)  # skill slugs
+    # [{"slug": skill slug, "level": the level the project needs to be unlocked}]
+    skills: Mapped[list[dict[str, Any]]] = mapped_column(JSONB)
     position: Mapped[int] = mapped_column(Integer)
     # Progress.
     repo_url: Mapped[str | None] = mapped_column(Text)

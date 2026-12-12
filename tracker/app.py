@@ -79,6 +79,10 @@ def _stats(
     )
 
 
+async def _load_portfolio(session: AsyncSession, tree: skills.TreeView) -> pf.PortfolioView:
+    return await pf.load_portfolio(session, {s.slug: tree.level(s) for s in tree.skills})
+
+
 def _portfolio_progress(view: pf.PortfolioView) -> dict[str, tuple[int, int]]:
     progress = {"portfolio": (view.items_done, view.items_total)}
     for p in view.projects:
@@ -200,7 +204,7 @@ def create_app(
             request,
             "dashboard.html",
             tree=tree,
-            portfolio=await pf.load_portfolio(session),
+            portfolio=await _load_portfolio(session, tree),
             stats=_stats(tree, entries, notes),
             feed=jr.feed(entries, notes, limit=5),
         )
@@ -269,11 +273,12 @@ def create_app(
 
     @app.get("/portfolio", response_class=HTMLResponse)
     async def portfolio_page(request: Request, session: Session) -> HTMLResponse:
+        tree = await skills.load_tree(session)
         return await render(
             request,
             "portfolio.html",
-            tree=await skills.load_tree(session),
-            portfolio=await pf.load_portfolio(session),
+            tree=tree,
+            portfolio=await _load_portfolio(session, tree),
         )
 
     @app.get("/journal", response_class=HTMLResponse)
@@ -356,8 +361,11 @@ def create_app(
     async def api_portfolio_item(body: ItemUpdate, session: Session) -> dict:
         await pf.set_item(session, body.id, body.done)
         await session.commit()
-        view = await pf.load_portfolio(session)
-        return {"progress": _portfolio_progress(view)}
+        view = await _load_portfolio(session, await skills.load_tree(session))
+        return {
+            "progress": _portfolio_progress(view),
+            "statuses": {p.project.slug: p.status for p in view.projects},
+        }
 
     @app.post("/api/portfolio/{slug}/repo")
     async def api_portfolio_repo(slug: str, body: RepoUpdate, session: Session) -> dict:

@@ -116,9 +116,9 @@ To change the content, edit the Markdown and run `tracker import` again. The imp
 
 ### Pages
 
-- **Dashboard**: levels, streak, this week's activity, portfolio progress, the next skills to take up (untouched skills whose prerequisites are at level 2 or higher), the next steps of skills in progress, readiness per direction and the latest activity.
+- **Dashboard**: levels, streak, this week's activity, portfolio progress, the portfolio projects by status (ready to start, in progress, and the locked ones closest to unlocking with the skills they still miss), the next skills to take up (untouched skills whose prerequisites are at level 2 or higher), the next steps of skills in progress, readiness per direction and the latest activity.
 - **Skill tree**: readiness per direction and the graph of every skill, marking the ones that can be learned now and the locked ones; a direction page shows its skills as a graph; a skill page shows the path to level 4 with tasks, project, explanation and quizzes.
-- **Portfolio**: each project with its requirements, the common requirements and the repository link; the job search checklist.
+- **Portfolio**: each project with its status (locked, unlocked, in progress, complete), the skills it needs with their current and needed level, its requirements, the common requirements and the repository link; the job search checklist.
 - **Journal**: statistics (streaks, activity heatmap, last 30 days, quiz results, most active directions), Markdown notes optionally tagged with skills, and the feed of everything done, written automatically.
 
 The interface and the content are available in Ukrainian and English.
@@ -141,5 +141,5 @@ Schema changes: edit `tracker/models.py`, then `uv run alembic revision --autoge
 2. Read the description and sources, then pass the basic quiz.
 3. Tick tasks only after the work is actually done; build the project and link its code.
 4. Pass the advanced quiz and write the explanation of the architecture and trade-offs.
-5. Work on the portfolio projects in parallel, as the skills they need reach level 2–3.
+5. Work on the portfolio projects in parallel: a project unlocks when its skills reach the levels its file lists.
 6. Write a journal note after a session: what you learned, what was hard, open questions.

@@ -44,6 +44,45 @@
   </section>
 {% endif %}
 
+{% if portfolio.projects %}
+  {% set unlocked = portfolio.with_status('unlocked') %}
+  {% set started = portfolio.with_status('in_progress') %}
+  {% set closest = portfolio.closest_blocked()[:3] %}
+  <section class="tile project-statuses">
+    <div class="tile-label"><a href="/portfolio">{{ t('dashboard.projects') }}</a>
+      {% for s in ('blocked', 'unlocked', 'in_progress', 'done') %}
+        {% set n = portfolio.with_status(s) | length %}{% if n %}<span class="badge status-{{ s }}" data-status-count="{{ s }}">{{ t('portfolio.status.' ~ s) }}: {{ n }}</span>{% endif %}
+      {% endfor %}
+    </div>
+    <div class="project-columns">
+      <div>
+        <h3>{{ t('dashboard.projects_unlocked') }}</h3>
+        {% if unlocked %}
+          <ul class="plain next-list">{% for view in unlocked %}<li data-unlocked="{{ view.project.slug }}"><a href="/portfolio#{{ view.project.slug }}">{{ tr(view.project.title) }}</a></li>{% endfor %}</ul>
+        {% else %}<p class="muted small">{{ t('dashboard.projects_none_unlocked') }}</p>{% endif %}
+        {% if started %}
+          <h3>{{ t('portfolio.status.in_progress') }}</h3>
+          <ul class="plain next-list">{% for view in started %}<li data-started="{{ view.project.slug }}"><a href="/portfolio#{{ view.project.slug }}">{{ tr(view.project.title) }}</a> <span class="muted small">{{ view.done }} / {{ view.items | length }}</span></li>{% endfor %}</ul>
+        {% endif %}
+      </div>
+      <div>
+        <h3>{{ t('dashboard.projects_closest') }}</h3>
+        {% if closest %}
+          <ul class="plain next-list">
+            {% for view in closest %}
+              <li data-closest="{{ view.project.slug }}">
+                <a href="/portfolio#{{ view.project.slug }}">{{ tr(view.project.title) }}</a>
+                <span class="muted small">{{ t('portfolio.skills') }} {{ view.skills_met }} / {{ view.skills | length }}</span>
+                <div class="note-skills">{% for gap in view.missing %}{{ m.skill_need(gap, tree) }}{% endfor %}</div>
+              </li>
+            {% endfor %}
+          </ul>
+        {% else %}<p class="muted small">{{ t('dashboard.nothing') }}</p>{% endif %}
+      </div>
+    </div>
+  </section>
+{% endif %}
+
 <div class="columns">
   <section class="panel">
     <h2>{{ t('dashboard.next_skills') }}</h2>

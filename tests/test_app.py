@@ -286,6 +286,23 @@ def test_portfolio_page_and_checklist(client: TestClient) -> None:
     assert client.post("/api/portfolio-item", json={"id": 999999, "done": True}).status_code == 404
 
 
+def test_project_statuses_on_portfolio_and_dashboard(client: TestClient) -> None:
+    client.cookies.set("lang", "en")
+    page = client.get("/portfolio").text
+    # alpha needs python 2 and llm-apis 1 and nothing is learned yet; beta needs no skill.
+    assert 'class="badge project-status status-blocked" data-project-status="alpha"' in page
+    assert 'class="badge project-status status-unlocked" data-project-status="beta"' in page
+    assert page.count('class="chip chip-missing"') == 2
+    dashboard = client.get("/").text
+    assert 'data-unlocked="beta"' in dashboard and 'data-closest="alpha"' in dashboard
+    assert 'data-started="alpha"' not in dashboard
+
+    data = client.post("/api/portfolio-item", json={"id": item_ids("alpha")[0], "done": True})
+    assert data.json()["statuses"] == {"alpha": "in_progress", "beta": "unlocked"}
+    dashboard = client.get("/").text
+    assert 'data-started="alpha"' in dashboard and 'data-closest="alpha"' not in dashboard
+
+
 def beta_section(client: TestClient) -> str:
     return client.get("/portfolio").text.split('id="beta"', 1)[1].split("</section>", 1)[0]
 
@@ -306,6 +323,7 @@ def test_portfolio_project_completes_with_all_items_and_a_repo(client: TestClien
     ]
     assert "status-done" in beta_section(client)
     assert "1 / 2" in client.get("/").text  # projects done tile
+    assert 'data-status-count="done">Завершено: 1' in client.get("/").text
     # Clearing the link un-completes the project.
     client.post("/api/portfolio/beta/repo", json={"url": ""})
     assert sql("SELECT repo_url FROM portfolio_projects WHERE slug = 'beta'") == [(None,)]

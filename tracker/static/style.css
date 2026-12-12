@@ -96,6 +96,18 @@ main { max-width: 1200px; margin: 0 auto; padding: 24px; }
 
 .badge { display: inline-block; padding: 1px 8px; border-radius: 99px; font-size: 0.75rem; font-weight: 600; background: var(--track); color: var(--muted); white-space: nowrap; }
 .status-done { background: color-mix(in srgb, var(--ok) 15%, transparent); color: var(--ok); }
+.status-unlocked { background: var(--accent-soft); color: var(--accent); }
+.status-in_progress { background: color-mix(in srgb, var(--warn) 18%, transparent); color: var(--warn); }
+.project-status { margin-left: 4px; vertical-align: middle; }
+.chip .need { color: var(--muted); font-size: 0.9em; }
+.chip-missing { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--danger) 55%, transparent); }
+.chip-missing .need { color: var(--danger); }
+.project-statuses { margin-bottom: 20px; }
+.project-statuses .tile-label { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.project-statuses .tile-label a { color: var(--muted); margin-right: 4px; }
+.project-statuses h3 { font-size: 0.95em; margin: 6px 0 4px; }
+.project-columns { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+@media (max-width: 700px) { .project-columns { grid-template-columns: 1fr; } }
 
 
 /* --- skill tree --- */

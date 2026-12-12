@@ -3,7 +3,7 @@
 uk: AI Copilot Workspace
 en: AI Copilot Workspace
 order: 6
-skills: typescript, nextjs, ai-sdk-ui, fullstack-ai-integration, ai-ux, llm-apis, tool-calling, structured-output, rag-pipelines, llm-cost-latency, backend-api, docker-ci, api-design
+skills: typescript 2, nextjs 2, ai-sdk-ui 2, fullstack-ai-integration 2, ai-ux 1, llm-apis 2, tool-calling 1, structured-output 1, rag-pipelines 1, llm-cost-latency 1, backend-api 2, docker-ci 1, api-design 2
 
 ## Description
 

@@ -3,7 +3,7 @@
 uk: AI Business Automation Agent
 en: AI Business Automation Agent
 order: 2
-skills: agent-architecture, agent-memory, mcp, tool-calling, llm-cost-latency, backend-api, docker-ci
+skills: agent-architecture 2, agent-memory 1, mcp 2, tool-calling 2, llm-cost-latency 1, backend-api 2, docker-ci 1
 
 ## Description
 
