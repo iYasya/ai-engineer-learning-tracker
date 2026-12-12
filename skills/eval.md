@@ -55,20 +55,20 @@ en: How to turn "the answer should be good" into measurable criteria: error anal
 
 ### Tasks
 
-- uk: Описати критерії успіху для однієї LLM-фічі як таблицю: критерій, метрика, поріг і спосіб вимірювання (код, людина чи judge).
-  en: Write the success criteria for one LLM feature as a table: criterion, metric, threshold and how it is measured (code, human or judge).
-- uk: Провести error analysis на 50+ трасах: до кожної записати вільну нотатку про проблему, потім згрупувати нотатки в 5+ типів помилок і порахувати частоту кожного.
-  en: Run an error analysis on 50+ traces: write a free-form note on the problem for each, then group the notes into 5+ failure modes and count how often each occurs.
+- uk: Обрати одну фічу (наприклад, класифікатор категорій тікетів з llm-apis Task 7) і написати таблицю щонайменше з 5 критеріїв: критерій, метрика, числовий поріг, спосіб вимірювання (код, людина чи judge).
+  en: Pick one feature (for example the ticket category classifier from llm-apis Task 7) and write a table of at least 5 criteria: criterion, metric, numeric threshold, how it is measured (code, human or judge).
+- uk: Прогнати фічу з Task 1 на 60 вхідних прикладах (реальних або синтетичних) зі збереженням у JSONL, записати таблицю (`trace_id`, нотатка, failure mode) і підсумок із 5+ типів помилок та частотою кожного.
+  en: Run the Task 1 feature on 60 inputs (real or synthetic) saved as JSONL, fill a table (`trace_id`, note, failure mode), and summarise 5+ failure modes with the frequency of each.
 - uk: Зібрати golden set з 100+ кейсів у JSONL з полями `id`, `input`, `reference`, `tags` (сегмент, складність, джерело) і версією набору, включно з 15+ edge cases з error analysis.
   en: Build a golden set of 100+ cases in JSONL with `id`, `input`, `reference` and `tags` (segment, difficulty, source) fields and a dataset version, including 15+ edge cases from the error analysis.
 - uk: Реалізувати перевірки кодом (exact match для міток, F1 для витягнутих полів, валідність JSON schema, заборонені фрази) і вивести кожну метрику окремо по тегах.
   en: Implement code-based checks (exact match for labels, F1 for extracted fields, JSON schema validity, forbidden phrases) and report every metric broken down by tag.
-- uk: Порахувати 95% bootstrap confidence interval для accuracy і перевірити парним тестом на тих самих кейсах, чи значуща різниця між двома версіями prompt.
-  en: Compute a 95% bootstrap confidence interval for accuracy and use a paired test on the same cases to check whether the difference between two prompt versions is significant.
-- uk: Дати двом людям незалежно розмітити 50 виходів, порахувати Cohen's kappa і уточнити інструкцію для розмітки там, де вони розійшлися.
-  en: Have two people label 50 outputs independently, compute Cohen's kappa and refine the labelling guideline where they disagreed.
-- uk: Зібрати ground truth dataset для RAG: 100 питань з очікуваною відповіддю та `id` релевантних джерел, з них 15+ негативних питань, відповіді на які в документах немає.
-  en: Build a ground truth dataset for RAG: 100 questions with an expected answer and the `id`s of relevant sources, 15+ of them negative questions whose answer is not in the documents.
+- uk: Прогнати дві версії prompt на golden set і вивести accuracy кожної з 95% bootstrap CI (1 000 ресемплів) та p-value тесту McNemar (`statsmodels`) або CI парного bootstrap різниці.
+  en: Run two prompt versions on the golden set and print each accuracy with a 95% bootstrap CI (1,000 resamples) and the p-value of McNemar's test (`statsmodels`) or the paired-bootstrap CI of the difference.
+- uk: Розмітити 50 виходів двічі — вдвох з колегою або самому з перервою ≥3 дні, не дивлячись на першу розмітку, — порахувати `cohen_kappa_score` (scikit-learn) і додати до інструкції розмітки щонайменше 3 уточнення для випадків розбіжностей.
+  en: Label 50 outputs twice — with a colleague, or alone with a ≥3-day gap without looking at the first pass — compute `cohen_kappa_score` (scikit-learn), and add at least 3 clarifications to the labelling guideline for the disagreements.
+- uk: Для корпусу ~50 Markdown-сторінок документації FastAPI зібрати JSONL зі 100 питань (`question`, `expected_answer`, `source_ids`), з яких 15+ негативних з порожнім `source_ids`.
+  en: For a corpus of ~50 Markdown pages of the FastAPI docs, build a JSONL of 100 questions (`question`, `expected_answer`, `source_ids`), 15+ of them negative with empty `source_ids`.
 
 ### Project
 
@@ -523,20 +523,20 @@ en: Grading outputs with another model: pointwise, pairwise and reference-based 
 
 ### Tasks
 
-- uk: Написати judge prompt для одного бінарного критерію (наприклад, «відповідь підтримки не обіцяє нічого поза політикою компанії»), що повертає JSON `{critique, pass}`, і прогнати його на 40 прикладах.
-  en: Write a judge prompt for one binary criterion (for example, "the support reply promises nothing outside company policy") that returns JSON `{critique, pass}`, and run it on 40 examples.
+- uk: Написати judge prompt для одного бінарного критерію з JSON `{critique, pass}` і прогнати на 40 виходах фічі з eval-design (Task 2); готово, коли всі 40 відповідей парсяться без помилок і виведено pass rate.
+  en: Write a judge prompt for one binary criterion returning JSON `{critique, pass}` and run it on 40 outputs of the eval-design feature (Task 2); done when all 40 replies parse without errors and the pass rate is printed.
 - uk: Розмітити вручну 100 виходів, поділити їх на dev і test, ітерувати judge prompt лише на dev і звітувати TPR та TNR відносно людей на test.
   en: Label 100 outputs by hand, split them into dev and test, iterate on the judge prompt using dev only, and report TPR and TNR against the human labels on test.
-- uk: Виміряти position bias pairwise-судді: оцінити кожну пару в обох порядках, порахувати частку змінених вердиктів і зарахувати лише узгоджені.
-  en: Measure the position bias of a pairwise judge: grade every pair in both orders, count the share of flipped verdicts and count only consistent ones.
-- uk: Перевірити verbosity bias: додати до правильних відповідей «воду» без нової інформації і порівняти, як часто judge обирає довшу версію.
-  en: Check verbosity bias: pad correct answers with filler that adds no information and compare how often the judge picks the longer version.
-- uk: Зробити reference-based judge, що порівнює відповідь з еталонною з golden set, і порівняти його узгодженість з людьми з reference-free варіантом.
-  en: Build a reference-based judge that compares an answer with the golden-set reference, and compare its agreement with humans against a reference-free variant.
+- uk: Для 50 пар відповідей двох версій prompt з eval-design Task 5 отримати вердикт pairwise-судді в обох порядках і вивести частку змінених вердиктів і win rate, порахований лише на узгоджених парах.
+  en: For 50 answer pairs from the two prompt versions in eval-design Task 5, get the pairwise judge's verdict in both orders, and print the share of flipped verdicts and the win rate computed on consistent pairs only.
+- uk: Для 30 правильних відповідей створити версію з «водою» (+50% довжини без нової інформації), оцінити пари суддею з Task 3 в обох порядках і вивести частку випадків, коли обрано довшу.
+  en: For 30 correct answers, make a padded version (+50% length, no new information), grade the pairs with the Task 3 judge in both orders, and print the share of cases where the longer one wins.
+- uk: Зробити reference-based judge, що порівнює відповідь з `reference` з golden set, і вивести TPR і TNR на test-розмітці з Task 2 для нього і для reference-free варіанта в одній таблиці.
+  en: Build a reference-based judge that compares an answer with the golden-set `reference`, and print TPR and TNR on the Task 2 test labels for it and for the reference-free variant in one table.
 - uk: Скоригувати сирий pass rate від judge на його помилки за виміряними TPR і TNR (`(p + TNR - 1) / (TPR + TNR - 1)`) і додати bootstrap confidence interval.
   en: Correct the raw judge pass rate for judge error using the measured TPR and TNR (`(p + TNR - 1) / (TPR + TNR - 1)`) and add a bootstrap confidence interval.
-- uk: Реалізувати faithfulness-judge для RAG: розбити відповідь на окремі твердження й перевірити, чи підтверджує контекст кожне з них; score — частка підтверджених тверджень. Звірити його з людською розміткою 30 відповідей.
-  en: Implement a faithfulness judge for RAG: split the answer into individual claims and check whether the context supports each one; the score is the share of supported claims. Compare it with human labels on 30 answers.
+- uk: Взяти 30 питань з eval-design Task 7 (документація FastAPI) і згенерувати моделлю відповіді за їхніми сторінками-джерелами, реалізувати faithfulness-judge (claims → підтверджено/ні, score = частка) і вивести збіг з людською розміткою (`score == 1` проти «faithful» від людини) як TPR/TNR.
+  en: Take 30 questions from eval-design Task 7 (FastAPI docs) and generate answers from their source pages with a model, implement the faithfulness judge (claims → supported or not, score = share), and print agreement with human labels (`score == 1` vs human "faithful") as TPR/TNR.
 
 ### Project
 
@@ -997,8 +997,8 @@ en: Evals as code: frameworks (Inspect, promptfoo, the OpenAI Evals API, a custo
 
 ### Tasks
 
-- uk: Описати eval для своєї фічі як Inspect task (dataset, solver, scorer), запустити його з CLI на двох моделях і переглянути логи в `inspect view`.
-  en: Define an eval for your feature as an Inspect task (dataset, solver, scorer), run it from the CLI on two models and browse the logs in `inspect view`.
+- uk: Описати Inspect task з golden set з eval-design Task 3 як dataset, `generate()` як solver і власним scorer, запустити `inspect eval` на двох моделях (платний API, ~$1) і відкрити обидва логи в `inspect view`.
+  en: Define an Inspect task with the golden set from eval-design Task 3 as the dataset, `generate()` as the solver and a custom scorer, run `inspect eval` on two models (paid API, ~$1), and open both logs in `inspect view`.
 - uk: Додати дисковий кеш відповідей з ключем із хешу моделі, параметрів, відрендереного prompt і input, і показати, що повторний запуск без змін не робить жодного API-виклику.
   en: Add an on-disk response cache keyed by a hash of the model, parameters, rendered prompt and input, and show that a rerun without changes makes no API calls.
 - uk: Налаштувати GitHub Actions: smoke-набір (~50 кейсів) на PR, що змінюють prompts, конфіг моделі чи eval-дані (фільтр `paths`), і повний набір щоночі через `schedule`.
@@ -1009,12 +1009,14 @@ en: Evals as code: frameworks (Inspect, promptfoo, the OpenAI Evals API, a custo
   en: Generate a diff report of the PR run against the `main` baseline, with metric deltas and intervals and a list of cases that went from pass to fail, and write it to `$GITHUB_STEP_SUMMARY`.
 - uk: Додати gate, що валить job при падінні метрики нижче абсолютного порогу або нижче baseline більше ніж на margin шуму, і продемонструвати його навмисно зламаним prompt.
   en: Add a gate that fails the job when a metric drops below an absolute floor or below the baseline by more than the noise margin, and demonstrate it with a deliberately broken prompt.
-- uk: Для RAG-пайплайна рахувати в одному прогоні Recall@5 за релевантними джерелами, context precision, faithfulness і answer relevance (Ragas або власні scorers), а також вартість і latency на запит.
-  en: For a RAG pipeline compute in one run Recall@5 against the relevant sources, context precision, faithfulness and answer relevance (Ragas or custom scorers), plus cost and latency per query.
-- uk: Зберігати trace кожного eval-кейсу (Langfuse або аналог) з id прогону, щоб з будь-якого проваленого кейсу відкривалися retrieval і генерація, і порівняти дві версії RAG (наприклад, dense проти hybrid) на одному dataset пліч-о-пліч.
-  en: Store a trace for every eval case (Langfuse or similar) with the run id, so any failed case opens its retrieval and generation, and compare two RAG versions (for example, dense versus hybrid) side by side on the same dataset.
-- uk: Описати ті самі RAG-кейси як DeepEval-тести (`LLMTestCase`, `assert_test` з faithfulness і answer relevancy), запустити через `deepeval test run` у CI і порівняти результати й вартість суддівських викликів з Ragas.
-  en: Write the same RAG cases as DeepEval tests (`LLMTestCase`, `assert_test` with faithfulness and answer relevancy), run them with `deepeval test run` in CI, and compare the results and the cost of judge calls with Ragas.
+- uk: Для RAG-пайплайна з retrieval-quality прогнати ground truth з eval-design Task 7 і вивести одну таблицю: Recall@5, context precision, faithfulness, answer relevance (Ragas або власні scorers), середні $ і latency на запит.
+  en: For the RAG pipeline from retrieval-quality, run the ground truth from eval-design Task 7 and print one table: Recall@5, context precision, faithfulness, answer relevance (Ragas or custom scorers), and mean $ and latency per query.
+- uk: Писати trace кожного eval-кейсу в Langfuse з тегом `run_id`, щоб з проваленого кейсу відкривалися кроки retrieval і генерації.
+  en: Write a trace for every eval case to Langfuse tagged with `run_id`, so a failed case opens its retrieval and generation steps.
+- uk: Прогнати dense і hybrid версії RAG на тому самому dataset і вивести таблицю метрик з Task 7 для обох з дельтою.
+  en: Run dense and hybrid RAG versions on the same dataset and print a table of the Task 7 metrics for both with the delta.
+- uk: Описати ті самі RAG-кейси як DeepEval-тести (`LLMTestCase`, `assert_test` з faithfulness і answer relevancy), запустити `deepeval test run` у CI і записати таблицю (метрика, Ragas, DeepEval, $ суддівських викликів).
+  en: Write the same RAG cases as DeepEval tests (`LLMTestCase`, `assert_test` with faithfulness and answer relevancy), run `deepeval test run` in CI, and record a table (metric, Ragas, DeepEval, $ of judge calls).
 
 ### Project
 
@@ -1460,20 +1462,20 @@ en: Measuring quality on live traffic: explicit and implicit user feedback (rati
 
 ### Tasks
 
-- uk: Спроєктувати в PostgreSQL таблиці трас і feedback (trace id, версії prompt і моделі, варіант експерименту, оцінка з коментарем, regenerate, ескалація) і написати запит щоденної частки негативного feedback за версією.
-  en: Design PostgreSQL tables for traces and feedback (trace id, prompt and model versions, experiment variant, rating with comment, regenerate, escalation) and write a query for the daily share of negative feedback per version.
-- uk: Додати в API оцінку відповіді (thumbs up/down і коментар), привʼязану до trace id, і порахувати покриття — частку відповідей, що отримали хоч якийсь feedback.
-  en: Add answer rating (thumbs up/down and a comment) to the API, linked to the trace id, and compute coverage: the share of answers that received any feedback at all.
-- uk: Реалізувати щоденний семплінг у чергу review: випадкові N трас плюс усі з негативним feedback і всі, де спрацював guardrail, без дублікатів.
-  en: Implement daily sampling into a review queue: N random traces plus all with negative feedback and all where a guardrail fired, without duplicates.
-- uk: Запускати відкалібрований judge асинхронно на вибірці production-трас і будувати щоденний pass rate за версією prompt з алертом при падінні нижче порогу.
-  en: Run a calibrated judge asynchronously on sampled production traces and chart the daily pass rate per prompt version, with an alert when it falls below a threshold.
-- uk: До запуску описати A/B-тест зміни prompt: основна метрика, guardrail-метрики (latency, вартість, частка скарг), одиниця рандомізації, розмір вибірки з power analysis і тривалість.
-  en: Before launch, write up an A/B test of a prompt change: the primary metric, guardrail metrics (latency, cost, complaint rate), the randomisation unit, the sample size from a power analysis, and the duration.
+- uk: Спроєктувати в PostgreSQL таблиці `traces` (trace id, `prompt_version`, `model_version`, `variant`, `guardrail_triggered`, `created_at`) і `feedback` (trace id, `rating` up/down, коментар, `regenerated`, `escalated`), заповнити їх скриптом синтетичними даними (≈2000 трас за 14 днів, 2 версії prompt) і написати запит, що повертає таблицю `day, prompt_version, traces, negative_share` (negative = thumbs down або escalation).
+  en: Design PostgreSQL tables `traces` (trace id, `prompt_version`, `model_version`, `variant`, `guardrail_triggered`, `created_at`) and `feedback` (trace id, `rating` up/down, comment, `regenerated`, `escalated`), fill them with synthetic data from a script (~2000 traces over 14 days, 2 prompt versions), and write a query that returns `day, prompt_version, traces, negative_share` (negative = thumbs down or escalation).
+- uk: Додати до HTTP-варіанта чату з llm-apis на FastAPI (або нового мінімального FastAPI-застосунку) endpoint `POST /feedback {trace_id, rating, comment}`, що пише в таблицю `feedback` з Task 1 і повертає 404 на невідомий trace id (покрити тестом), та SQL-запит покриття: частка трас за день, що мають хоч один feedback.
+  en: Add a `POST /feedback {trace_id, rating, comment}` endpoint to an HTTP variant of the llm-apis chat on FastAPI (or a new minimal FastAPI app). It writes to the Task 1 `feedback` table and returns 404 for an unknown trace id (cover this with a test). Then write a SQL coverage query: the daily share of traces with at least one feedback.
+- uk: Написати скрипт, що за вказаний день кладе в таблицю `review_queue` 50 випадкових трас плюс усі з thumbs down і всі з `guardrail_triggered = true` з Task 1; тест на синтетичних даних перевіряє, що кожен trace id у черзі один раз і всі негативні та guardrail-траси присутні.
+  en: Write a script that, for a given day, puts into a `review_queue` table 50 random traces plus all traces with thumbs down and all with `guardrail_triggered = true` from Task 1. A test on synthetic data checks that each trace id appears once and that all negative and guardrail traces are present.
+- uk: Запускати judge з навички llm-as-judge через `asyncio` (не більше 5 паралельних викликів) на трасах з `review_queue`, писати вердикти в таблицю `judge_results`, будувати PNG щоденного pass rate за `prompt_version` і друкувати `ALERT`, коли pass rate < 0.8; перевірити, що алерт спрацьовує на синтетичній «поганій» версії prompt.
+  en: Run the judge from the llm-as-judge skill with `asyncio` (at most 5 concurrent calls) on the traces in `review_queue`, write verdicts to a `judge_results` table, plot a PNG of the daily pass rate per `prompt_version`, and print `ALERT` when the pass rate drops below 0.8. Confirm that the alert fires for a synthetic "bad" prompt version.
+- uk: Написати один markdown-документ плану A/B-тесту зміни prompt з полями: основна метрика, guardrail-метрики (latency p95, вартість на запит, частка скарг), одиниця рандомізації з обґрунтуванням, розмір вибірки через `statsmodels` (baseline negative rate 8%, MDE 2 п.п., alpha 0.05, power 0.8) і тривалість при 3000 користувачів на день.
+  en: Write one markdown A/B test plan for a prompt change with these fields: primary metric, guardrail metrics (p95 latency, cost per request, complaint rate), randomisation unit with a justification, sample size computed with `statsmodels` (baseline negative rate 8%, MDE 2 pp, alpha 0.05, power 0.8), and duration at 3000 users per day.
 - uk: Реалізувати детерміноване призначення варіанта через хеш `user_id` і назви експерименту та перевірку sample ratio mismatch тестом chi-square на кількостях у групах.
   en: Implement deterministic variant assignment from a hash of `user_id` and the experiment name, and a sample ratio mismatch check with a chi-square test on the group counts.
-- uk: Оцінювати trajectories агента на вибірці production traces: правильність вибору tools, зайві кроки, повторні виклики й спроби дій без дозволу; порахувати частку проблемних runs для кожної версії агента.
-  en: Evaluate agent trajectories on a sample of production traces: correct tool choice, redundant steps, repeated calls and attempts at unauthorised actions; compute the share of problematic runs per agent version.
+- uk: Згенерувати 50 синтетичних trajectories у JSON для двох версій агента (або, за бажанням, взяти 50 трас агента з навички tool-calling), написати правила-перевірки (tool не з дозволеного списку для intent, однаковий виклик tool двічі поспіль, > 6 кроків, виклик tool з позначкою `requires_permission` без підтвердження) і вивести таблицю `agent_version, runs, problematic_runs, problematic_share`.
+  en: Generate 50 synthetic JSON trajectories for two agent versions (or, optionally, take 50 traces of the agent from the tool-calling skill). Write rule checks: a tool outside the allowed list for the intent, the same tool call twice in a row, more than 6 steps, a `requires_permission` tool called without confirmation. Print a table `agent_version, runs, problematic_runs, problematic_share`.
 
 ### Project
 
